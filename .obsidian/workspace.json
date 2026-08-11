@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "GDD/Module/UI/Dialogsystem/Dialog-Box/Entscheidung.md",
+                "file": "GDD/Module/Entities/Grundsatz.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Entscheidung"
+              "title": "Grundsatz"
             }
           }
         ]
@@ -186,11 +186,13 @@
       "bases:Neue Base erstellen": false
     }
   },
-  "active": "c0d793f1e0c0cb15",
+  "active": "363c41a266f305db",
   "lastOpenFiles": [
-    "GDD/Module/UI/Dialogsystem/Dialog-Box/!Main.md",
+    "GDD/Module/Core Features/!Steuerung.md",
+    "GDD/Module/Entities/Grundsatz.md",
+    "GDD/Module/Core Features/Interaktion.md",
     "GDD/Module/UI/Dialogsystem/Dialog-Box/Entscheidung.md",
-    "GDD/Module/Core Features/Bewegung.md",
+    "GDD/Module/UI/Dialogsystem/Dialog-Box/!Main.md",
     "GDD/Module/Dialogsystem/Dialog-Box/Text",
     "GDD/Module/UI/Dialogsystem/Dialog-Box",
     "GDD/Module/Dialogsystem/Dialog-Box.md",
@@ -206,7 +208,6 @@
     "GDD/Module/Core Features/Cutscene-Mechanik.md",
     "GDD/Module/Core Features/Szenenwechsel.md",
     "GDD/Module/Cutscenes/Unbenannt.md",
-    "GDD/Module/Core Features/Interaktion.md",
     "Journal/11.8.2016.md",
     "GDD/Module/UI/Pausemenü/Steuerungseinstellungen.md",
     "GDD/Module/UI/Pausemenü/Grafik- und Anzeigeeinstellungen.md",

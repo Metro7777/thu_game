@@ -11,4 +11,12 @@ shift + (X) = Sprint
 
 ### Interaktion:
 
-E = Falls die 
+E = Schickt ein Interaktionssignal an die nächste Entity, sofern der Spieler die Bewegungsrichtung auf die Entity gerichtet hat und in ihrer Interaction Box steht. Die Entity verarbeitet das Interaktionssignal dann weiter.
+
+### UI:
+
+W, A, S, D wie bei Bewegung oder vier Pfeiltasten lassen den Spieler bei einer Entscheidung zwischen den Entscheidungen hoppen.
+
+Enter, Space oder E: Schicken ein Aktionssignal. Dies kann u.a eine Entscheidung abschicken und andere Module diese verarbeiten lassen.
+
+Shift oder backspace: Falls möglich, wird das Menü geschlossen und ggf. das davorige wieder geöffnet.

@@ -1,0 +1,1 @@
+Definiert spezifische Dialog-Box in der man eine Entscheidung treffen kann. In diesem Mini-Menü navigiert man mit WASD zwischen Entscheidungen

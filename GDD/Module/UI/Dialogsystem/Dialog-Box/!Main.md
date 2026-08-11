@@ -1,0 +1,1 @@
+Definiert Aussehen der Box, Text und Texterscheinung sowie Kopf-Sprech-Animation

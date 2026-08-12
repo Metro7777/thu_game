@@ -1,0 +1,1 @@
+JSON-Datei in welcher alle Dialoge in einem bestimmten Format gespeichert werden.

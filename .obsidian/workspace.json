@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "GDD/Module/UI/Dialogsystem/Dialog-Datenbank.md",
+                "file": "Journal/11.8.2026.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Dialog-Datenbank"
+              "title": "11.8.2026"
             }
           }
         ]
@@ -188,6 +188,9 @@
   },
   "active": "363c41a266f305db",
   "lastOpenFiles": [
+    "Journal/12.8.2026.md",
+    "Journal/11.8.2026.md",
+    "GDD/Module/UI/Dialogsystem/Dialog-Datenbank.md",
     "GDD/Module/UI/Dialogsystem/Dialog-Box/Entscheidung.md",
     "GDD/Module/UI/Dialogsystem/Dialog-Box/!Main.md",
     "GDD/Module/Entities/Grundsatz.md",
@@ -208,13 +211,11 @@
     "GDD/Module/World & Navigation/2 Supermarkt",
     "GDD/Module/World & Navigation/1 Kindergarten",
     "GDD/Module/Cutscenes/Unbenannt.md",
-    "Journal/11.8.2016.md",
     "GDD/Module/UI/Pausemenü/Steuerungseinstellungen.md",
     "GDD/Module/UI/Pausemenü/Grafik- und Anzeigeeinstellungen.md",
     "GDD/Module/UI/Startmenü.md",
     "GDD/Module/UI/Pausemenü.md",
     "GDD/Module/Unbenannt.md",
-    "GDD/Module/UI/Dialogsystem/Dialog-Datenbank.md",
     "Unbenannt.md",
     "Willkommen.md"
   ]

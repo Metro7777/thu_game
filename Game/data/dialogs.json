@@ -1,32 +1,32 @@
 {
   "A0001": {
-    "speaker": "Pflanze",
-    "text": "Ich bin eine Pflanze. Bitte gieße mich",
-    "type_speed": 0.05,
-    "next": "A0002"
+	"speaker": "Pflanze",
+	"text": "Ich bin eine Pflanze. Bitte gieße mich",
+	"type_speed": 0.05,
+	"next": "A0002"
   },
   "A0002": {
-    "speaker": "Pflanze",
-    "text": "Was? Du hast keine Gießkanne?",
-    "type_speed": 0.03,
-    "next": "A0003"
+	"speaker": "Pflanze",
+	"text": "Was? Du hast keine Gießkanne?",
+	"type_speed": 0.03,
+	"next": "A0003"
   },
   "A0003": {
-    "speaker": "",
-    "text": "D A N N   S T I R B",
-    "type_speed": 0.08,
-    "next": null
+	"speaker": "",
+	"text": "D A N N   S T I R B",
+	"type_speed": 0.08,
+	"next": null
   },
   "A0010": {
-    "speaker": "Siech",
-    "text": "???",
-    "type_speed": 0.03,
-    "next": "A0011"
+	"speaker": "Siech",
+	"text": "???",
+	"type_speed": 0.03,
+	"next": "A0011"
   },
   "A0011": {
-    "speaker": "Siech",
-    "text": "Was willst du?",
-    "type_speed": 0.03,
-    "next": null
+	"speaker": "Siech",
+	"text": "Was willst du?",
+	"type_speed": 0.03,
+	"next": null
   }
 }

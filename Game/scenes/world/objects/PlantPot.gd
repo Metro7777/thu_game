@@ -21,5 +21,8 @@ func _process(_delta: float) -> void:
 		return
 	if DialogManager.dialog_open or DialogManager.dialog_locked:
 		return
-	if Input.is_action_just_pressed("interact"):
+
+	# E ist der geplante World-Interact-Input. dialog_advance lässt Enter/Space
+	# für das bestehende Prototyp-Testing zusätzlich zu.
+	if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("dialog_advance"):
 		DialogManager.show_dialog(start_dialog_id)

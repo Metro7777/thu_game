@@ -59,7 +59,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	if DialogManager.dialog_open or DialogManager.dialog_locked:
 		return
-	if not Input.is_action_just_pressed("interact"):
+	if not (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("dialog_advance")):
 		return
 
 	paused_for_dialog = true

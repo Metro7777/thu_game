@@ -4,7 +4,7 @@ const DIALOG_DATA_PATH := "res://data/dialogs.json"
 const DIALOG_ONSCREEN_SCENE: PackedScene = preload("res://ui/DialogOnscreen.tscn")
 
 var dialogs: Dictionary = {}
-var active_onscreen = null
+var active_onscreen: Control = null
 var dialog_open := false
 var dialog_locked := false
 var player_ref: Node = null
@@ -19,60 +19,68 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not dialog_open:
 		return
 	if event.is_action_pressed("dialog_advance"):
-		if active_onscreen and is_instance_valid(active_onscreen):
-			active_onscreen.handle_advance()
-			get_viewport().set_input_as_handled()
+		advance_active_dialog()
+		get_viewport().set_input_as_handled()
 
 func _load_dialogs() -> void:
+	if not FileAccess.file_exists(DIALOG_DATA_PATH):
+		push_error("DialogManager: dialogs.json fehlt unter %s" % DIALOG_DATA_PATH)
+		return
+
 	var file := FileAccess.open(DIALOG_DATA_PATH, FileAccess.READ)
 	if file == null:
-		push_error("DialogManager: dialogs.json konnte nicht geöffnet werden. Fehler: %s" % FileAccess.get_open_error())
+		push_error("DialogManager: dialogs.json konnte nicht geöffnet werden.")
 		return
 
-	var json_text := file.get_as_text()
-	var parser := JSON.new()
-	var error := parser.parse(json_text)
-	if error != OK:
-		push_error("DialogManager: JSON-Fehler in Zeile %d: %s" % [parser.get_error_line(), parser.get_error_message()])
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("DialogManager: dialogs.json ist ungültig oder kein JSON-Object.")
 		return
 
-	if typeof(parser.data) != TYPE_DICTIONARY:
-		push_error("DialogManager: Oberste Ebene von dialogs.json muss ein Dictionary/Object sein.")
-		return
-
-	dialogs = parser.data
-	print("📗 DialogManager loaded ", dialogs.size(), " dialogs")
+	dialogs = parsed
+	print("📗 DialogManager: ", dialogs.size(), " Dialoge geladen")
 
 func get_dialog(dialog_id: String) -> Dictionary:
 	if not dialogs.has(dialog_id):
 		push_warning("DialogManager: Dialog '%s' nicht gefunden." % dialog_id)
 		return {}
 
-	if typeof(dialogs[dialog_id]) != TYPE_DICTIONARY:
-		push_warning("DialogManager: Dialog '%s' hat kein gültiges Dictionary-Format." % dialog_id)
+	var value: Variant = dialogs[dialog_id]
+	if typeof(value) != TYPE_DICTIONARY:
+		push_warning("DialogManager: Dialog '%s' hat ein ungültiges Format." % dialog_id)
 		return {}
 
-	var dialog: Dictionary = dialogs[dialog_id]
-	dialog = dialog.duplicate(true)
+	var dialog: Dictionary = value.duplicate(true)
 	dialog["id"] = dialog_id
 	return dialog
 
 func show_dialog(dialog_id: String) -> void:
-	if dialog_open or dialog_locked:
+	if dialog_locked:
+		return
+
+	# Bewährtes Verhalten: Wenn schon ein Dialog offen ist, gilt der Input als Weiterklick.
+	if dialog_open:
+		advance_active_dialog()
 		return
 
 	var dialog := get_dialog(dialog_id)
 	if dialog.is_empty():
 		return
 
-	active_onscreen = DIALOG_ONSCREEN_SCENE.instantiate()
-	if active_onscreen == null:
-		push_error("DialogManager: DialogOnscreen konnte nicht instanziert werden.")
+	var instance := DIALOG_ONSCREEN_SCENE.instantiate()
+	if not instance is Control:
+		push_error("DialogManager: DialogOnscreen.tscn hat keinen Control-Root.")
+		if instance:
+			instance.queue_free()
 		return
 
-	var main := get_tree().current_scene
+	active_onscreen = instance as Control
+
+	var main := get_tree().root.get_node_or_null("Main")
 	if main == null:
-		push_error("DialogManager: Keine aktive Main-Szene gefunden.")
+		main = get_tree().current_scene
+	if main == null:
+		push_error("DialogManager: Main-Szene wurde nicht gefunden.")
 		active_onscreen.queue_free()
 		active_onscreen = null
 		return
@@ -82,7 +90,6 @@ func show_dialog(dialog_id: String) -> void:
 		ui_layer = main
 	ui_layer.add_child(active_onscreen)
 
-	active_onscreen.connect("advance_requested", _on_advance_requested)
 	dialog_open = true
 	_disable_player_movement()
 	_display_dialog(dialog_id, dialog)
@@ -90,11 +97,29 @@ func show_dialog(dialog_id: String) -> void:
 func _display_dialog(dialog_id: String, dialog: Dictionary) -> void:
 	current_dialog_id = dialog_id
 	current_dialog = dialog
-	active_onscreen.display_dialog(dialog)
-	print("💬 Showing dialog: ", dialog_id)
 
-func _on_advance_requested() -> void:
-	if not dialog_open:
+	if active_onscreen == null or not is_instance_valid(active_onscreen):
+		push_error("DialogManager: DialogOnscreen fehlt während eines offenen Dialogs.")
+		close_dialog()
+		return
+
+	if not active_onscreen.has_method("show_dialog_data"):
+		push_error("DialogManager: DialogOnscreen besitzt show_dialog_data() nicht.")
+		close_dialog()
+		return
+
+	active_onscreen.call("show_dialog_data", dialog)
+	print("💬 Dialog geöffnet: ", dialog_id)
+
+func advance_active_dialog() -> void:
+	if not dialog_open or active_onscreen == null or not is_instance_valid(active_onscreen):
+		return
+
+	# consume_advance() gibt false zurück, wenn nur der Typewriter übersprungen wurde.
+	var should_advance := true
+	if active_onscreen.has_method("consume_advance"):
+		should_advance = bool(active_onscreen.call("consume_advance"))
+	if not should_advance:
 		return
 
 	var next_value: Variant = current_dialog.get("next", null)
@@ -109,7 +134,7 @@ func _on_advance_requested() -> void:
 
 	var next_dialog := get_dialog(next_id)
 	if next_dialog.is_empty():
-		push_warning("DialogManager: Dialog wird beendet, weil '%s' fehlt." % next_id)
+		push_warning("DialogManager: Folgedialog '%s' fehlt. Dialog wird beendet." % next_id)
 		close_dialog()
 		return
 
@@ -125,15 +150,14 @@ func close_dialog() -> void:
 	current_dialog.clear()
 	_enable_player_movement()
 
-	# Verhindert, dass derselbe Tastendruck den Dialog sofort erneut startet.
 	dialog_locked = true
 	await get_tree().create_timer(0.2).timeout
 	dialog_locked = false
 
 func _disable_player_movement() -> void:
 	if player_ref and player_ref.has_method("set_can_move"):
-		player_ref.set_can_move(false)
+		player_ref.call("set_can_move", false)
 
 func _enable_player_movement() -> void:
 	if player_ref and player_ref.has_method("set_can_move"):
-		player_ref.set_can_move(true)
+		player_ref.call("set_can_move", true)

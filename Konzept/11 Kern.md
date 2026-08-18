@@ -1,0 +1,3 @@
+# Kern
+
+In meiner Maturaarbeit geht es mir vor allem darum, zu lernen, wie ich eine Geschichte innerhalb eines Videospiels erzählen kann, welche Mittel ich verwenden kann, um dem Spieler einen Eingriff in die Handlung der Geschichte zu ermöglichen und auch eine Atmosphäre zu erschaffen, in die man wirklich eintauchen kann. Ich will, dass der Spieler die vermittelten Emotionen mitfühlt und dass der Spieler Entscheidungen nicht neutral, sondern beeinflusst durch das Geschehen innerhalb der Geschichte trifft. Den Einsatz von KI möchte ich ausserhalb des Programmierens möglichst einschränken, da es mir doch darum geht, wirklich zu lernen, wie man solche Projekte selber umsetzt.

@@ -1,0 +1,28 @@
+[gd_scene load_steps=5 format=3 uid="uid://bbqb6h6xsij1h"]
+
+[ext_resource type="Script" uid="uid://cm1iri0t8efy3" path="res://scenes/world/objects/PlantPot.gd" id="1_qor4k"]
+[ext_resource type="Texture2D" uid="uid://bcq8eu01yhvb5" path="res://art/pot.png" id="1_vw7bq"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_qor4k"]
+size = Vector2(20, 8)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_qor4k"]
+radius = 21.0
+
+[node name="PlantPot" type="StaticBody2D"]
+script = ExtResource("1_qor4k")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("1_vw7bq")
+centered = false
+offset = Vector2(-16, -32)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -4)
+shape = SubResource("RectangleShape2D_qor4k")
+
+[node name="InteractZone" type="Area2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractZone"]
+position = Vector2(0, -15)
+shape = SubResource("CircleShape2D_qor4k")

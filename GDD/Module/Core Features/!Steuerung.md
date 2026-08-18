@@ -9,6 +9,8 @@ D = Nach rechts bewegen
 
 shift + (X) = Sprint
 
+Bewegung kann zu bestimmten Fällen gesperrt/blockiert werden.
+
 ### Interaktion:
 
 E = Schickt ein Interaktionssignal an die nächste Entity, sofern der Spieler die Bewegungsrichtung auf die Entity gerichtet hat und in ihrer Interaction Box steht. Die Entity verarbeitet das Interaktionssignal dann weiter.

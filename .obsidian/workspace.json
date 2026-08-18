@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Journal/11.8.2026.md",
+                "file": "GDD/Module/UI/Dialogsystem/Dialog-Datenbank/Aufbau.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "11.8.2026"
+              "title": "Aufbau"
             }
           }
         ]
@@ -168,12 +168,12 @@
               "title": "Gliederung"
             }
           }
-        ]
+        ],
+        "currentTab": 3
       }
     ],
     "direction": "horizontal",
-    "width": 300,
-    "collapsed": true
+    "width": 300
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -188,35 +188,51 @@
   },
   "active": "363c41a266f305db",
   "lastOpenFiles": [
+    "Game/scenes/world/objects/PlantPot.tscn",
+    "Game/scenes/world/objects/PlantPot.gd",
+    "Game/scenes/world/objects/PlantPot.gd.uid",
+    "Game/scenes/world/objects/NPC.tscn",
+    "Game/scenes/world/objects",
+    "Game/ui/dialog_box.gd.uid",
+    "Game/ui/dialog_box.gd",
+    "Game/ui/DialogBox.tscn",
+    "Game/scripts/DialogSlide.gd.uid",
+    "Game/systems/GameState.gd.uid",
+    "Game/systems/GameState.gd",
+    "Game/art/tileset.png",
+    "Game/art/tempAri.png",
+    "Game/art/simpleNPC.png",
+    "Game/art/pot.png",
+    "Game/art/Nik.jpeg",
+    "Game/art/mask.png",
+    "Game/art/KiGA.png",
+    "Game/icon.svg",
+    "thu_game/art/tileset.png",
+    "thu_game/art/tempAri.png",
+    "GDD/Module/UI/Dialogsystem/Dialog-Datenbank/Definition & Funktion.md",
+    "GDD/Module/UI/Dialogsystem/Dialog-Datenbank/Aufbau.md",
+    "GDD/Module/Core Features/!Steuerung.md",
+    "GDD/Module/Core Features/Cutscene-Mechanik.md",
+    "GDD/Module/Battle/Argument-Battle/Gegner.md",
+    "GDD/Module/Core Features/Effekte.md",
+    "GDD/Gameplay/Szene 1 - Kindergarten/Ablauf.md",
+    "GDD/Sound & Musik/Musik/Leitmotive.md",
     "Journal/12.8.2026.md",
     "Journal/11.8.2026.md",
-    "GDD/Module/UI/Dialogsystem/Dialog-Datenbank.md",
+    "Temp..md",
     "GDD/Module/UI/Dialogsystem/Dialog-Box/Entscheidung.md",
     "GDD/Module/UI/Dialogsystem/Dialog-Box/!Main.md",
     "GDD/Module/Entities/Grundsatz.md",
     "GDD/Module/Core Features/Szenenwechsel.md",
     "GDD/Module/Core Features/Standardeinstellungen.md",
-    "GDD/Module/Core Features/Cutscene-Mechanik.md",
-    "GDD/Module/Core Features/!Steuerung.md",
     "GDD/Module/Core Features/Interaktion.md",
-    "GDD/Module/Dialogsystem/Dialog-Box/Text",
-    "GDD/Module/UI/Dialogsystem/Dialog-Box",
     "GDD/Module/Dialogsystem/Dialog-Box.md",
-    "GDD/Module/UI/Pausemenü/Developer Mode",
-    "GDD/Module/UI/Pausemenü/Sprachen-Einstellung",
-    "GDD/Module/World & Navigation/Eisenbahn",
-    "GDD/Module/World & Navigation/4 Stadt/Bahnhof",
-    "GDD/Module/World & Navigation/4 Stadt",
-    "GDD/Module/World & Navigation/3 Zuhause",
-    "GDD/Module/World & Navigation/2 Supermarkt",
-    "GDD/Module/World & Navigation/1 Kindergarten",
     "GDD/Module/Cutscenes/Unbenannt.md",
     "GDD/Module/UI/Pausemenü/Steuerungseinstellungen.md",
     "GDD/Module/UI/Pausemenü/Grafik- und Anzeigeeinstellungen.md",
     "GDD/Module/UI/Startmenü.md",
     "GDD/Module/UI/Pausemenü.md",
     "GDD/Module/Unbenannt.md",
-    "Unbenannt.md",
     "Willkommen.md"
   ]
 }

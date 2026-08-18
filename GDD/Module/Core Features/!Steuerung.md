@@ -11,6 +11,8 @@ shift + (X) = Sprint
 
 Bewegung kann zu bestimmten Fällen gesperrt/blockiert werden.
 
+Grundsätzlich wird immer die Welt/Level um den Spieler herum bewegt bei Steuerungen. Sollte der Spieler allerdings den Rand der Welt/Level erreichen, wird diese nicht über ihre Grenze hinaus bewegt, sondern nun der Spieler bewegt, bis die Map wieder bewegt werden kann. Etwa wie in Deltarune (MEHR ERKLAERUNG NOETIG)
+
 ### Interaktion:
 
 E = Schickt ein Interaktionssignal an die nächste Entity, sofern der Spieler die Bewegungsrichtung auf die Entity gerichtet hat und in ihrer Interaction Box steht. Die Entity verarbeitet das Interaktionssignal dann weiter.

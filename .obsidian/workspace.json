@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "GDD/Module/UI/Dialogsystem/Dialog-Datenbank/Aufbau.md",
+                "file": "GDD/Module/Core Features/!Steuerung.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Aufbau"
+              "title": "!Steuerung"
             }
           }
         ]
@@ -173,7 +173,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300
+    "width": 200,
+    "collapsed": true
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -188,6 +189,22 @@
   },
   "active": "363c41a266f305db",
   "lastOpenFiles": [
+    "Konzept/04 Story und Szenen.md",
+    "Konzept/03 Charaktere.md",
+    "Konzept/02 Verwendete Programme.md",
+    "Konzept/01 Definition vom Gameplay.md",
+    "Konzept/00 Fundamental.md",
+    "!Konzept.md",
+    "Konzept/12 Dokumentation.md",
+    "Konzept/11 Kern.md",
+    "Konzept/10 Farblogik und Atmosphäre.md",
+    "Konzept/09 Argument-Battle.md",
+    "Konzept/08 Stats.md",
+    "Konzept/07 Spielsysteme.md",
+    "Konzept/06 Musik.md",
+    "Konzept/05 Orte und Interior.md",
+    "Konzept",
+    "GDD/Module/UI/Dialogsystem/Dialog-Datenbank/Aufbau.md",
     "Game/scenes/world/objects/PlantPot.tscn",
     "Game/scenes/world/objects/PlantPot.gd",
     "Game/scenes/world/objects/PlantPot.gd.uid",
@@ -197,8 +214,6 @@
     "Game/ui/dialog_box.gd",
     "Game/ui/DialogBox.tscn",
     "Game/scripts/DialogSlide.gd.uid",
-    "Game/systems/GameState.gd.uid",
-    "Game/systems/GameState.gd",
     "Game/art/tileset.png",
     "Game/art/tempAri.png",
     "Game/art/simpleNPC.png",
@@ -210,7 +225,6 @@
     "thu_game/art/tileset.png",
     "thu_game/art/tempAri.png",
     "GDD/Module/UI/Dialogsystem/Dialog-Datenbank/Definition & Funktion.md",
-    "GDD/Module/UI/Dialogsystem/Dialog-Datenbank/Aufbau.md",
     "GDD/Module/Core Features/!Steuerung.md",
     "GDD/Module/Core Features/Cutscene-Mechanik.md",
     "GDD/Module/Battle/Argument-Battle/Gegner.md",
@@ -220,19 +234,6 @@
     "Journal/12.8.2026.md",
     "Journal/11.8.2026.md",
     "Temp..md",
-    "GDD/Module/UI/Dialogsystem/Dialog-Box/Entscheidung.md",
-    "GDD/Module/UI/Dialogsystem/Dialog-Box/!Main.md",
-    "GDD/Module/Entities/Grundsatz.md",
-    "GDD/Module/Core Features/Szenenwechsel.md",
-    "GDD/Module/Core Features/Standardeinstellungen.md",
-    "GDD/Module/Core Features/Interaktion.md",
-    "GDD/Module/Dialogsystem/Dialog-Box.md",
-    "GDD/Module/Cutscenes/Unbenannt.md",
-    "GDD/Module/UI/Pausemenü/Steuerungseinstellungen.md",
-    "GDD/Module/UI/Pausemenü/Grafik- und Anzeigeeinstellungen.md",
-    "GDD/Module/UI/Startmenü.md",
-    "GDD/Module/UI/Pausemenü.md",
-    "GDD/Module/Unbenannt.md",
-    "Willkommen.md"
+    "GDD/Module/UI/Dialogsystem/Dialog-Box/Entscheidung.md"
   ]
 }

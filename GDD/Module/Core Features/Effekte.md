@@ -1,1 +1,2 @@
 - Vögel die vorbeifliegen 
+- Ein Ausrufezeichen beim NPC + Kleiner Sound wenn jemand zu reden beginnt

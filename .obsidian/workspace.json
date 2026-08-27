@@ -187,8 +187,10 @@
       "bases:Neue Base erstellen": false
     }
   },
-  "active": "c0d793f1e0c0cb15",
+  "active": "5d88a11a542b6c5c",
   "lastOpenFiles": [
+    "GDD/Module/Core Features/Effekte.md",
+    "GDD/Gameplay/Szene 1 - Kindergarten/Ebene 1/Ablauf.md",
     "maturaarbeit-game/icon.svg.import",
     "maturaarbeit-game/icon.svg",
     "maturaarbeit-game/project.godot",
@@ -197,7 +199,6 @@
     "Journal/21.8.2026.md",
     "Das Loch/Urfassung.md",
     "Fortsetzung Wunderlin-Monolog.md",
-    "GDD/Gameplay/Szene 1 - Kindergarten/Ebene 1/Ablauf.md",
     "GDD/Gameplay/Szene 1 - Kindergarten/Ebene 2/Ablauf.md",
     "Journal/18.8.2026.md",
     "GDD/Gameplay/Szene 1 - Kindergarten/!Definition Ebenen.md",
@@ -212,7 +213,6 @@
     "Konzept/04 Story und Szenen.md",
     "GDD/Module/Core Features/!Steuerung.md",
     "Game/data/dialogs.json78730172.tmp",
-    "Das Loch/Game/ui/DialogOnscreen.gd.uid",
     "Konzept/03 Charaktere.md",
     "Konzept/02 Verwendete Programme.md",
     "Konzept/01 Definition vom Gameplay.md",

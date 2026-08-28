@@ -1,5 +1,9 @@
-[gd_scene format=3 uid="uid://dwb08hricn0qj"]
+[gd_scene load_steps=2 format=3 uid="uid://dwb08hricn0qj"]
+
+[ext_resource type="PackedScene" path="res://actors/Ari.tscn" id="1_ari"]
 
 [node name="room_0_0" type="Node2D" unique_id=588368203]
 
 [node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=1453029883]
+
+[node name="Ari" parent="." instance=ExtResource("1_ari")]

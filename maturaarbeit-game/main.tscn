@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://gw1s7cnll45c"]
+
+[ext_resource type="PackedScene" uid="uid://ourrvophr6ve" path="res://actors/Ari.tscn" id="1_ig7tw"]
+[ext_resource type="Script" uid="uid://d04c3rtwvuhkl" path="res://system/LevelLoader.gd" id="2_h2yge"]
+[ext_resource type="PackedScene" uid="uid://dwb08hricn0qj" path="res://Levels/room_0_0.tscn" id="3_1bvp3"]
+
+[node name="Main" type="Node2D" unique_id=1128765089]
+
+[node name="Ari" parent="." unique_id=1461363690 instance=ExtResource("1_ig7tw")]
+
+[node name="RoomContainer" type="Node2D" parent="." unique_id=244560962]
+
+[node name="LevelLoader" type="Node" parent="." unique_id=1677492935 node_paths=PackedStringArray("room_container")]
+script = ExtResource("2_h2yge")
+room_container = NodePath("../RoomContainer")
+starting_room = ExtResource("3_1bvp3")

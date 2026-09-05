@@ -187,18 +187,24 @@
       "bases:Neue Base erstellen": false
     }
   },
-  "active": "c0d793f1e0c0cb15",
+  "active": "5d88a11a542b6c5c",
   "lastOpenFiles": [
-    "maturaarbeit-game/main.tscn",
-    "maturaarbeit-game/main_temp.tscn",
-    "maturaarbeit-game/system/LevelLoader.gd.uid",
-    "maturaarbeit-game/system/LevelLoader.gd",
+    "maturaarbeit-game/objects/dev/dev_room_switcher.gd.uid",
+    "maturaarbeit-game/objects/dev/dev_room_switcher.gd",
+    "maturaarbeit-game/objects/dev/dev_room_switcher.tscn",
+    "maturaarbeit-game/objects/dev/DevRoomSwitcher.tscn",
+    "maturaarbeit-game/objects/dev",
+    "maturaarbeit-game/objects",
     "GDD/Sound & Musik/Musik/Musikliste.md",
+    "maturaarbeit-game/system/GameConfig.gd.uid",
+    "maturaarbeit-game/system/GameConfig.gd",
     "GDD/Sound & Musik/Musik/Leitmotive.md",
+    "maturaarbeit-game/Levels/room_0_1.tscn",
+    "maturaarbeit-game/textures/other/crystal_blue.png.import",
+    "maturaarbeit-game/textures/other/crystal_blue.png",
+    "maturaarbeit-game/textures/objects/furniture/new folder",
     "childhood.ogg.md",
     "Journal/2026.08.29.md",
-    "maturaarbeit-game/textures/sprites/ari_idle.png.import4660180.tmp",
-    "maturaarbeit-game/project.godot3873269.tmp",
     "Journal/2026.08.11.md",
     "Journal/2026.08.12.md",
     "Journal/2026.08.18.md",
@@ -208,11 +214,6 @@
     "Journal/2.9.2026.md",
     "Journal/29.8.2026.md",
     "GDD/Module/World & Navigation/0 Dev-Room/room_0 Beschreibung.md",
-    "maturaarbeit-game/actors/Ari.gd.uid",
-    "maturaarbeit-game/actors/Ari.tscn",
-    "maturaarbeit-game/actors/Ari.gd",
-    "maturaarbeit-game/actors",
-    "maturaarbeit-game/textures/sprites/ari_idle.png.import",
     "maturaarbeit-game/textures/sprites/ari_idle.png",
     "Aseprite/Editable/ari_idle.png",
     "Journal/27.8.2026.md",
@@ -233,7 +234,6 @@
     "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/tileset.png",
     "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/tempAri.png",
     "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/simpleNPC.png",
-    "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/pot.png",
-    "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/Nik.jpeg"
+    "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/pot.png"
   ]
 }

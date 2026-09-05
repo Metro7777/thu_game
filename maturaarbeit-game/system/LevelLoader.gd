@@ -1,12 +1,15 @@
 extends Node
 
 @export var room_container: Node2D
+@export var player: CharacterBody2D
 @export var starting_room: PackedScene
 
 var current_room: Node2D = null
 
 
 func _ready() -> void:
+	add_to_group("level_loader")
+
 	if starting_room == null:
 		push_error("[LevelLoader] No starting room assigned.")
 		return
@@ -14,7 +17,7 @@ func _ready() -> void:
 	await load_room(starting_room)
 
 
-func load_room(room_scene: PackedScene) -> void:
+func load_room(room_scene: PackedScene, spawn_id: StringName = &"") -> void:
 	if room_scene == null:
 		push_error("[LevelLoader] Cannot load a null room.")
 		return
@@ -33,4 +36,27 @@ func load_room(room_scene: PackedScene) -> void:
 	current_room = instance as Node2D
 	room_container.add_child(current_room)
 
+	if not spawn_id.is_empty():
+		move_player_to_spawn(spawn_id)
+
 	print("[LevelLoader] Loaded room: ", current_room.name)
+
+
+func move_player_to_spawn(spawn_id: StringName) -> void:
+	if player == null:
+		push_error("[LevelLoader] Player not assigned.")
+		return
+
+	var spawn_path := NodePath("SpawnPoints/" + String(spawn_id))
+	var spawn := current_room.get_node_or_null(spawn_path) as Marker2D
+
+	if spawn == null:
+		push_error(
+			'[LevelLoader] Spawn point "%s" not found in room "%s".'
+			% [spawn_id, current_room.name]
+		)
+		return
+
+	player.global_position = spawn.global_position
+
+	print("[LevelLoader] Player moved to spawn: ", spawn_id)

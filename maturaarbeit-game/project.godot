@@ -18,6 +18,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 GlobalInput="*uid://dbbhl7evs2q1x"
+GameConfig="*uid://gn2yl0gxbe2m"
 
 [display]
 

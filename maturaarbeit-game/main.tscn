@@ -6,9 +6,9 @@
 
 [node name="Main" type="Node2D" unique_id=1128765089]
 
-[node name="Ari" parent="." unique_id=1461363690 instance=ExtResource("1_ig7tw")]
-
 [node name="RoomContainer" type="Node2D" parent="." unique_id=244560962]
+
+[node name="Ari" parent="." unique_id=1461363690 instance=ExtResource("1_ig7tw")]
 
 [node name="LevelLoader" type="Node" parent="." unique_id=1677492935 node_paths=PackedStringArray("room_container")]
 script = ExtResource("2_h2yge")

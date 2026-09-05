@@ -1,0 +1,85 @@
+[gd_scene format=3 uid="uid://co84k7o4er3q4"]
+
+[ext_resource type="Script" uid="uid://buqpjfg088k1u" path="res://objects/dev/dev_room_switcher.gd" id="1_h2huy"]
+[ext_resource type="Texture2D" uid="uid://b0oedp4x10loy" path="res://textures/other/crystal_blue.png" id="1_kejtm"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_h2huy"]
+atlas = ExtResource("1_kejtm")
+region = Rect2(0, 0, 20, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kq6mu"]
+atlas = ExtResource("1_kejtm")
+region = Rect2(20, 0, 20, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4jqb7"]
+atlas = ExtResource("1_kejtm")
+region = Rect2(40, 0, 20, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_w5f5i"]
+atlas = ExtResource("1_kejtm")
+region = Rect2(60, 0, 20, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_m0q31"]
+atlas = ExtResource("1_kejtm")
+region = Rect2(80, 0, 20, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6jxd6"]
+atlas = ExtResource("1_kejtm")
+region = Rect2(100, 0, 20, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rn1hw"]
+atlas = ExtResource("1_kejtm")
+region = Rect2(120, 0, 20, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hoigu"]
+atlas = ExtResource("1_kejtm")
+region = Rect2(140, 0, 20, 40)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_eqcqa"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_h2huy")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kq6mu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4jqb7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_w5f5i")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_m0q31")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6jxd6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rn1hw")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hoigu")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 8.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_j6e8f"]
+size = Vector2(30.5, 38)
+
+[node name="DevRoomSwitcher" type="Area2D" unique_id=2025302139]
+script = ExtResource("1_h2huy")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2027765766]
+sprite_frames = SubResource("SpriteFrames_eqcqa")
+autoplay = "default"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2032816041]
+position = Vector2(0, 1)
+shape = SubResource("RectangleShape2D_j6e8f")
+
+[connection signal="body_entered" from="." to="." method="_on_body_entered"]
+[connection signal="body_exited" from="." to="." method="_on_body_exited"]

@@ -60,3 +60,12 @@ func move_player_to_spawn(spawn_id: StringName) -> void:
 	player.global_position = spawn.global_position
 
 	print("[LevelLoader] Player moved to spawn: ", spawn_id)
+	
+func load_room_from_path(room_path: String, spawn_id: StringName = &"") -> void:
+	var room_scene := load(room_path) as PackedScene
+
+	if room_scene == null:
+		push_error("[LevelLoader] Could not load room: " + room_path)
+		return
+
+	await load_room(room_scene, spawn_id)

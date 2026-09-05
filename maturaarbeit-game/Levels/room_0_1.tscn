@@ -1,6 +1,7 @@
 [gd_scene format=4 uid="uid://ipgbyw8g8s7k"]
 
 [ext_resource type="Texture2D" uid="uid://b0h3syul24rsy" path="res://textures/tilemaps/room_0.png" id="1_r73r4"]
+[ext_resource type="PackedScene" uid="uid://co84k7o4er3q4" path="res://objects/dev/dev_room_switcher.tscn" id="2_kpvei"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_fthnw"]
 texture = ExtResource("1_r73r4")
@@ -24,3 +25,8 @@ rendering_quadrant_size = 20
 [node name="SpawnPoints" type="Node2D" parent="." unique_id=1840698594]
 
 [node name="from_room_0_0" type="Marker2D" parent="SpawnPoints" unique_id=898796988]
+position = Vector2(0, 15)
+
+[node name="DevRoomSwitcher" parent="." unique_id=2025302139 instance=ExtResource("2_kpvei")]
+position = Vector2(-423, 0)
+target_spawn = &"from_room_0_1"

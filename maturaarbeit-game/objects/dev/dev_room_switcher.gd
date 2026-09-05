@@ -1,12 +1,16 @@
 extends Area2D
 
-@export var target_room: PackedScene
+@export_file("*.tscn") var target_room_path: String
 @export var target_spawn: StringName = &"default"
 
 var player_in_range := false
 
 
 func _ready() -> void:
+	if not GameConfig.dev_mode:
+		queue_free()
+		return
+
 	print("[DevRoomSwitcher] Ready")
 
 
@@ -23,11 +27,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			push_error("[DevRoomSwitcher] LevelLoader nicht gefunden")
 			return
 
-		if target_room == null:
+		if target_room_path.is_empty():
 			push_error("[DevRoomSwitcher] Kein Target Room gesetzt")
 			return
 
-		level_loader.load_room(target_room, target_spawn)
+			level_loader.load_room_from_path(target_room_path, target_spawn)
+
 
 
 func _on_body_entered(body: Node2D) -> void:

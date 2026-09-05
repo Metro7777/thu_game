@@ -27,3 +27,8 @@ rendering_quadrant_size = 20
 position = Vector2(529, 141)
 target_room = ExtResource("3_fthnw")
 target_spawn = &"from_room_0_0"
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=2120533678]
+
+[node name="from_room_0_1" type="Marker2D" parent="SpawnPoints" unique_id=1939751492]
+position = Vector2(419, 160)

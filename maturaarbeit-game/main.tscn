@@ -10,7 +10,8 @@
 
 [node name="Ari" parent="." unique_id=1461363690 instance=ExtResource("1_ig7tw")]
 
-[node name="LevelLoader" type="Node" parent="." unique_id=1677492935 node_paths=PackedStringArray("room_container")]
+[node name="LevelLoader" type="Node" parent="." unique_id=1677492935 node_paths=PackedStringArray("room_container", "player")]
 script = ExtResource("2_h2yge")
 room_container = NodePath("../RoomContainer")
+player = NodePath("../Ari")
 starting_room = ExtResource("3_1bvp3")

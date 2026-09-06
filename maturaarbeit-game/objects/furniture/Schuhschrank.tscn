@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://da504rjj4dakk"]
+
+[ext_resource type="Texture2D" uid="uid://dosfvbxvkysqo" path="res://textures/objects/furniture/schuhschrank.png" id="1_io136"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_jo24y"]
+size = Vector2(38, 12)
+
+[node name="Schuhschrank" type="StaticBody2D" unique_id=1396464261]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1283171194]
+position = Vector2(0, -20)
+texture = ExtResource("1_io136")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=382747970]
+position = Vector2(0, -6)
+shape = SubResource("RectangleShape2D_jo24y")
+debug_color = Color(0, 0.6068239, 0.66095304, 0.41960785)

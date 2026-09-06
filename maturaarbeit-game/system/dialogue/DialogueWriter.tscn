@@ -4,3 +4,7 @@
 
 [node name="DialogueWriter" type="Node2D" unique_id=306127033]
 script = ExtResource("1_qx0w8")
+
+[node name="TextSoundPlayer" type="AudioStreamPlayer" parent="." unique_id=2132300219]
+
+[node name="OneShotPlayer" type="AudioStreamPlayer" parent="." unique_id=1637637674]

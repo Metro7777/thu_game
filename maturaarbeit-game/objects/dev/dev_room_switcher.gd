@@ -31,7 +31,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			push_error("[DevRoomSwitcher] Kein Target Room gesetzt")
 			return
 
-			level_loader.load_room_from_path(target_room_path, target_spawn)
+		level_loader.load_room_from_path(target_room_path, target_spawn)
 
 
 

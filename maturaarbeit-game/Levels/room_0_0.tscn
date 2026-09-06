@@ -25,7 +25,7 @@ rendering_quadrant_size = 20
 [node name="DevRoomSwitcher" parent="." unique_id=2025302139 instance=ExtResource("2_hocoo")]
 position = Vector2(529, 141)
 target_room_path = "uid://ipgbyw8g8s7k"
-target_spawn = &"from_room_0_1"
+target_spawn = &"from_room_0_0"
 
 [node name="SpawnPoints" type="Node2D" parent="." unique_id=2120533678]
 

@@ -17,10 +17,16 @@ physics_layer_0/collision_layer = 1
 sources/0 = SubResource("TileSetAtlasSource_fthnw")
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_skpjl"]
-size = Vector2(5.25, 58.75)
+size = Vector2(10, 686)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_fthnw"]
-size = Vector2(318, 5)
+size = Vector2(1101, 6)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_3k83x"]
+size = Vector2(8, 713)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_5kpk0"]
+size = Vector2(1021, 2)
 
 [node name="room_0_0" type="Node2D" unique_id=588368203]
 
@@ -42,14 +48,28 @@ position = Vector2(419, 160)
 [node name="CameraWall" parent="." unique_id=971949931 instance=ExtResource("3_fthnw")]
 
 [node name="WallShape" parent="CameraWall" index="0" unique_id=624585936]
-position = Vector2(119, -204.375)
+position = Vector2(-275, -23)
 shape = SubResource("RectangleShape2D_skpjl")
 
 [node name="CameraWall2" parent="." unique_id=900103746 instance=ExtResource("3_fthnw")]
 
 [node name="WallShape" parent="CameraWall2" index="0" unique_id=624585936]
-position = Vector2(-39, -197.5)
+position = Vector2(127, -197)
 shape = SubResource("RectangleShape2D_fthnw")
+
+[node name="CameraWall4" parent="." unique_id=593744807 instance=ExtResource("3_fthnw")]
+
+[node name="WallShape" parent="CameraWall4" index="0" unique_id=624585936]
+position = Vector2(556, 18)
+shape = SubResource("RectangleShape2D_3k83x")
+
+[node name="CameraWall5" parent="." unique_id=809368272 instance=ExtResource("3_fthnw")]
+
+[node name="WallShape" parent="CameraWall5" index="0" unique_id=624585936]
+position = Vector2(142, 239)
+shape = SubResource("RectangleShape2D_5kpk0")
 
 [editable path="CameraWall"]
 [editable path="CameraWall2"]
+[editable path="CameraWall4"]
+[editable path="CameraWall5"]

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://rdl4u5qk1n3c" path="res://actors/Ari.gd" id="1_ari"]
 [ext_resource type="Texture2D" uid="uid://bjrvc4jand1c2" path="res://textures/sprites/ari_idle.png" id="2_ari"]
+[ext_resource type="Script" uid="uid://ca5wqm18tq3w2" path="res://system/camera/camera_controller.gd" id="3_ymj2v"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ari"]
 size = Vector2(12, 6)
@@ -20,3 +21,4 @@ shape = SubResource("RectangleShape2D_ari")
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1516250379]
 position = Vector2(0, -20)
 process_callback = 0
+script = ExtResource("3_ymj2v")

@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://ch8f80btqjnrn"]
+
+[ext_resource type="Script" uid="uid://dafmesjhc85w3" path="res://system/camera/camera_wall.gd" id="1_pqrfm"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_l0cr5"]
+
+[node name="CameraWall" type="Area2D" unique_id=971949931]
+monitoring = false
+monitorable = false
+script = ExtResource("1_pqrfm")
+
+[node name="WallShape" type="CollisionShape2D" parent="." unique_id=624585936]
+shape = SubResource("RectangleShape2D_l0cr5")
+debug_color = Color(0, 0.62200165, 0.5523798, 0.41960785)

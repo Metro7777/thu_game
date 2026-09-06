@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://u21gkebkw2qx"]
+
+[ext_resource type="Script" uid="uid://cadm0363akbcl" path="res://system/dialogue/dialogue_writer.gd" id="1_qx0w8"]
+
+[node name="DialogueWriter" type="Node2D" unique_id=306127033]
+script = ExtResource("1_qx0w8")

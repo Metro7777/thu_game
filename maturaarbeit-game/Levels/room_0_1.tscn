@@ -29,4 +29,5 @@ position = Vector2(0, 15)
 
 [node name="DevRoomSwitcher" parent="." unique_id=2025302139 instance=ExtResource("2_kpvei")]
 position = Vector2(-423, 0)
-target_spawn = &"from_room_0_1"
+target_room_path = "uid://dwb08hricn0qj"
+target_spawn = &"from_room_0_0"

@@ -33,6 +33,7 @@ The dialogue system should stay as close as practical to DELTARUNE Chapter 1's `
   - Hinting: Normal
   - pixel-style texture filtering / Nearest where applicable
 - Writer currently draws characters individually with Godot's CanvasItem drawing API. Temporary baseline spacing is based on DELTARUNE values, especially `hspace = 8`.
+- Current writer core has working typewriter timing, pause commands, advance/halt behavior, multiple messages and `charline` wrapping at word boundaries.
 - `DialogueBox` may currently be instanced in `Main` only for visual testing. **Final architecture should create the dialoguer dynamically when a dialogue begins and destroy it at the end.**
 
 ## Important corrected findings
@@ -44,6 +45,8 @@ These corrections exist because earlier discussion briefly drifted away from the
 3. `DialogueBox` should not be a permanent always-on UI system in the final implementation. The dialoguer lifecycle is dynamic.
 4. GameMaker Alarms should be reproduced by behavior, not literally. In Godot use timers / delta accumulation / state logic appropriate for Godot 4.7.x.
 5. `DialogueBox` and `DialogueWriter` remain separate, and the dialoguer owns/creates the writer.
+6. DELTARUNE's standard writer does **not** automatically create a new page when too many wrapped lines exist. `linecount` is tracked, but normal page progression is authored through separate messages / halts (`global.msg[]`, `/`, `scr_nextmsg()`). Therefore long content should be split into messages instead of inventing vertical auto-pagination unless Thu deliberately chooses otherwise.
+7. The formatter/parser must be **token-aware**. A fixed assumption that every backslash command is exactly three characters is invalid once variable-length commands such as Thu hex colors (`\c#RRGGBB`) exist. Formatting and `charline` counting must skip complete command tokens rather than blindly doing `i += 3`.
 
 ## Locked feature scope
 
@@ -124,6 +127,7 @@ The user explicitly wants the following DELTARUNE dialogue features ported or ad
 - Text types can configure font, color, typing rate, text sound, horizontal spacing, vertical spacing, shake and special effect.
 - Text sounds skip spaces and various punctuation/control characters.
 - Writer can contain many messages and move to the next one via reset logic.
+- `\C2`, `\C3`, `\C4` create 2, 3 or 4-choice flows respectively in the Chapter 1 neo choice path; actual option text lives separately in `global.choicemsg[]`, and the selected result is written to `global.choice`.
 
 ## Planned Godot-native translation
 
@@ -138,10 +142,13 @@ Keep the behavior close to DELTARUNE, but do not emulate GameMaker internals lit
 - choice objects -> dedicated Godot choice UI/state, triggered by the writer parser
 - `\M...` -> controlled game-state/event command rather than arbitrary global mutation where possible
 - colors -> inline hex notation, e.g. conceptually `\c#FF3B30` and a reset command
+- formatter/parser -> command-token-aware parser that can report each command's complete length and prevent control syntax from affecting `charline` counts
 
 ## Choice system priority
 
 `\C...` is specifically marked by the user as important. It should be treated as a first-class part of the dialogue architecture, not an afterthought. Choices should integrate with the writer's halt/input flow and later support the game's decision/argument mechanics.
+
+For the Chapter 1 neo choice reference, Toby stores option strings separately in `global.choicemsg[]`, navigates them with directional input, highlights the active option, and writes the selected index to `global.choice`. Thu should preserve the separation between dialogue markup and choice text/data rather than inventing an inline `\C[Yes|No]` syntax unless deliberately changed later.
 
 ## Sources / references
 
@@ -174,6 +181,14 @@ Community decompilation used as a behavioral/architectural reference, not offici
   - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/scripts/scr_nextmsg/scr_nextmsg.gml
 - `scripts/scr_facechoice/scr_facechoice.gml`
   - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/scripts/scr_facechoice/scr_facechoice.gml
+- `objects/obj_choicer_neo/Create_0.gml`
+  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/objects/obj_choicer_neo/Create_0.gml
+- `objects/obj_choicer_neo/Draw_0.gml`
+  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/objects/obj_choicer_neo/Draw_0.gml
+- `objects/obj_choicer_neo/Step_0.gml`
+  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/objects/obj_choicer_neo/Step_0.gml
+- `objects/obj_choicer_neo/Other_10.gml`
+  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/objects/obj_choicer_neo/Other_10.gml
 - `fonts/fnt_main/fnt_main.yy`
   - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/fonts/fnt_main/fnt_main.yy
 

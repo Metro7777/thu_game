@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" uid="uid://b0h3syul24rsy" path="res://textures/tilemaps/room_0.png" id="1_r73r4"]
 [ext_resource type="PackedScene" uid="uid://co84k7o4er3q4" path="res://objects/dev/dev_room_switcher.tscn" id="2_kpvei"]
+[ext_resource type="PackedScene" uid="uid://ch8f80btqjnrn" path="res://system/camera/CameraWall.tscn" id="3_kpvei"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_fthnw"]
 texture = ExtResource("1_r73r4")
@@ -14,6 +15,15 @@ texture_region_size = Vector2i(20, 20)
 tile_size = Vector2i(20, 20)
 physics_layer_0/collision_layer = 1
 sources/0 = SubResource("TileSetAtlasSource_fthnw")
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_guh1a"]
+size = Vector2(8, 563)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rsmpe"]
+size = Vector2(1444, 10.25)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_8wdeh"]
+size = Vector2(4, 882)
 
 [node name="room_0_1" type="Node2D" unique_id=588368203]
 
@@ -31,3 +41,25 @@ position = Vector2(0, 15)
 position = Vector2(-423, 0)
 target_room_path = "uid://dwb08hricn0qj"
 target_spawn = &"from_room_0_1"
+
+[node name="CameraWall" parent="." unique_id=971949931 instance=ExtResource("3_kpvei")]
+
+[node name="WallShape" parent="CameraWall" index="0" unique_id=624585936]
+position = Vector2(-476, 13.5)
+shape = SubResource("RectangleShape2D_guh1a")
+
+[node name="CameraWall2" parent="." unique_id=675610128 instance=ExtResource("3_kpvei")]
+
+[node name="WallShape" parent="CameraWall2" index="0" unique_id=624585936]
+position = Vector2(123, 215.125)
+shape = SubResource("RectangleShape2D_rsmpe")
+
+[node name="CameraWall3" parent="." unique_id=2071703472 instance=ExtResource("3_kpvei")]
+
+[node name="WallShape" parent="CameraWall3" index="0" unique_id=624585936]
+position = Vector2(398, -111)
+shape = SubResource("RectangleShape2D_8wdeh")
+
+[editable path="CameraWall"]
+[editable path="CameraWall2"]
+[editable path="CameraWall3"]

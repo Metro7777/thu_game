@@ -5,8 +5,7 @@ const DIALOGUE_FONT: Font = preload("res://fonts/8bitoperator_jve.ttf")
 const HSPACE := 8.0
 const FONT_SIZE := 16
 
-var test_text := "* This is a considerably longer dialogue line
-  to test the spacing and eventual wrapping."
+var test_text := "* Huetter Schmackifuess"
 
 
 func _draw() -> void:

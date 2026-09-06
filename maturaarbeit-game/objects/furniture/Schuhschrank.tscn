@@ -1,11 +1,17 @@
 [gd_scene format=3 uid="uid://da504rjj4dakk"]
 
 [ext_resource type="Texture2D" uid="uid://dosfvbxvkysqo" path="res://textures/objects/furniture/schuhschrank.png" id="1_io136"]
+[ext_resource type="Script" uid="uid://b1vgvs7341tev" path="res://objects/furniture/schuhschrank.gd" id="1_jo24y"]
+[ext_resource type="PackedScene" uid="uid://b8yh7okhndop5" path="res://system/interaction/InteractionArea.tscn" id="2_4l8xo"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_jo24y"]
 size = Vector2(38, 12)
 
+[sub_resource type="CircleShape2D" id="CircleShape2D_jo24y"]
+radius = 26.0
+
 [node name="Schuhschrank" type="StaticBody2D" unique_id=1396464261]
+script = ExtResource("1_jo24y")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1283171194]
 position = Vector2(0, -20)
@@ -15,3 +21,12 @@ texture = ExtResource("1_io136")
 position = Vector2(0, -6)
 shape = SubResource("RectangleShape2D_jo24y")
 debug_color = Color(0, 0.6068239, 0.66095304, 0.41960785)
+
+[node name="InteractionArea" parent="." unique_id=599493285 instance=ExtResource("2_4l8xo")]
+
+[node name="CollisionShape2D" parent="InteractionArea" index="0" unique_id=762977369]
+position = Vector2(0, -14)
+shape = SubResource("CircleShape2D_jo24y")
+debug_color = Color(1, 0, 0.20784314, 0.41960785)
+
+[editable path="InteractionArea"]

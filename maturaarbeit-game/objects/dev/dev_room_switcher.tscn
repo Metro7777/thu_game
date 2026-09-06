@@ -68,7 +68,7 @@ animations = [{
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_j6e8f"]
-size = Vector2(30.5, 38)
+size = Vector2(45.125, 61)
 
 [node name="DevRoomSwitcher" type="Area2D" unique_id=2025302139]
 script = ExtResource("1_h2huy")
@@ -79,7 +79,7 @@ sprite_frames = SubResource("SpriteFrames_eqcqa")
 autoplay = "default"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2032816041]
-position = Vector2(0, -19)
+position = Vector2(0, -9.5)
 shape = SubResource("RectangleShape2D_j6e8f")
 
 [connection signal="body_entered" from="." to="." method="_on_body_entered"]

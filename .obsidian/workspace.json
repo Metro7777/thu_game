@@ -13,26 +13,26 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Journal/2026.09.05.md",
+                "file": "GDD/Gameplay/Szene 1 - Kindergarten/Ebene 1/Ablauf.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "2026.09.05"
+              "title": "Ablauf"
             }
           },
           {
-            "id": "7894bed19ed88564",
+            "id": "c84c96f0a3080b4e",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "notes/example.md",
+                "file": "GDD/Module/UI/Dialogsystem/Cheatsheet.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "example"
+              "title": "Cheatsheet"
             }
           }
         ],
@@ -98,7 +98,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 306.16668701171875
+    "width": 310.8333435058594
   },
   "right": {
     "id": "9f20c2f648899e6a",
@@ -202,53 +202,53 @@
       "bases:Neue Base erstellen": false
     }
   },
-  "active": "7894bed19ed88564",
+  "active": "c84c96f0a3080b4e",
   "lastOpenFiles": [
-    "notes/Eigene Notizen.md",
+    "maturaarbeit-game/system/dialogue/dialogue_writer.gd3264387489.tmp",
+    "maturaarbeit-game/system/dialogue/dialogue_markup.gd3015412448.tmp",
+    "maturaarbeit-game/Levels/room_0_0.tscn3015375777.tmp",
+    "maturaarbeit-game/system/dialogue/dialogue_markup.gd.uid",
+    "maturaarbeit-game/system/dialogue/dialogue_markup.gd",
+    "maturaarbeit-game/Levels/room_0_0.tscn2935269382.tmp",
+    "maturaarbeit-game/system/dialogue/dialogue_writer.gd2721050346.tmp",
+    "maturaarbeit-game/system/dialogue/dialogue_text_types.gd2721003034.tmp",
+    "maturaarbeit-game/system/dialogue/dialogue_text_types.gd.uid",
+    "maturaarbeit-game/system/dialogue/dialogue_text_types.gd",
+    "maturaarbeit-game/textures/tilemaps/room_0_4.png.import",
+    "maturaarbeit-game/textures/tilemaps/room_0_4.png",
+    "Journal/2026.09.06.md",
+    "GDD/Module/Core Features/!Steuerung.md",
     "notes/example.md",
-    "GDD/Module/UI/Dialogsystem/Cheatsheet.md",
     "notes/dialogue_system.md",
-    "Journal/2026.09.05.md",
-    "notes",
-    "maturaarbeit-game/fonts/8bitoperator_jve.ttf.import",
-    "maturaarbeit-game/fonts/8bitoperator_jve.ttf",
-    "maturaarbeit-game/fonts",
-    "maturaarbeit-game/system/dialogue/dialogue_writer.gd.uid",
-    "maturaarbeit-game/system/dialogue/dialogue_writer.gd",
-    "maturaarbeit-game/system/dialogue/DialogueWriter.tscn",
-    "maturaarbeit-game/system/dialogue/DialogueBox.tscn",
-    "maturaarbeit-game/system/dialogue",
-    "maturaarbeit-game/objects/furniture/schuhschrank.gd.uid",
-    "maturaarbeit-game/objects/schuhschrank.png",
-    "maturaarbeit-game/textures/objects/furniture/schuhschrank.png",
-    "maturaarbeit-game/textures/objects/schuhschrank.png",
-    "GDD/Sound & Musik/Musik/Leitmotive.md",
-    "childhood.ogg.md",
-    "GDD/Sound & Musik/Musik/Musikliste.md",
+    "notes/2026.09.06 - Dialogsystem Arbeitsstand.md",
     "maturaarbeit-game/textures/other/crystal_blue.png",
-    "Journal/2026.08.29.md",
-    "Journal/2026.08.11.md",
-    "Journal/2026.08.12.md",
-    "Journal/2026.08.18.md",
-    "Journal/2026.08.21.md",
-    "Journal/2026.08.27.md",
-    "Journal/2026.08.28.md",
-    "Journal/2.9.2026.md",
-    "Journal/29.8.2026.md",
-    "GDD/Module/World & Navigation/0 Dev-Room/room_0 Beschreibung.md",
-    "maturaarbeit-game/textures/sprites/ari_idle.png",
-    "Aseprite/Editable/ari_idle.png",
-    "Journal/27.8.2026.md",
-    "GDD/Module/Core Features/Standardeinstellungen.md",
-    "GDD/Gameplay/Szene 1 - Kindergarten/Ebene 1/Ablauf.md",
-    "GDD/Module/World & Navigation/Unbenannt.md",
-    "maturaarbeit-game/textures/tilemaps/room_0.png",
-    "GDD/Module/Core Features/Effekte.md",
-    "maturaarbeit-game/icon.svg",
+    "maturaarbeit-game/textures/objects/furniture/schuhschrank.png",
+    "Journal/2026.09.05.md",
+    "GDD/Module/UI/Dialogsystem/Cheatsheet.md",
     "Das Loch/Game Prototyp (NICHT ANFASSEN)/icon.svg",
-    "Journal/21.8.2026.md",
-    "Das Loch/Urfassung.md",
-    "Fortsetzung Wunderlin-Monolog.md",
-    "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/tileset.png"
+    "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/tileset.png",
+    "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/tempAri.png",
+    "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/simpleNPC.png",
+    "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/pot.png",
+    "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/Nik.jpeg",
+    "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/mask.png",
+    "Journal/2026.09.04.md",
+    "Journal/2026.08.12.md",
+    "Notizen.md",
+    "GDD/Gameplay/Szene 1 - Kindergarten/Ebene 1/Ablauf.md",
+    "GDD/Sound & Musik/Musik/Musikliste.md",
+    "GDD/Sound & Musik/Musik/Leitmotive.md",
+    "GDD/Module/World & Navigation/0 Dev-Room/room_0 Beschreibung.md",
+    "GDD/Module/UI/Ziehregler.md",
+    "GDD/Module/UI/Startmenü.md",
+    "GDD/Module/UI/Pausemenü/Steuerungseinstellungen.md",
+    "GDD/Module/UI/Pausemenü/Grafik- und Anzeigeeinstellungen.md",
+    "GDD/Module/UI/Dialogsystem/Dialog-Datenbank/Definition & Funktion.md",
+    "GDD/Module/UI/Dialogsystem/Dialog-Datenbank/Aufbau.md",
+    "GDD/Module/UI/Dialogsystem/Dialog-Box/Entscheidung.md",
+    "GDD/Module/UI/Dialogsystem/Dialog-Box/!Main.md",
+    "GDD/Module/Entities/Grundsatz.md",
+    "GDD/Module/Core Features/Szenenwechsel.md",
+    "GDD/Module/Core Features/Standardeinstellungen.md"
   ]
 }

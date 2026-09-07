@@ -1,0 +1,48 @@
+class_name DialogueTextTypes
+extends RefCounted
+
+
+func get_preset(
+	type_code: String,
+	default_hspace: float,
+	default_vspace: float,
+	default_text_sound: AudioStream
+) -> Dictionary:
+	var preset := {
+		"valid": true,
+		"rate": 1.0,
+		"hspace": default_hspace,
+		"vspace": default_vspace,
+		"text_sound": default_text_sound,
+		"shake": 0.0,
+		"special": 0
+	}
+
+	match type_code:
+		"0":
+			pass
+
+		"1":
+			# Temporärer Slow-Test
+			preset["rate"] = 3.0
+
+		"2":
+			# Temporärer Special-1-Test
+			preset["special"] = 1
+
+		"3":
+			# Temporärer Special-2-Test
+			preset["special"] = 2
+
+		"4":
+			# Temporärer Special-3-Test
+			preset["special"] = 3
+
+		"5":
+			# Temporärer Shake-Test
+			preset["shake"] = 2.0
+
+		_:
+			preset["valid"] = false
+
+	return preset

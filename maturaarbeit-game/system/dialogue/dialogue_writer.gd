@@ -38,6 +38,9 @@ var typing_timer := 0.0
 var pause_timer := 0.0
 
 var visible_characters: Array[Dictionary] = []
+var effects: DialogueEffects = DialogueEffects.new()
+var text_types: DialogueTextTypes = DialogueTextTypes.new()
+var markup: DialogueMarkup = DialogueMarkup.new()
 
 @onready var text_sound_player: AudioStreamPlayer = $TextSoundPlayer
 @onready var one_shot_player: AudioStreamPlayer = $OneShotPlayer
@@ -49,16 +52,6 @@ var suppress_text_sound := false
 
 var shake := 0.0
 var special := 0
-
-var effect_time := 0.0
-var specfade := 1.0
-
-var animated_effects_active := false
-var special3_active := false
-
-var special3_trails: Array[Vector2] = []
-
-
 
 func start(new_messages: Array[String]) -> void:
 	messages = new_messages.duplicate()
@@ -72,6 +65,11 @@ func start(new_messages: Array[String]) -> void:
 
 
 func _process(delta: float) -> void:
+	effects.process(delta)
+
+	if effects.needs_redraw():
+		queue_redraw()
+
 	if halted:
 		return
 
@@ -84,32 +82,8 @@ func _process(delta: float) -> void:
 	if typing_timer <= 0.0:
 		_process_next_token()
 		typing_timer = _rate_to_seconds(rate)
-		
-	effect_time += delta * 60.0
-
-	if special3_active:
-		_update_special3_trails(delta)
-
-	if animated_effects_active:
-		queue_redraw()
 
 
-func _update_special3_trails(delta: float) -> void:
-	var frame_scale := delta * 60.0
-
-	for i in range(special3_trails.size()):
-		var direction_degrees := randf_range(315.0, 330.0)
-		var direction_radians := deg_to_rad(direction_degrees)
-
-		var movement := Vector2(
-			cos(direction_radians),
-			-sin(direction_radians)
-		) * 2.0 * frame_scale
-
-		special3_trails[i] += movement
-
-		if special3_trails[i].x >= 40.0:
-			special3_trails[i] = Vector2.ZERO
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -134,380 +108,42 @@ func _draw() -> void:
 		if entry.get("line_break", false):
 			continue
 
-		_draw_character_entry(entry)
-		
-		
-func _draw_character_entry(entry: Dictionary) -> void:
-	var char_position: Vector2 = entry["position"]
-	var character: String = entry["character"]
-	var color: Color = entry["color"]
-
-	var entry_shake := float(entry.get("shake", 0.0))
-	var entry_special := int(entry.get("special", 0))
-
-	match entry_special:
-		0:
-			_draw_normal_character(
-				character,
-				char_position,
-				color,
-				entry_shake
-			)
-
-		1:
-			_draw_special_1(
-				character,
-				char_position,
-				color,
-				entry_shake
-			)
-
-		2:
-			_draw_special_2(
-				character,
-				char_position,
-				color
-			)
-
-		3:
-			_draw_special_3(
-				character,
-				char_position
-			)
-		
-		
-func _draw_normal_character(
-	character: String,
-	char_position: Vector2,
-	color: Color,
-	shake_amount: float
-) -> void:
-	draw_char(
-		DIALOGUE_FONT,
-		char_position + _get_shake_offset(shake_amount),
-		character,
-		FONT_SIZE,
-		color
-	)
-	
-	
-func _get_shake_offset(amount: float) -> Vector2:
-	if amount <= 0.0:
-		return Vector2.ZERO
-
-	return Vector2(
-		round(randf_range(0.0, amount)),
-		round(randf_range(0.0, amount))
-	)
-		
-		
-func _draw_special_1(
-	character: String,
-	char_position: Vector2,
-	color: Color,
-	shake_amount: float
-) -> void:
-	var shadow_position := (
-		char_position
-		+ _get_shake_offset(shake_amount)
-		+ Vector2.ONE
-	)
-
-	var main_position := (
-		char_position
-		+ _get_shake_offset(shake_amount)
-	)
-
-	var shadow_color: Color
-
-	if color != Color.WHITE and color != Color.BLACK:
-		shadow_color = Color(
-			color.r,
-			color.g,
-			color.b,
-			0.3
-		)
-	else:
-		shadow_color = Color(0.15, 0.15, 0.3, 1.0)
-
-	draw_char(
-		DIALOGUE_FONT,
-		shadow_position,
-		character,
-		FONT_SIZE,
-		shadow_color
-	)
-
-	draw_char(
-		DIALOGUE_FONT,
-		main_position,
-		character,
-		FONT_SIZE,
-		color
-	)
-	
-	
-func _draw_special_2(
-	character: String,
-	char_position: Vector2,
-	color: Color
-) -> void:
-	var wave := sin(effect_time / 14.0)
-
-	_draw_char_alpha(
-		character,
-		char_position,
-		color,
-		1.0 * specfade
-	)
-
-	var side_alpha := (
-		0.3 + wave * 0.1
-	) * specfade
-
-	var diagonal_alpha := (
-		0.08 + wave * 0.04
-	) * specfade
-
-	var side_offsets := [
-		Vector2(1, 0),
-		Vector2(-1, 0),
-		Vector2(0, 1),
-		Vector2(0, -1)
-	]
-
-	for offset in side_offsets:
-		_draw_char_alpha(
-			character,
-			char_position + offset,
-			color,
-			side_alpha
-		)
-
-	var diagonal_offsets := [
-		Vector2(1, 1),
-		Vector2(-1, -1),
-		Vector2(-1, 1),
-		Vector2(1, -1)
-	]
-
-	for offset in diagonal_offsets:
-		_draw_char_alpha(
-			character,
-			char_position + offset,
-			color,
-			diagonal_alpha
-		)
-		
-		
-func _draw_char_alpha(
-	character: String,
-	char_position: Vector2,
-	color: Color,
-	alpha: float
-) -> void:
-	var draw_color := Color(
-		color.r,
-		color.g,
-		color.b,
-		color.a * clampf(alpha, 0.0, 1.0)
-	)
-
-	draw_char(
-		DIALOGUE_FONT,
-		char_position,
-		character,
-		FONT_SIZE,
-		draw_color
-	)
-	
-	
-func _draw_special_3(
-	character: String,
-	char_position: Vector2
-) -> void:
-	var white := Color.WHITE
-
-	var main_offset := Vector2(
-		sin(effect_time / 4.0),
-		cos(effect_time / 4.0)
-	).round()
-
-	draw_char(
-		DIALOGUE_FONT,
-		char_position + main_offset,
-		character,
-		FONT_SIZE,
-		white
-	)
-
-	var ghost_color := Color(
-		1.0,
-		1.0,
-		1.0,
-		0.5
-	)
-
-	for divisor in [5.0, 7.0, 9.0]:
-		var ghost_offset := Vector2(
-			sin(effect_time / divisor),
-			cos(effect_time / divisor)
-		).round()
-
-		draw_char(
+		effects.draw_character(
+			self,
 			DIALOGUE_FONT,
-			char_position + ghost_offset,
-			character,
 			FONT_SIZE,
-			ghost_color
+			entry
 		)
-
-	for trail in special3_trails:
-		var alpha: float = clampf(
-			((40.0 - trail.x) / 40.0) * 0.7,
-			0.0,
-			1.0
-		)
-
-		draw_char(
-			DIALOGUE_FONT,
-			char_position + trail.round(),
-			character,
-			FONT_SIZE,
-			Color(1.0, 1.0, 1.0, alpha)
-		)
-
 		
 
-func _format_message(raw_text: String) -> String:
-	var formatted := raw_text
-	var line_start := 0
-	var visible_count := 0
-	var last_space := -1
-	var i := 0
+	
+	
 
-	while i < formatted.length():
-		var character := formatted.substr(i, 1)
-
-		# Manueller Zeilenumbruch
-		if character == "&":
-			line_start = i + 1
-			visible_count = 0
-			last_space = -1
-			i += 1
-			continue
-
-		# Pause: ^1 bis ^9
-		if character == "^":
-			i += min(2, formatted.length() - i)
-			continue
-
-		# Halt oder Dialogende
-		if character == "/":
-			if i + 1 < formatted.length() \
-			and formatted.substr(i + 1, 1) == "%":
-				i += 2
-			else:
-				i += 1
-
-			continue
-
-		# Backslash-Kommandos
-		if character == "\\":
-			var token_length := _get_command_token_length(formatted, i)
-
-			if token_length > 0:
-				i += token_length
-				continue
-
-			# Unbekanntes Kommando:
-			# Backslash normal mitzählen, damit kein Endlosloop entsteht.
-			visible_count += 1
-			i += 1
-			continue
-
-		if character == " ":
-			last_space = i
-
-		visible_count += 1
-
-		if visible_count >= charline:
-			if last_space >= line_start:
-				# Letztes Leerzeichen wird zum Zeilenumbruch.
-				formatted = (
-					formatted.substr(0, last_space)
-					+ "&"
-					+ formatted.substr(last_space + 1)
-				)
-
-				i = last_space
-			else:
-				# Extrem langes Wort ohne Leerzeichen.
-				formatted = (
-					formatted.substr(0, i)
-					+ "&"
-					+ formatted.substr(i)
-				)
-
-			line_start = i + 1
-			visible_count = 0
-			last_space = -1
-
-		i += 1
-
-	return formatted
+		
+		
 
 
-func _reset_special3_trails() -> void:
-	special3_trails.clear()
+	
+	
 
-	for i in range(7):
-		special3_trails.append(
-			Vector2(i * 6.0, i * 6.0)
-		)
+		
+		
 
 
-func _get_command_token_length(source: String, start_index: int) -> int:
-	if start_index + 1 >= source.length():
-		return 0
-
-	var command := source.substr(start_index + 1, 1)
-
-	match command:
-		# Thu-Hexfarbe:
-		# \c#RRGGBB
-		"c":
-			if start_index + 2 < source.length():
-				var argument := source.substr(start_index + 2, 1)
-
-				# Farbreset: \c0
-				if argument == "0":
-					return 3
-
-				# Hexfarbe: \c#FF3B30
-				if argument == "#" \
-				and start_index + 8 < source.length():
-					return 9
-
-			return 0
-
-		# Ein-Zeichen-Argument.
-		# Diese Commands sind Teil unseres gelockten Systems.
-		"s", "a", "C", "I", "*", "M", "F", "E", "T", "S":
-			if start_index + 2 < source.length():
-				return 3
-
-			return 0
-
-	return 0
+		
 
 
 func _load_message() -> void:
 	_apply_text_type("0")
 	
-	text = _format_message(messages[msg_no])
+	text = markup.format_message(
+		messages[msg_no],
+		charline
+	)
 
-	text_alignment = _get_message_alignment(text)
+	text_alignment = markup.get_message_alignment(
+		text
+	)
 	alignment_offset_x = _get_alignment_offset(text)
 
 	pos = 0
@@ -521,80 +157,22 @@ func _load_message() -> void:
 
 	visible_characters.clear()
 	
-	effect_time = 0.0
-	animated_effects_active = false
-	special3_active = false
-	_reset_special3_trails()
+	effects.reset()
 
 	queue_redraw()
 	
 	
-func _get_message_alignment(source: String) -> String:
-	var i := 0
-
-	while i < source.length():
-		if source.substr(i, 1) == "\\":
-			var token_length := _get_command_token_length(source, i)
-
-			if token_length > 0:
-				if source.substr(i + 1, 1) == "a":
-					return source.substr(i + 2, 1)
-
-				i += token_length
-				continue
-
-		i += 1
-
-	return ""
 
 
-func _get_max_visible_line_length(source: String) -> int:
-	var current_length := 0
-	var max_length := 0
-	var i := 0
-
-	while i < source.length():
-		var character := source.substr(i, 1)
-
-		if character == "&":
-			max_length = max(max_length, current_length)
-			current_length = 0
-			i += 1
-			continue
-
-		if character == "^":
-			i += min(2, source.length() - i)
-			continue
-
-		if character == "/":
-			if i + 1 < source.length() \
-			and source.substr(i + 1, 1) == "%":
-				i += 2
-			else:
-				i += 1
-
-			continue
-
-		if character == "\\":
-			var token_length := _get_command_token_length(source, i)
-
-			if token_length > 0:
-				i += token_length
-				continue
-
-		current_length += 1
-		i += 1
-
-	max_length = max(max_length, current_length)
-
-	return max_length
 	
 	
 func _get_alignment_offset(source: String) -> float:
 	if text_alignment != "c":
 		return 0.0
 
-	var max_line_length := _get_max_visible_line_length(source)
+	var max_line_length := markup.get_max_visible_line_length(
+		source
+	)
 	var text_width := max_line_length * hspace
 
 	var viewport_center_x := get_viewport_rect().size.x / 2.0
@@ -676,11 +254,10 @@ func _add_character(character: String) -> void:
 		"special": special
 	})
 	
-	if shake > 0.0 or special >= 2:
-		animated_effects_active = true
-
-	if special == 3:
-		special3_active = true
+	effects.register_character(
+		shake,
+		special
+	)
 	
 	if _should_play_text_sound(character):
 		_play_text_sound()
@@ -909,44 +486,29 @@ func _reveal_until_halt() -> void:
 	
 	
 func _apply_text_type(type_code: String) -> void:
+	var preset: Dictionary = text_types.get_preset(
+		type_code,
+		DEFAULT_HSPACE,
+		DEFAULT_VSPACE,
+		default_text_sound
+	)
+
+	if not bool(preset["valid"]):
+		push_warning(
+			"[DialogueWriter] Unknown text type: %s" % type_code
+		)
+		return
+
 	current_text_type = type_code
 
-	# Gemeinsamer Default
-	rate = 1.0
-	hspace = DEFAULT_HSPACE
-	vspace = DEFAULT_VSPACE
-	text_sound = default_text_sound
-	shake = 0.0
-	special = 0
+	rate = float(preset["rate"])
+	hspace = float(preset["hspace"])
+	vspace = float(preset["vspace"])
 
-	match type_code:
-		"0":
-			pass
+	text_sound = preset["text_sound"] as AudioStream
 
-		"1":
-			# Temporärer Slow-Test
-			rate = 3.0
-
-		"2":
-			# Temporärer Special-1-Test
-			special = 1
-
-		"3":
-			# Temporärer Special-2-Test
-			special = 2
-
-		"4":
-			# Temporärer Special-3-Test
-			special = 3
-
-		"5":
-			# Temporärer Shake-Test
-			shake = 2.0
-
-		_:
-			push_warning(
-				"[DialogueWriter] Unknown text type: %s" % type_code
-			)
+	shake = float(preset["shake"])
+	special = int(preset["special"])
 	
 	
 func _make_test_text_blip() -> AudioStreamWAV:
@@ -1014,13 +576,17 @@ func _pause_level_to_seconds(level: int) -> float:
 
 func _ready() -> void:
 	default_text_sound = _make_test_text_blip()
-	_reset_special3_trails()
 
 	if text_sound == null:
 		text_sound = default_text_sound
 
 	start([
-	"* Normal normal normal.\\T1 Slow slow slow.\\T0 Normal again./%"
+	"* Zeile eins&* Zeile zwei/",
+	"* Lang langer langer langer langer langer Text fuer automatisches Wrapping/",
+	"* Vorher^5Nach Pause/",
+	"\\c#FF0000* Rot \\c0Weiss/",
+	"\\ac* CENTERED/",
+	"\\T2* EFFECT/%"
 ])
 
 

@@ -23,15 +23,22 @@ func start_dialogue(dialogue_id: String) -> void:
 		dialogue_id
 	)
 
+	var choices := DialogueDatabase.get_choices(
+		dialogue_id
+	)
+
 	if messages.is_empty():
 		return
 
 	active = true
-
 	_set_player_movement(false)
 
 	show()
-	writer.start(messages)
+
+	writer.start(
+		messages,
+		choices
+	)
 
 
 func _on_writer_finished() -> void:

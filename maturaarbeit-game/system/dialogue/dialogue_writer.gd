@@ -3,12 +3,29 @@ extends Node2D
 
 signal finished
 
+signal choice_selected(
+	choice_set: int,
+	option_index: int,
+	option: String
+)
+
 const DIALOGUE_FONT: Font = preload("res://fonts/8bitoperator_jve.ttf")
 
 const FONT_SIZE := 16
 const DEFAULT_HSPACE := 8.0
 const DEFAULT_VSPACE := 18.0
 const DEFAULT_CHARLINE := 33
+
+const CHOICE_SELECTED_COLOR := Color.YELLOW
+
+var dialogue_choice: DialogueChoice = DialogueChoice.new()
+
+var choice_sets: Array = []
+var choice_set_no := 0
+
+var choice_typing := false
+var choice_option_index := 0
+var choice_character_index := 0
 
 var messages: Array[String] = []
 
@@ -56,12 +73,18 @@ var special := 0
 
 
 
-func start(new_messages: Array[String]) -> void:
+func start(
+	new_messages: Array[String],
+	new_choice_sets: Array = []
+) -> void:
 	messages = new_messages.duplicate()
+	choice_sets = new_choice_sets.duplicate(true)
+
 	msg_no = 0
+	choice_set_no = 0
 
 	if messages.is_empty():
-		finished.emit()
+		_finish()
 		return
 
 	set_process(true)
@@ -86,13 +109,155 @@ func _process(delta: float) -> void:
 	typing_timer -= delta
 
 	if typing_timer <= 0.0:
-		_process_next_token()
+		if choice_typing:
+			_process_next_choice_character()
+		else:
+			_process_next_token()
+
 		typing_timer = _rate_to_seconds(rate)
 
+func _process_next_choice_character() -> void:
+	var options := dialogue_choice.options
 
+	if choice_option_index >= options.size():
+		choice_typing = false
+		return
+
+	var option: String = options[choice_option_index]
+
+	if choice_character_index >= option.length():
+		choice_option_index += 1
+		choice_character_index = 0
+		return
+
+	var character := option.substr(
+		choice_character_index,
+		1
+	)
+
+	_add_choice_character(
+		character,
+		choice_option_index,
+		choice_character_index
+	)
+
+	choice_character_index += 1
+	
+	
+func _add_choice_character(
+	character: String,
+	option_index: int,
+	character_index: int
+) -> void:
+	var option_count: int = dialogue_choice.options.size()
+
+	var grid_column: int = option_index % 2
+	var grid_row: int = 0
+
+	if option_count == 2:
+		# Zwei Choices immer unten.
+		grid_row = 2
+	else:
+		# 3/4 Choices:
+		# A B oben, C D unten.
+		grid_row = floori(
+			float(option_index) / 2.0
+		) * 2
+
+	var option: String = dialogue_choice.options[
+		option_index
+	]
+
+	# Entspricht optisch dem Platz von "* ".
+	var side_padding := hspace * 2.0
+
+	# Unsere normale Textbreite:
+	# 33 Zeichen * 8 Pixel = 264 Pixel standardmässig.
+	var dialogue_width := charline * hspace
+
+	var start_x: float
+
+	if grid_column == 0:
+		# Linke Optionen:
+		# Zwei Zeichenplätze Abstand von links.
+		start_x = side_padding
+	else:
+		# Rechte Optionen:
+		# Rechtsbündig mit demselben Abstand von rechts.
+		var option_width := option.length() * hspace
+
+		start_x = (
+			dialogue_width
+			- side_padding
+			- option_width
+		)
+
+	var char_position := Vector2(
+		start_x + character_index * hspace,
+		grid_row * vspace
+	)
+
+	var baseline_position := Vector2(
+		char_position.x,
+		char_position.y
+		+ DIALOGUE_FONT.get_ascent(FONT_SIZE)
+	)
+
+	visible_characters.append({
+		"character": character,
+		"position": baseline_position,
+		"color": current_color,
+		"shake": shake,
+		"special": special,
+		"choice_index": option_index
+	})
+
+	effects.register_character(
+		shake,
+		special
+	)
+
+	if _should_play_text_sound(character):
+		_play_text_sound()
+
+	queue_redraw()
+
+
+func _on_choice_selection_changed(
+	_index: int
+) -> void:
+	queue_redraw()
+	
+
+func _on_choice_confirmed(
+	index: int,
+	option: String
+) -> void:
+	var completed_choice_set := choice_set_no
+
+	dialogue_choice.stop()
+	choice_typing = false
+
+	choice_selected.emit(
+		completed_choice_set,
+		index,
+		option
+	)
+
+	choice_set_no += 1
+
+	if msg_no >= messages.size() - 1:
+		_finish()
+	else:
+		_next_message()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if dialogue_choice.active and not choice_typing:
+		if dialogue_choice.handle_input(event):
+			get_viewport().set_input_as_handled()
+			return
+		
 	if event.is_action_pressed("dialog_advance"):
 		if halted:
 			if ending:
@@ -114,29 +279,26 @@ func _draw() -> void:
 		if entry.get("line_break", false):
 			continue
 
+		var draw_entry: Dictionary = entry
+
+		if (
+			dialogue_choice.active
+			and entry.has("choice_index")
+		):
+			draw_entry = entry.duplicate()
+
+			if (
+				int(entry["choice_index"])
+				== dialogue_choice.get_selected_index()
+			):
+				draw_entry["color"] = CHOICE_SELECTED_COLOR
+
 		effects.draw_character(
 			self,
 			DIALOGUE_FONT,
 			FONT_SIZE,
-			entry
+			draw_entry
 		)
-		
-
-	
-	
-
-		
-		
-
-
-	
-	
-
-		
-		
-
-
-		
 
 
 func _load_message() -> void:
@@ -391,12 +553,75 @@ func _execute_command(
 		"T":
 			_apply_text_type(argument)
 
+		"C":
+			if not argument.is_valid_int():
+				return false
+
+			var option_count := argument.to_int()
+
+			if option_count < 2 or option_count > 4:
+				push_warning(
+					"[DialogueWriter] Dialogue choices support only 2 to 4 options."
+				)
+				return false
+
+			if not _start_choice(option_count):
+				return false
+
 		_:
 			return false
 
 	return true
 	
+	
+func _has_visible_text() -> bool:
+	for entry in visible_characters:
+		if not entry.get("line_break", false):
+			return true
 
+	return false
+	
+	
+func _start_choice(option_count: int) -> bool:
+	if option_count >= 3 and _has_visible_text():
+		push_warning(
+			"[DialogueWriter] \\C3 and \\C4 must use their own message."
+		)
+		return false
+
+	if choice_set_no >= choice_sets.size():
+		push_warning(
+			"[DialogueWriter] Missing choice set for \\C%d."
+			% option_count
+		)
+		return false
+		
+	var raw_options: Array = choice_sets[choice_set_no]
+	var options: Array[String] = []
+
+	for option in raw_options:
+		options.append(String(option))
+
+	if options.size() != option_count:
+		push_warning(
+			"[DialogueWriter] \\C%d expected %d options, received %d."
+			% [
+				option_count,
+				option_count,
+				options.size()
+			]
+		)
+		return false
+
+	if not dialogue_choice.start(options):
+		return false
+
+	choice_typing = true
+	choice_option_index = 0
+	choice_character_index = 0
+
+	return true
+	
 
 func _reveal_until_halt() -> void:
 	var safety := 0
@@ -513,6 +738,14 @@ func _ready() -> void:
 
 	set_process(false)
 	set_process_unhandled_input(false)
+	
+	dialogue_choice.selection_changed.connect(
+	_on_choice_selection_changed
+)
+
+	dialogue_choice.choice_confirmed.connect(
+	_on_choice_confirmed
+)
 	
 	
 	

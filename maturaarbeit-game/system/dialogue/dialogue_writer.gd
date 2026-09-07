@@ -596,7 +596,14 @@ func _start_choice(option_count: int) -> bool:
 		)
 		return false
 		
-	var raw_options: Array = choice_sets[choice_set_no]
+	var choice_data: Dictionary = choice_sets[
+		choice_set_no
+	]
+
+	var raw_options: Array = choice_data.get(
+		"options",
+		[]
+	)
 	var options: Array[String] = []
 
 	for option in raw_options:

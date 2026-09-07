@@ -29,4 +29,6 @@ position = Vector2(0, -14)
 shape = SubResource("CircleShape2D_jo24y")
 debug_color = Color(1, 0, 0.20784314, 0.41960785)
 
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=2056832091]
+
 [editable path="InteractionArea"]

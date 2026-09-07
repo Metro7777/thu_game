@@ -4,24 +4,69 @@ extends RefCounted
 
 const DIALOGUES := {
 	"schuhschrank": {
-	"messages": [
-		"* Willst du weitermachen?\\C2",
-		"* Und jetzt die grosse Auswahl!/",
-		"\\C4"
-	],
-	"choices": [
-		[
-			"Ja",
-			"Nein"
+		"messages": [
+			"* Das ist ein Schuhschrank./",
+			"* Schuhschrank öffnen?\\C2"
 		],
-		[
-			"Alpha",
-			"Beta",
-			"Gamma",
-			"Delta"
+		"choices": [
+			{
+				"id": "schuhschrank_closed",
+				"options": [
+					"Ja",
+					"Nein"
+				]
+			}
 		]
-	]
-}
+	},
+	
+	"schuhschrank_open": {
+		"messages": [
+			"* Das ist ein offener Schuhschrank./",
+			"* Schuhschrank schließen?/",
+			"\\C4"
+		],
+		"choices": [
+			{
+				"id": "schuhschrank_open",
+				"options": [
+					"Ja",
+					"Nein",
+					"Vielleicht",
+					"Reinklettern"
+				]
+			}
+		]
+	},
+	
+	"schuhschrank_maybe": {
+		"messages": [
+			"* Der Schuhschrank.../",
+			"* Der Schuhschrank hat DICH geschlossen./%"
+		],
+		"choices": [],
+		"on_finish": [
+			{
+				"from": "dialogue:schuhschrank_maybe",
+				"to": "game",
+				"action": "quit"
+			}
+		]
+	},
+
+	"schuhschrank_enter": {
+		"messages": [
+			"* Du wolltest in den Schuhschrank hineinklettern.../",
+			"\\T5* Aber drinnen war schon jemand anderes./%"
+		],
+		"choices": [],
+		"on_finish": [
+			{
+				"from": "dialogue:schuhschrank_enter",
+				"to": "object:schuhschrank",
+				"action": "close"
+			}
+		]
+	}
 
 }
 
@@ -55,3 +100,62 @@ static func get_choices(dialogue_id: String) -> Array:
 	var choices: Array = entry["choices"]
 
 	return choices.duplicate(true)
+	
+
+static func get_choice_id(
+	dialogue_id: String,
+	choice_set_index: int
+) -> String:
+	if not DIALOGUES.has(dialogue_id):
+		push_warning(
+			"[DialogueDatabase] Unknown dialogue ID: %s"
+			% dialogue_id
+		)
+		return ""
+
+	var dialogue_data: Dictionary = DIALOGUES[
+		dialogue_id
+	]
+
+	var choices: Array = dialogue_data.get(
+		"choices",
+		[]
+	)
+
+	if (
+		choice_set_index < 0
+		or choice_set_index >= choices.size()
+	):
+		push_warning(
+			"[DialogueDatabase] Invalid choice set %d for dialogue '%s'."
+			% [
+				choice_set_index,
+				dialogue_id
+			]
+		)
+		return ""
+
+	var choice_data: Dictionary = choices[
+		choice_set_index
+	]
+
+	return String(
+		choice_data.get("id", "")
+	)
+
+static func get_finish_packets(
+	dialogue_id: String
+) -> Array:
+	if not DIALOGUES.has(dialogue_id):
+		return []
+
+	var dialogue_data: Dictionary = DIALOGUES[
+		dialogue_id
+	]
+
+	var packets: Array = dialogue_data.get(
+		"on_finish",
+		[]
+	)
+
+	return packets.duplicate(true)

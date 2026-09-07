@@ -40,7 +40,7 @@ func get_preset(
 
 		"5":
 			# Temporärer Shake-Test
-			preset["shake"] = 2.0
+			preset["shake"] = 1.0
 
 		_:
 			preset["valid"] = false

@@ -41,7 +41,8 @@ const DIALOGUES := {
 	"schuhschrank_maybe": {
 		"messages": [
 			"* Der Schuhschrank.../",
-			"* Der Schuhschrank hat DICH geschlossen./%"
+			"\\T4* Der Schuhschrank ist allmächtig!./",
+			"\\T1* Der Schuhschrank hat^4 DICH geschlossen./%"
 		],
 		"choices": [],
 		"on_finish": [
@@ -56,7 +57,7 @@ const DIALOGUES := {
 	"schuhschrank_enter": {
 		"messages": [
 			"* Du wolltest in den Schuhschrank hineinklettern.../",
-			"\\T5* Aber drinnen war schon jemand anderes./%"
+			"\\T5* Aber det isch scho de \\c#FF0000NIK\\c0 d'inne gsi./%"
 		],
 		"choices": [],
 		"on_finish": [

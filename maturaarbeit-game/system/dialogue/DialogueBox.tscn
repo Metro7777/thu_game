@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://dlo71ieb5mkr8"]
 
+[ext_resource type="Script" uid="uid://cp08jpxkt50td" path="res://system/dialogue/dialogue_box.gd" id="1_amcus"]
 [ext_resource type="PackedScene" uid="uid://u21gkebkw2qx" path="res://system/dialogue/DialogueWriter.tscn" id="1_u7eea"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_41cd5"]
@@ -16,6 +17,7 @@ corner_radius_bottom_left = 4
 anti_aliasing = false
 
 [node name="DialogueBox" type="CanvasLayer" unique_id=1099379541]
+script = ExtResource("1_amcus")
 
 [node name="Panel" type="Panel" parent="." unique_id=624707919]
 offset_left = 16.0

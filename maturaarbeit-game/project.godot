@@ -13,7 +13,6 @@ config_version=5
 config/name="Maturaarbeit_game"
 run/main_scene="uid://gw1s7cnll45c"
 config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://icon.svg"
 
 [autoload]
 

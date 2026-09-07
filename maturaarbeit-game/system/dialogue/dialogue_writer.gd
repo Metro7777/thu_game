@@ -53,6 +53,9 @@ var suppress_text_sound := false
 var shake := 0.0
 var special := 0
 
+
+
+
 func start(new_messages: Array[String]) -> void:
 	messages = new_messages.duplicate()
 	msg_no = 0
@@ -60,6 +63,9 @@ func start(new_messages: Array[String]) -> void:
 	if messages.is_empty():
 		finished.emit()
 		return
+
+	set_process(true)
+	set_process_unhandled_input(true)
 
 	_load_message()
 
@@ -90,7 +96,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("dialog_advance"):
 		if halted:
 			if ending:
-				finished.emit()
+				_finish()
 			else:
 				_next_message()
 
@@ -190,7 +196,7 @@ func _next_message() -> void:
 	msg_no += 1
 
 	if msg_no >= messages.size():
-		finished.emit()
+		_finish()
 		return
 
 	_load_message()
@@ -202,39 +208,45 @@ func _process_next_token() -> void:
 		ending = msg_no >= messages.size() - 1
 		return
 
-	var character := text.substr(pos, 1)
+	var token: Dictionary = markup.read_token(
+		text,
+		pos
+	)
 
-	# Manual newline
-	if character == "&":
-		_add_line_break()
-		pos += 1
-		return
+	match token["type"]:
+		"line_break":
+			_add_line_break()
+			pos += int(token["length"])
 
-	# Halt / end
-	if character == "/":
-		if pos + 1 < text.length() and text.substr(pos + 1, 1) == "%":
-			pos += 2
+		"halt":
+			pos += int(token["length"])
+			halted = true
+
+		"dialog_end":
+			pos += int(token["length"])
 			halted = true
 			ending = true
-		else:
-			pos += 1
-			halted = true
 
-		return
+		"pause":
+			pause_timer = _pause_level_to_seconds(
+				int(token["level"])
+			)
 
-	# Pause
-	if character == "^":
-		_parse_pause()
-		return
+			pos += int(token["length"])
 
-	# Backslash commands
-	if character == "\\":
-		if _parse_command():
-			return
+		"command":
+			if _execute_command(token):
+				pos += int(token["length"])
+			else:
+				_add_character("\\")
+				pos += 1
 
-	# Normal visible character
-	_add_character(character)
-	pos += 1
+		"character":
+			_add_character(
+				String(token["character"])
+			)
+
+			pos += int(token["length"])
 
 
 func _add_character(character: String) -> void:
@@ -303,10 +315,6 @@ func _add_line_break() -> void:
 	})
 
 
-func _wrap_current_line() -> void:
-	_add_line_break()
-
-
 func _get_next_character_position() -> Vector2:
 	var line := 0
 	var column := 0
@@ -324,52 +332,14 @@ func _get_next_character_position() -> Vector2:
 	)
 
 
-func _get_current_line_info() -> Dictionary:
-	var characters := 0
-
-	for i in range(visible_characters.size() - 1, -1, -1):
-		var entry := visible_characters[i]
-
-		if entry.get("line_break", false):
-			break
-
-		characters += 1
-
-	return {
-		"characters": characters
-	}
-
-
-func _parse_pause() -> void:
-	if pos + 1 >= text.length():
-		pos += 1
-		return
-
-	var value := text.substr(pos + 1, 1)
-
-	if not value.is_valid_int():
-		pos += 1
-		return
-
-	var pause_level := value.to_int()
-
-	pause_timer = _pause_level_to_seconds(pause_level)
-	pos += 2
-
-
-func _parse_command() -> bool:
-	if pos + 1 >= text.length():
-		return false
-
-	var command := text.substr(pos + 1, 1)
+func _execute_command(
+	token: Dictionary
+) -> bool:
+	var command: String = token["command"]
+	var argument: String = token["argument"]
 
 	match command:
 		"s":
-			if pos + 2 >= text.length():
-				return false
-
-			var argument := text.substr(pos + 2, 1)
-
 			if argument == "0":
 				skippable = false
 			elif argument == "1":
@@ -377,38 +347,39 @@ func _parse_command() -> bool:
 			else:
 				return false
 
-			pos += 3
-			return true
-
 		"c":
-			return _parse_color_command()
+			if argument == "0":
+				current_color = default_color
+
+			elif argument.begins_with("#"):
+				if not Color.html_is_valid(argument):
+					push_warning(
+						"[DialogueWriter] Invalid hex color: %s"
+						% argument
+					)
+				else:
+					current_color = Color.html(argument)
+
+			else:
+				return false
 
 		"a":
-			if pos + 2 >= text.length():
+			if argument != "c":
 				return false
 
-			var argument := text.substr(pos + 2, 1)
-
-			if argument == "c":
-				pos += 3
-				return true
-
-			return false
-			
 		"S":
-			if pos + 2 >= text.length():
-				return false
-
-			var argument := text.substr(pos + 2, 1)
-
 			if not argument.is_valid_int():
 				return false
 
 			var sound_id := argument.to_int()
 
-			if sound_id < 0 or sound_id >= one_shot_sounds.size():
+			if (
+				sound_id < 0
+				or sound_id >= one_shot_sounds.size()
+			):
 				push_warning(
-					"[DialogueWriter] Missing one-shot sound ID: %d" % sound_id
+					"[DialogueWriter] Missing one-shot sound ID: %d"
+					% sound_id
 				)
 			else:
 				var sound := one_shot_sounds[sound_id]
@@ -417,54 +388,14 @@ func _parse_command() -> bool:
 					one_shot_player.stream = sound
 					one_shot_player.play()
 
-			pos += 3
-			return true
-			
 		"T":
-			if pos + 2 >= text.length():
-				return false
+			_apply_text_type(argument)
 
-			var type_code := text.substr(pos + 2, 1)
+		_:
+			return false
 
-			_apply_text_type(type_code)
-
-			pos += 3
-			return true
-
-	return false
-	
-	
-func _parse_color_command() -> bool:
-	if pos + 2 >= text.length():
-		return false
-
-	var argument := text.substr(pos + 2, 1)
-
-	# \c0 = Standardfarbe
-	if argument == "0":
-		current_color = default_color
-		pos += 3
-		return true
-
-	# \c#RRGGBB
-	if argument != "#":
-		return false
-
-	if pos + 8 >= text.length():
-		return false
-
-	var hex_code := text.substr(pos + 2, 7)
-
-	if not Color.html_is_valid(hex_code):
-		push_warning(
-			"[DialogueWriter] Invalid hex color: %s" % hex_code
-		)
-		pos += 9
-		return true
-
-	current_color = Color.html(hex_code)
-	pos += 9
 	return true
+	
 
 
 func _reveal_until_halt() -> void:
@@ -514,7 +445,7 @@ func _apply_text_type(type_code: String) -> void:
 func _make_test_text_blip() -> AudioStreamWAV:
 	const SAMPLE_RATE := 22050
 	const DURATION := 0.05
-	const FREQUENCY := 975.0
+	const FREQUENCY := 981.0
 
 	var sample_count := int(SAMPLE_RATE * DURATION)
 	var pcm := PackedByteArray()
@@ -580,15 +511,13 @@ func _ready() -> void:
 	if text_sound == null:
 		text_sound = default_text_sound
 
-	start([
-	"* Zeile eins&* Zeile zwei/",
-	"* Lang langer langer langer langer langer Text fuer automatisches Wrapping/",
-	"* Vorher^5Nach Pause/",
-	"\\c#FF0000* Rot \\c0Weiss/",
-	"\\ac* CENTERED/",
-	"\\T2* EFFECT/%"
-])
+	set_process(false)
+	set_process_unhandled_input(false)
+	
+	
+	
+func _finish() -> void:
+	set_process(false)
+	set_process_unhandled_input(false)
 
-
-#Oke als nächstes würde ich glaub sogar etwas in Richtung Dialog Database anlegen oder so idk
-#Und dann halt den automatischen Dialogstarter am Start entfernen und stattdessen einen an den Schuhschrank knüpfen
+	finished.emit()

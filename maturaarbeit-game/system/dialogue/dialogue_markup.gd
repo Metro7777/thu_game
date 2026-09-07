@@ -121,6 +121,63 @@ func get_command_token_length(
 			return 0
 
 	return 0
+	
+	
+func read_command(
+	source: String,
+	start_index: int
+) -> Dictionary:
+	var invalid := {
+		"valid": false,
+		"command": "",
+		"argument": "",
+		"length": 0
+	}
+
+	if start_index < 0 or start_index >= source.length():
+		return invalid
+
+	if source.substr(start_index, 1) != "\\":
+		return invalid
+
+	var token_length := get_command_token_length(
+		source,
+		start_index
+	)
+
+	if token_length <= 0:
+		return invalid
+
+	var command := source.substr(
+		start_index + 1,
+		1
+	)
+
+	var argument := ""
+
+	if command == "c":
+		if token_length == 3:
+			argument = source.substr(
+				start_index + 2,
+				1
+			)
+		elif token_length == 9:
+			argument = source.substr(
+				start_index + 2,
+				7
+			)
+	else:
+		argument = source.substr(
+			start_index + 2,
+			1
+		)
+
+	return {
+		"valid": true,
+		"command": command,
+		"argument": argument,
+		"length": token_length
+	}
 
 
 func get_message_alignment(source: String) -> String:
@@ -205,3 +262,80 @@ func get_max_visible_line_length(
 	)
 
 	return max_length
+
+
+func read_token(
+	source: String,
+	start_index: int
+) -> Dictionary:
+	if start_index < 0 or start_index >= source.length():
+		return {
+			"type": "end_of_text",
+			"length": 0
+		}
+
+	var character := source.substr(
+		start_index,
+		1
+	)
+
+	if character == "&":
+		return {
+			"type": "line_break",
+			"length": 1
+		}
+
+	if character == "/":
+		if (
+			start_index + 1 < source.length()
+			and source.substr(start_index + 1, 1) == "%"
+		):
+			return {
+				"type": "dialog_end",
+				"length": 2
+			}
+
+		return {
+			"type": "halt",
+			"length": 1
+		}
+
+	if character == "^":
+		if start_index + 1 < source.length():
+			var argument := source.substr(
+				start_index + 1,
+				1
+			)
+
+			if argument.is_valid_int():
+				return {
+					"type": "pause",
+					"length": 2,
+					"level": argument.to_int()
+				}
+
+		return {
+			"type": "character",
+			"length": 1,
+			"character": character
+		}
+
+	if character == "\\":
+		var command := read_command(
+			source,
+			start_index
+		)
+
+		if bool(command["valid"]):
+			return {
+				"type": "command",
+				"length": int(command["length"]),
+				"command": command["command"],
+				"argument": command["argument"]
+			}
+
+	return {
+		"type": "character",
+		"length": 1,
+		"character": character
+	}

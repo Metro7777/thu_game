@@ -5,7 +5,7 @@
 [ext_resource type="Script" uid="uid://ca5wqm18tq3w2" path="res://system/camera/camera_controller.gd" id="3_ymj2v"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ari"]
-size = Vector2(12, 6)
+size = Vector2(16, 7.5)
 
 [node name="Ari" type="CharacterBody2D" unique_id=1461363690]
 script = ExtResource("1_ari")

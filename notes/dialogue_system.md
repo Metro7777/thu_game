@@ -1,209 +1,465 @@
 # Dialogue System Notes
 
-> ChatGPT reference note for the Thu Game dialogue system. Keep this file updated when the dialogue architecture or locked feature scope changes.
+> Dauerhafte ChatGPT-/Entwicklungsreferenz für das Thu-Dialogsystem. Bei Architekturänderungen aktuell halten. Aktueller Spielstand bei letzter Pflege: **0.1.6c, 2026.09.07**.
 
 ## Core rule
 
-The dialogue system should stay as close as practical to DELTARUNE Chapter 1's `obj_dialoguer` + `obj_writer` architecture, while translating GameMaker-specific mechanics into clean Godot 4.7.x equivalents. Deliberate Thu-specific deviations are allowed, but they must be explicit.
+Thu orientiert sich beim Writer-/Dialogbox-Verhalten so nah wie praktisch sinnvoll an DELTARUNE Chapter 1, übersetzt GameMaker-spezifische Mechaniken aber in saubere Godot-4.7.x-Logik. Bewusste Thu-Abweichungen sind erlaubt und müssen explizit bleiben.
 
-## Current architecture / implementation state
+Die verwendete `TeamBlossomDevs/DeltaruneDecomp` ist eine **Community-Decompilation**, keine offizielle Source-Veröffentlichung von Toby Fox.
 
-- Internal game viewport: **320x240**.
-- `DialogueBox.tscn` exists under `res://system/dialogue/`.
-- `DialogueWriter.tscn` exists under `res://system/dialogue/`.
-- `DialogueWriter` root is **Node2D**.
-- **Do NOT use RichTextLabel for the writer.** DELTARUNE's writer renders characters individually, and Thu should preserve that model so per-character timing/effects remain possible.
-- `DialogueBox` and `DialogueWriter` are separate systems, analogous to DELTARUNE's `obj_dialoguer` and `obj_writer`.
-- Current box reference geometry follows DELTARUNE Light World:
-  - outer box position bottom: `(16, 160)`
-  - outer box position top: `(16, 5)`
-  - outer box size: `289x76`
-  - 3 px white border, black interior
-- Thu-specific visual deviation: box corners are slightly rounded instead of DELTARUNE's hard corners.
-- Writer reference positions:
-  - bottom: `(29, 170)`
-  - top: `(29, 15)`
-- Current temporary font: **8bitoperator JVE**. It is only a reference/prototyping font and will later be replaced by a custom Thu font with compatible metrics/style.
-- Godot font test currently uses **font size 16** because it visually matches the target better in Godot than source resource size 12. This is a deliberate engine-specific rendering adjustment, not a claim that DELTARUNE uses size 16.
-- Pixel-font import settings currently established:
-  - Antialiasing: None
-  - Generate Mipmaps: Off
-  - Multichannel SDF: Off
-  - Subpixel Positioning: None
-  - Hinting: Normal
-  - pixel-style texture filtering / Nearest where applicable
-- Writer currently draws characters individually with Godot's CanvasItem drawing API. Temporary baseline spacing is based on DELTARUNE values, especially `hspace = 8`.
-- Current writer core has working typewriter timing, pause commands, advance/halt behavior, multiple messages and `charline` wrapping at word boundaries.
-- `DialogueBox` may currently be instanced in `Main` only for visual testing. **Final architecture should create the dialoguer dynamically when a dialogue begins and destroy it at the end.**
+## Current architecture
 
-## Important corrected findings
+```text
+Main
+├── RoomContainer
+├── Ari
+├── LevelLoader
+├── ChoiceManager
+├── GameActions
+└── DialogueBox
+    ├── Panel
+    └── DialogueWriter
+```
 
-These corrections exist because earlier discussion briefly drifted away from the decomp. Do not regress them.
+Aktuell sind `ChoiceManager`, `GameActions` und `DialogueBox` persistent unter `Main`.
 
-1. **No RichTextLabel-based writer.** The writer is a Node2D-style draw system, not a normal Godot text control.
-2. DELTARUNE supports **both** explicit manual newlines (`&`) and automatic wrapping through `charline` (default 33 characters, with preferred wrapping at spaces).
-3. `DialogueBox` should not be a permanent always-on UI system in the final implementation. The dialoguer lifecycle is dynamic.
-4. GameMaker Alarms should be reproduced by behavior, not literally. In Godot use timers / delta accumulation / state logic appropriate for Godot 4.7.x.
-5. `DialogueBox` and `DialogueWriter` remain separate, and the dialoguer owns/creates the writer.
-6. DELTARUNE's standard writer does **not** automatically create a new page when too many wrapped lines exist. `linecount` is tracked, but normal page progression is authored through separate messages / halts (`global.msg[]`, `/`, `scr_nextmsg()`). Therefore long content should be split into messages instead of inventing vertical auto-pagination unless Thu deliberately chooses otherwise.
-7. The formatter/parser must be **token-aware**. A fixed assumption that every backslash command is exactly three characters is invalid once variable-length commands such as Thu hex colors (`\c#RRGGBB`) exist. Formatting and `charline` counting must skip complete command tokens rather than blindly doing `i += 3`.
+Die frühere Notiz, `DialogueBox` müsse final zwingend für jeden Dialog neu erzeugt und danach zerstört werden, entspricht **nicht mehr dem aktuellen Implementierungsstand**. Der momentane funktionierende Aufbau hält die Box persistent, versteckt sie außerhalb von Dialogen und setzt Writer-State bei jedem Start zurück. Ein späterer Lifecycle-Umbau wäre eine neue Designentscheidung und kein bereits gelocktes Muss.
 
-## Locked feature scope
+## Core dialogue files
 
-The user explicitly wants the following DELTARUNE dialogue features ported or adapted. Treat this as the locked target scope unless the user changes it.
+```text
+system/dialogue/
+├── DialogueBox.tscn
+├── DialogueWriter.tscn
+├── dialogue_box.gd
+├── dialogue_choice.gd
+├── dialogue_database.gd
+├── dialogue_effects.gd
+├── dialogue_markup.gd
+├── dialogue_text_types.gd
+└── dialogue_writer.gd
+```
 
-- `side`
-  - automatic top/bottom dialogue positioning based on Ari's position
-- `global.msg[]` / `nstring[]`
-  - multiple dialogue pages/messages
-- `pos`, `rate`, Alarms
-  - character reveal index, typing speed, timing behavior
-- Writer Draw
-  - individual character rendering
+### DialogueBox
+
+Zuständig für:
+
+- Dialogstart über `dialogue_id`
+- Laden von Messages und Choice-Daten aus `DialogueDatabase`
+- Show/Hide der Box
+- `current_dialogue_id`
+- Movement-Lock von Ari über `set_can_move(false/true)`
+- Empfang des Writer-`choice_selected`-Signals
+- Auflösung des Choice-Sets zu einer semantischen Choice-ID
+- Weitergabe der Choice an `ChoiceManager`
+- Empfang von Paketen an Adresse `dialogue_box`
+- Queue eines Folgedialogs über `pending_dialogue_id`
+- Versand von `on_finish`-Paketen nach Writer-Ende
+
+Wichtig: Aris Bewegung wird gesperrt, **nicht** die globalen InputMap-Aktionen. Dadurch können dieselben Richtungsaktionen während eines Dialogs für Choices verwendet werden.
+
+### DialogueWriter
+
+Bleibt ein `Node2D`; **kein RichTextLabel**.
+
+Zuständig für:
+
+- mehrere Messages
+- Typewriter-State
+- per-character Drawing über CanvasItem
+- `pos`, `rate`, `hspace`, `vspace`, `charline`
+- Pause/Halt/End-Halt
+- Skip/Reveal
+- Textsound
+- One-Shot-Sound
+- Alignment
+- TextType-Wechsel
+- sichtbare Character-Daten
+- Choice-Text zeichnen
+- Choice-Auswahl an höhere Schicht melden
+
+Der Writer soll **keine Gameplay-Bedeutung einer Choice interpretieren**.
+
+### DialogueMarkup
+
+Reine Syntax-/Parsing-Schicht:
+
+- `format_message()`
+- token-aware Command-Erkennung
+- `read_command()`
+- `read_token()`
+- sichtbare Zeilenlänge
+- Alignment-Erkennung
+
+Variable Command-Längen müssen berücksichtigt werden. Insbesondere `\c#RRGGBB` ist länger als die normalen Drei-Zeichen-Commands.
+
+### DialogueEffects
+
+Zuständig für:
+
+- Shake
+- Special 1
+- Special 2
+- Special 3
+- Effekt-Zeit
+- Special-3-Trails
+- Zeichnen der Effektvarianten
+
+Effekte müssen auch im Writer-Halt weiter animieren. Deshalb läuft `effects.process(delta)` vor dem `halted`-Return.
+
+### DialogueTextTypes
+
+Zentrale Presets analog zur Idee von `scr_texttype()`.
+
+Aktuelle **temporäre Debug-Presets**:
+
+- `T0`: Default
+- `T1`: Slow, `rate = 3.0`
+- `T2`: Special 1
+- `T3`: Special 2
+- `T4`: Special 3
+- `T5`: Shake, `shake = 1.0`
+
+Noch keine finalen Character-/Speaker-Presets.
+
+### DialogueDatabase
+
+Aktuell Dictionary-basiert.
+
+Ein Dialog kann enthalten:
+
+- `messages`
+- `choices`
+- optional `on_finish`
+
+Choice-Eintrag:
+
+```gdscript
+{
+    "id": "semantic_choice_id",
+    "options": ["Option A", "Option B"]
+}
+```
+
+`on_finish` enthält Pakete, die `DialogueBox` nach dem Writer-Ende durch den `ChoiceManager` versendet.
+
+## Choice architecture
+
+```text
+system/choice/
+├── choice_command.gd
+├── choice_database.gd
+└── choice_manager.gd
+```
+
+### ChoiceCommand
+
+Generischer Auswahlkern:
+
+- `options`
+- `selected_index`
+- `columns`
+- `move_left/right/up/down`
+- `confirm`
+- Selection-/Confirm-Signale
+
+Nicht grundsätzlich auf vier Optionen beschränkt.
+
+### DialogueChoice
+
+Dialog-spezifische Wrapper-Schicht:
+
+- maximal vier Optionen
+- aktuell zwei Spalten
+- nutzt `move_left`, `move_right`, `move_up`, `move_down`
+- `dialog_advance` bestätigt
+- reicht Navigation an `ChoiceCommand` weiter
+
+### Thu choice layout rules
+
+Bewusste Abweichung von DELTARUNE Chapter 1 `obj_choicer_neo`:
+
+```text
+A    B
+C    D
+```
+
+statt Cross-Layout.
+
+Kein Heart-/Pointer-Cursor. Aktive Option wird aktuell gelb gezeichnet.
+
+**C2:**
+
+- Frage und Choice dürfen in derselben Message stehen.
+- A links unten, B rechts unten.
+
+**C3/C4:**
+
+- Frage muss in einer vorherigen Message stehen.
+- `\C3`/`\C4` benutzt eine eigene Message ohne sichtbaren Fragetext.
+- A/B oben, C/D unten.
+- Writer erzwingt diese Regel und warnt bei sichtbarem Text in derselben C3/C4-Message.
+
+Formatierung:
+
+- linke Optionen: Einzug entsprechend `"* "`
+- rechte Optionen: rechtsbündig, gleicher Abstand vom rechten Rand
+- kein Wraparound bei Navigation
+
+Choice-Option-Strings werden aktuell **nicht** selbst durch den normalen Markup-Tokenizer geparst. Sie werden vom Writer Zeichen für Zeichen gezeichnet und erben den aktiven Writer-State beim Choice-Start.
+
+## Packet / routing system
+
+### Philosophy
+
+Choice-Auswirkungen werden nicht im Writer gebrancht.
+
+Flow:
+
+```text
+DialogueChoice confirms index
+→ DialogueWriter emits choice_selected
+→ DialogueBox resolves semantic choice ID
+→ ChoiceManager.submit_choice()
+→ ChoiceDatabase.get_packets()
+→ ChoiceManager routes packet by address
+→ receiver.receive_choice_packet(packet)
+```
+
+### Packet structure
+
+Minimal:
+
+```gdscript
+{
+    "from": "choice:example",
+    "to": "object:example",
+    "action": "do_something"
+}
+```
+
+Optional:
+
+```gdscript
+"payload": {
+    "key": "value"
+}
+```
+
+`ChoiceManager` validiert mindestens `from`, `to`, `action`.
+
+Receiver registrieren sich über eine eindeutige Adresse und implementieren:
+
+```gdscript
+func receive_choice_packet(packet: Dictionary) -> void:
+    ...
+```
+
+Der Router interpretiert die Empfängeraktion nicht selbst.
+
+### Current receiver addresses
+
+- `dialogue_box`
+- `game`
+- `object:schuhschrank`
+
+`game` wird aktuell von `GameActions` empfangen.
+
+## Schuhschrank POC
+
+Geschlossener Zustand:
+
+- Dialog `schuhschrank`
+- Choice `schuhschrank_closed`
+- Ja → `open`
+- Nein → keine Pakete
+
+Offener Zustand:
+
+- Dialog `schuhschrank_open`
+- Choice `schuhschrank_open`
+- Ja → `close`
+- Nein → keine Pakete
+- Vielleicht → Folgedialog `schuhschrank_maybe`
+- Reinklettern → Folgedialog `schuhschrank_enter`
+
+Schuhschrank:
+
+- `is_open`
+- offene Textur `res://textures/objects/furniture/schuhschrank_open.png`
+- ursprüngliche Texture wird als `closed_texture` gespeichert
+- `AudioStreamPlayer` vorhanden
+- exportierte `open_sound` / `close_sound`
+
+Aktueller Remote-Stand: Audio-Slots sind nicht mit Soundressourcen belegt.
+
+`schuhschrank_maybe`:
+
+- `on_finish` → `game / quit`
+
+`schuhschrank_enter`:
+
+- `on_finish` → `object:schuhschrank / close`
+
+## Current implemented writer markup
+
+- `&` → manual line break
+- `^1` ... `^9` → pause
+- `/` → halt
+- `/%` → end halt
+- `\s0` / `\s1` → skippable off/on
+- `\c#RRGGBB` → hex color
+- `\c0` → color reset
+- `\ac` → centered alignment
+- `\T0` ... currently `\T5` → TextType preset
+- `\S0` ... `\S9` syntax/one-shot sound path
+- `\C2` / `\C3` / `\C4` → dialogue choice
+
+Parser recognizes planned three-character command families for `I`, `*`, `M`, `F`, `E`, but Writer execution for those features is not yet implemented. Do not treat parser recognition as completed feature support.
+
+## Reference geometry / rendering
+
+Internal viewport: **320x240**.
+
+Current reference:
+
+- dialogue box bottom: `(16, 160)`
+- dialogue box top reference: `(16, 5)`
+- box size: `289x76`
+- border: 3 px white
+- interior: black
+- Thu deviation: small rounded corners
+- writer bottom: `(29, 170)`
+- writer top reference: `(29, 15)`
+- `charline = 33`
+- `hspace = 8`
+- `vspace = 18`
+- current temporary font: 8bitoperator JVE
+- Godot font size currently 16
+
+Current font import principles:
+
+- antialiasing off
+- mipmaps off
+- MSDF off
+- subpixel positioning off
+- nearest/pixel-style filtering
+
+## Important current caveats
+
+1. `T5` is currently **shake only**. The latest `schuhschrank_enter` line therefore is not slow unless the TextType is changed.
+2. Shoe-cabinet audio hooks exist but no audio resources are assigned in current remote scene.
+3. `object:schuhschrank` assumes one receiver. Multiple simultaneous instances need unique addressing later.
+4. `is_open` is instance-local and resets after room unload/reload. Persistent world state needs GameState/save logic later.
+5. `.obsidian/workspace.json` remains tracked and may cause cross-device/editor churn. Do not change this automatically unless explicitly requested.
+
+## Locked / remaining dialogue scope
+
+Already working core:
+
+- messages / Typewriter
+- `pos`, `rate`, timing
+- per-character Writer Draw
 - `&`
-  - explicit manual line break
 - `charline`
-  - automatic wrapping / character-line limit
-- `global.fc`
-  - current face/portrait-character state
-- `obj_face`
-  - separate portrait object/system
-- Face Character
-  - change portrait character via inline command/state
-- Face Expression
-  - change facial expression via inline command/state
-- Text Type
-  - inline/preset speaker typing style
-- `scr_texttype()`
-  - centralized text-type presets
-- `textsound`
-  - speaker/text-type voice blip
-- `scr_textsound()`
-  - logic deciding when a text blip should play
-- One-shot Sound
-  - inline sound command
+- text sound path
+- one-shot sound path
 - Pause
-  - inline typing pause
-- second input behavior
-  - while text is writing, second/skip input reveals the current message immediately
+- second-input reveal
 - Skippable Toggle
-  - inline ability to enable/disable skipping
 - Halt
-  - wait for advance input before progressing
-- `scr_nextmsg()`
-  - advance to next message and reset per-page writer state
-- Colors
-  - keep color-changing capability, but **use hex color codes rather than Toby's fixed single-letter color codes**
-- `\a...`
-  - alignment control
-- `\C...`
-  - **IMPORTANT / HIGH PRIORITY** choice system
-- `\I0...9`
-  - inline images/sprites
-- `\*...`
-  - inline input/button icons
-- `\M0...9`
-  - gameplay/state command. Preserve the concept, but Godot implementation should avoid unsafe direct mutation of arbitrary globals where a cleaner event/state interface is possible.
-- `shake`
-  - per-character shake
-- all three `special` text effects
+- message progression
+- hex colors
+- centered alignment
+- TextTypes
+- shake
+- all three specials
+- choices `\C2`-`\C4`
+- Ari movement lock during dialog
+- basic dialog lifecycle
+- semantic choice → packet routing
+- dialog `on_finish` actions
+
+Still open / not final:
+
+- `side` automatic top/bottom placement based on Ari
+- portraits / face state / portrait object
+- Face Character `\F...`
+- Face Expression `\E...`
+- inline images `\I...`
+- input/button icons `\*...`
+- gameplay/state command `\M...`
 - `autoaster`
-  - automatic dialogue-star continuation behavior
-- Debug Input
-  - automash / dialogue debug convenience
-- Lifecycle
-  - dialoguer creates writer, writer completion ends dialoguer
-- Destroy
-  - clean teardown of writer, portrait, dialoguer, interaction lock etc.
+- final speaker TextTypes
+- final text sounds
+- final Thu font
+- Debug/Automash
+- broader persistent GameState/save-state integration
 
-## DELTARUNE reference behavior already adopted / accepted
+## DELTARUNE reference behavior retained
 
-- Light World dialogue box reference size and positions.
-- Dynamic top/bottom placement behavior.
-- Separate dialoguer/writer philosophy.
-- Per-character drawing model.
-- `hspace = 8` and `vspace = 18` as source reference metrics for standard text types.
-- Portrait presence reduces text capacity from `charline = 33` to `charline = 26` and shifts writing X by 58 source pixels.
-- Text types can configure font, color, typing rate, text sound, horizontal spacing, vertical spacing, shake and special effect.
-- Text sounds skip spaces and various punctuation/control characters.
-- Writer can contain many messages and move to the next one via reset logic.
-- `\C2`, `\C3`, `\C4` create 2, 3 or 4-choice flows respectively in the Chapter 1 neo choice path; actual option text lives separately in `global.choicemsg[]`, and the selected result is written to `global.choice`.
+- separate dialoguer/writer philosophy
+- individual character drawing
+- manual `&` plus automatic `charline` wrapping
+- authored message/page progression rather than invented vertical auto-pagination
+- text type concept
+- text sound skipping spaces/punctuation
+- separate choice strings from `\C...` markup
 
-## Planned Godot-native translation
+Deliberate Thu deviations:
 
-Keep the behavior close to DELTARUNE, but do not emulate GameMaker internals literally.
-
-- `obj_dialoguer` -> `DialogueBox` scene/script
-- `obj_writer` -> `DialogueWriter` scene/script
-- GameMaker Alarms -> Godot timing/state machine using `_process(delta)`, timers or equivalent
-- `global.msg[] / nstring[]` -> `Array[String]` or equivalent dialogue message storage
-- `global.fc` -> explicit current face/portrait state
-- text type table -> structured Godot data / constants / resources, centralized like `scr_texttype()`
-- choice objects -> dedicated Godot choice UI/state, triggered by the writer parser
-- `\M...` -> controlled game-state/event command rather than arbitrary global mutation where possible
-- colors -> inline hex notation, e.g. conceptually `\c#FF3B30` and a reset command
-- formatter/parser -> command-token-aware parser that can report each command's complete length and prevent control syntax from affecting `charline` counts
-
-## Choice system priority
-
-`\C...` is specifically marked by the user as important. It should be treated as a first-class part of the dialogue architecture, not an afterthought. Choices should integrate with the writer's halt/input flow and later support the game's decision/argument mechanics.
-
-For the Chapter 1 neo choice reference, Toby stores option strings separately in `global.choicemsg[]`, navigates them with directional input, highlights the active option, and writes the selected index to `global.choice`. Thu should preserve the separation between dialogue markup and choice text/data rather than inventing an inline `\C[Yes|No]` syntax unless deliberately changed later.
+- hex colors instead of fixed Toby single-letter palette commands
+- 2x2 row-major choice layout
+- no Heart pointer
+- selected choice via color
+- packet-based semantic action routing
 
 ## Sources / references
 
-### DELTARUNE Chapter 1 decomp (TeamBlossomDevs)
-Community decompilation used as a behavioral/architectural reference, not official Toby Fox source publication.
+### DELTARUNE Chapter 1 community decomp
+
+`TeamBlossomDevs/DeltaruneDecomp`, Branch `chapter1`.
+
+Relevant reference files include:
 
 - `scripts/scr_dbox/scr_dbox.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/scripts/scr_dbox/scr_dbox.gml
 - `objects/obj_dialoguer/Create_0.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/objects/obj_dialoguer/Create_0.gml
-- `objects/obj_dialoguer/Other_10.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/objects/obj_dialoguer/Other_10.gml
 - `objects/obj_dialoguer/Draw_0.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/objects/obj_dialoguer/Draw_0.gml
 - `objects/obj_dialoguer/Destroy_0.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/objects/obj_dialoguer/Destroy_0.gml
 - `objects/obj_writer/Create_0.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/objects/obj_writer/Create_0.gml
 - `objects/obj_writer/Draw_0.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/objects/obj_writer/Draw_0.gml
 - `objects/obj_writer/Alarm_0.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/objects/obj_writer/Alarm_0.gml
 - `scripts/scr_texttype/scr_texttype.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/scripts/scr_texttype/scr_texttype.gml
 - `scripts/scr_textsetup/scr_textsetup.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/scripts/scr_textsetup/scr_textsetup.gml
 - `scripts/scr_textsound/scr_textsound.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/scripts/scr_textsound/scr_textsound.gml
 - `scripts/scr_nextmsg/scr_nextmsg.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/scripts/scr_nextmsg/scr_nextmsg.gml
 - `scripts/scr_facechoice/scr_facechoice.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/scripts/scr_facechoice/scr_facechoice.gml
 - `objects/obj_choicer_neo/Create_0.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/objects/obj_choicer_neo/Create_0.gml
 - `objects/obj_choicer_neo/Draw_0.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/objects/obj_choicer_neo/Draw_0.gml
 - `objects/obj_choicer_neo/Step_0.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/objects/obj_choicer_neo/Step_0.gml
 - `objects/obj_choicer_neo/Other_10.gml`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/objects/obj_choicer_neo/Other_10.gml
 - `fonts/fnt_main/fnt_main.yy`
-  - https://github.com/TeamBlossomDevs/DeltaruneDecomp/blob/chapter1/fonts/fnt_main/fnt_main.yy
 
 ### Godot documentation
-Use Godot 4.7.x documentation when implementing. Never substitute Godot 3.x APIs/tutorial logic.
+
+Use **Godot 4.7.x** documentation. Never substitute Godot 3.x APIs/tutorial logic.
 
 Relevant topics:
-- CanvasItem custom drawing / `draw_char()`
-- Dynamic font import settings / pixel font rendering
-- Node2D / CanvasItem rendering lifecycle
-- input actions / InputMap for rebindable controls
 
-Godot docs root:
+- CanvasItem custom drawing / `draw_char()`
+- Font metrics
+- Color HTML parsing
+- AudioStreamPlayer / AudioStreamWAV
+- InputMap and InputEvent actions
+- SceneTree groups
+- `call_deferred()`
+- SceneTree quit
+
+Root:
+
 - https://docs.godotengine.org/en/4.7/
 
 ## Journal rule
 
-When later documenting this work in the development journal, include the technical sources used for decisions (Godot documentation, DELTARUNE decomp files, etc.) rather than only listing implementation changes.
+Development journal entries should include technical sources used for meaningful architecture decisions, especially Godot documentation and the DELTARUNE community decomp reference files.

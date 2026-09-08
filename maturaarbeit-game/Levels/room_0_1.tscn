@@ -85,7 +85,7 @@ position = Vector2(-61, -380)
 shape = SubResource("RectangleShape2D_kpvei")
 
 [node name="Randomdevmonolith" parent="." unique_id=1396464261 instance=ExtResource("5_rsmpe")]
-position = Vector2(370, 140)
+position = Vector2(370, 119)
 
 [editable path="CameraWall"]
 [editable path="CameraWall2"]

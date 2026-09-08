@@ -7,7 +7,7 @@ signal cutscene_finished(cutscene_id: String)
 
 
 const CUTSCENE_PATH := (
-	"res://system/cutscenes/cutscene_scripts/"
+	"res://system/cutscene/cutscene_scripts/"
 )
 
 
@@ -51,7 +51,24 @@ func play_cutscene(
 		)
 		return
 
-	var cutscene := cutscene_script.new()
+	if cutscene_script == null:
+		push_warning(
+			"[CutsceneController] Could not load: %s"
+			% script_path
+		)
+		return
+
+	var cutscene: RefCounted = (
+		cutscene_script.new()
+		as RefCounted
+	)
+
+	if cutscene == null:
+		push_warning(
+			"[CutsceneController] Could not instantiate cutscene: %s"
+			% cutscene_id
+		)
+		return
 
 	if not cutscene.has_method("run"):
 		push_warning(

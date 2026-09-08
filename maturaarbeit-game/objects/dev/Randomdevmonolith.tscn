@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bosv50iaou4yi"]
 
-[ext_resource type="Script" uid="uid://b1vgvs7341tev" path="res://objects/furniture/schuhschrank.gd" id="1_yylmt"]
+[ext_resource type="Script" uid="uid://ciqwjohn7fki1" path="res://objects/dev/random_dev_monolith.gd" id="1_xxm36"]
 [ext_resource type="Texture2D" uid="uid://dv3ed67h0tess" path="res://textures/objects/random_monolith.png" id="2_xxm36"]
 [ext_resource type="PackedScene" uid="uid://b8yh7okhndop5" path="res://system/interaction/InteractionArea.tscn" id="3_uu8jy"]
 
@@ -11,7 +11,7 @@ size = Vector2(38, 12)
 radius = 26.0
 
 [node name="Randomdevmonolith" type="StaticBody2D" unique_id=1396464261]
-script = ExtResource("1_yylmt")
+script = ExtResource("1_xxm36")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1283171194]
 position = Vector2(0, -20)

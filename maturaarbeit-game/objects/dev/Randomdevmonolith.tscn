@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://bosv50iaou4yi"]
+
+[ext_resource type="Script" uid="uid://b1vgvs7341tev" path="res://objects/furniture/schuhschrank.gd" id="1_yylmt"]
+[ext_resource type="Texture2D" uid="uid://dv3ed67h0tess" path="res://textures/objects/random_monolith.png" id="2_xxm36"]
+[ext_resource type="PackedScene" uid="uid://b8yh7okhndop5" path="res://system/interaction/InteractionArea.tscn" id="3_uu8jy"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_jo24y"]
+size = Vector2(38, 12)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_jo24y"]
+radius = 26.0
+
+[node name="Randomdevmonolith" type="StaticBody2D" unique_id=1396464261]
+script = ExtResource("1_yylmt")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1283171194]
+position = Vector2(0, -20)
+texture = ExtResource("2_xxm36")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=382747970]
+position = Vector2(0, -6)
+shape = SubResource("RectangleShape2D_jo24y")
+debug_color = Color(0, 0.6068239, 0.66095304, 0.41960785)
+
+[node name="InteractionArea" parent="." unique_id=599493285 instance=ExtResource("3_uu8jy")]
+
+[node name="CollisionShape2D" parent="InteractionArea" index="0" unique_id=762977369]
+position = Vector2(0, -14)
+shape = SubResource("CircleShape2D_jo24y")
+debug_color = Color(1, 0, 0.20784314, 0.41960785)
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=2056832091]
+
+[editable path="InteractionArea"]

@@ -42,7 +42,7 @@ const DIALOGUES := {
 		"messages": [
 			"* Der Schuhschrank.../",
 			"\\T3* DER SCHUHSCHRANK...-!./",
-			"\\T1* Der Schuhschrank hat^4 DICH geschlossen./%"
+			"\\T4* Der Schuhschrank hat^4 DICH geschlossen./%"
 		],
 		"choices": [],
 		"on_finish": [

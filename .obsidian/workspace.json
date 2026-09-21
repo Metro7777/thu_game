@@ -204,6 +204,8 @@
   },
   "active": "c0d793f1e0c0cb15",
   "lastOpenFiles": [
+    "maturaarbeit-game/system/dialogue/dialogue_database.gd259359750217.tmp",
+    "maturaarbeit-game/Levels/room_0_1.tscn259359655993.tmp",
     "maturaarbeit-game/Levels/room_0_1.tscn4362927227.tmp",
     "maturaarbeit-game/system/cutscene/cutscene_controller.gd4329117614.tmp",
     "maturaarbeit-game/objects/dev/Randomdevmonolith.tscn4329016809.tmp",
@@ -213,8 +215,6 @@
     "maturaarbeit-game/Levels/room_0_1.tscn2964945682.tmp",
     "maturaarbeit-game/objects/dev/random_dev_monolith.gd2948636736.tmp",
     "maturaarbeit-game/objects/dev/Randomdevmonolith.tscn2948596233.tmp",
-    "maturaarbeit-game/objects/dev/random_dev_monolith.gd.uid",
-    "maturaarbeit-game/objects/dev/random_dev_monolith.gd",
     "maturaarbeit-game/textures/objects/random_monolith.png",
     "GDD/Gameplay/Szene 1 - Kindergarten/Ebene 1/Ablauf.md",
     "GDD/Module/UI/Dialogsystem/Cheatsheet.md",

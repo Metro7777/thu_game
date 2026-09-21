@@ -204,6 +204,12 @@
   },
   "active": "c84c96f0a3080b4e",
   "lastOpenFiles": [
+    "maturaarbeit-game/Levels/room_1_0.tscn",
+    "maturaarbeit-game/Levels/room_1_0.tscn3256537170.tmp",
+    "maturaarbeit-game/textures/tilemaps/grass_tilemap_4.png.import",
+    "Aseprite/Editable/grass_tilemap_4.aseprite",
+    "Aseprite/Palettes/grass_4.aseprite",
+    "maturaarbeit-game/textures/tilemaps/grass_tilemap_4.png",
     "GDD/Gameplay/Szene 1 - Kindergarten/Ebene 2/Ablauf.md",
     "maturaarbeit-game/system/dialogue/dialogue_database.gd259359750217.tmp",
     "maturaarbeit-game/Levels/room_0_1.tscn259359655993.tmp",
@@ -211,10 +217,6 @@
     "maturaarbeit-game/system/cutscene/cutscene_controller.gd4329117614.tmp",
     "maturaarbeit-game/objects/dev/Randomdevmonolith.tscn4329016809.tmp",
     "maturaarbeit-game/objects/dev/randomdevmonolith.gd.uid",
-    "maturaarbeit-game/objects/dev/randomdevmonolith.gd",
-    "maturaarbeit-game/system/cutscene/cutscene_controller.gd4256902049.tmp",
-    "maturaarbeit-game/Levels/room_0_1.tscn2964945682.tmp",
-    "maturaarbeit-game/objects/dev/random_dev_monolith.gd2948636736.tmp",
     "maturaarbeit-game/textures/objects/random_monolith.png",
     "GDD/Gameplay/Szene 1 - Kindergarten/Ebene 1/Ablauf.md",
     "GDD/Module/UI/Dialogsystem/Cheatsheet.md",
@@ -232,7 +234,6 @@
     "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/tempAri.png",
     "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/simpleNPC.png",
     "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/pot.png",
-    "Das Loch/Game Prototyp (NICHT ANFASSEN)/art/Nik.jpeg",
     "Journal/2026.09.04.md",
     "Journal/2026.08.12.md",
     "Notizen.md",
@@ -248,7 +249,6 @@
     "GDD/Module/UI/Dialogsystem/Dialog-Box/Entscheidung.md",
     "GDD/Module/UI/Dialogsystem/Dialog-Box/!Main.md",
     "GDD/Module/Entities/Grundsatz.md",
-    "GDD/Module/Core Features/Szenenwechsel.md",
-    "GDD/Module/Core Features/Standardeinstellungen.md"
+    "GDD/Module/Core Features/Szenenwechsel.md"
   ]
 }

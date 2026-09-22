@@ -1,3 +1,20 @@
 [gd_scene format=3 uid="uid://clgb3xh112shb"]
 
-[node name="Room10" type="Node2D" unique_id=794505772]
+[ext_resource type="Texture2D" uid="uid://18mxu8fnf8n" path="res://textures/tilemaps/grass_tilemap_4.png" id="1_buhfm"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_yj4jp"]
+texture = ExtResource("1_buhfm")
+texture_region_size = Vector2i(20, 20)
+0:0/0 = 0
+1:0/0 = 0
+1:1/0 = 0
+0:1/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_uhf24"]
+sources/1 = SubResource("TileSetAtlasSource_yj4jp")
+
+[node name="room_1_0" type="Node2D" unique_id=794505772]
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=976199223]
+tile_set = SubResource("TileSet_uhf24")
+rendering_quadrant_size = 20

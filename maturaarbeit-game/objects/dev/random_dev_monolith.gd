@@ -60,10 +60,14 @@ func _exit_tree() -> void:
 
 
 func _on_interacted() -> void:
-	print("[Randomdevmonolith] OMG ARI SAID HI TO ME, WHAT DO I DO, WHAT DO I DO? Wait... I'm... I'm a program? Oh... Oh fuck.")
+	print(
+		"[Randomdevmonolith] OMG ARI SAID HI TO ME, WHAT DO I DO, WHAT DO I DO? Wait... I'm... I'm a program? Oh... Oh fuck."
+	)
 
 	var dialogue_box := (
-		get_tree().get_first_node_in_group("dialogue_box")
+		get_tree().get_first_node_in_group(
+			"dialogue_box"
+		)
 		as DialogueBox
 	)
 
@@ -72,3 +76,7 @@ func _on_interacted() -> void:
 			"[Randomdevmonolith] DialogueBox not found."
 		)
 		return
+
+	dialogue_box.start_dialogue(
+		dialogue_id
+	)

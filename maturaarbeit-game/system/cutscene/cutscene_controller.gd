@@ -9,7 +9,9 @@ signal cutscene_finished(cutscene_id: String)
 const CUTSCENE_PATH := (
 	"res://system/cutscene/cutscene_scripts/"
 )
+const CHOICE_ADDRESS := "cutscene"
 
+var choice_manager: ChoiceManager
 
 var active := false
 var current_cutscene_id := ""
@@ -17,6 +19,10 @@ var current_cutscene_id := ""
 
 func _ready() -> void:
 	add_to_group("cutscene_controller")
+
+	call_deferred(
+		"_register_choice_receiver"
+	)
 
 
 func play_cutscene(
@@ -132,3 +138,73 @@ func _set_player_movement(
 		return
 
 	player.set_can_move(value)
+	
+	
+func _register_choice_receiver() -> void:
+	choice_manager = (
+		get_tree().get_first_node_in_group(
+			"choice_manager"
+		)
+		as ChoiceManager
+	)
+
+	if choice_manager == null:
+		push_warning(
+			"[CutsceneController] ChoiceManager not found."
+		)
+		return
+
+	choice_manager.register_receiver(
+		CHOICE_ADDRESS,
+		self
+	)
+	
+	
+func _exit_tree() -> void:
+	if (
+		choice_manager != null
+		and is_instance_valid(choice_manager)
+	):
+		choice_manager.unregister_receiver(
+			CHOICE_ADDRESS,
+			self
+		)
+		
+		
+func receive_choice_packet(
+	packet: Dictionary
+) -> void:
+	var action := String(
+		packet.get("action", "")
+	)
+
+	match action:
+		"play":
+			var payload: Dictionary = packet.get(
+				"payload",
+				{}
+			)
+
+			var cutscene_id := String(
+				payload.get(
+					"cutscene_id",
+					""
+				)
+			)
+
+			if cutscene_id.is_empty():
+				push_warning(
+					"[CutsceneController] Play packet has no cutscene_id."
+				)
+				return
+
+			call_deferred(
+				"play_cutscene",
+				cutscene_id
+			)
+
+		_:
+			push_warning(
+				"[CutsceneController] Unknown action: %s"
+				% action
+			)

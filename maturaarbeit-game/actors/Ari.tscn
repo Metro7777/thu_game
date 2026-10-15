@@ -5,7 +5,7 @@
 [ext_resource type="Script" uid="uid://ca5wqm18tq3w2" path="res://system/camera/camera_controller.gd" id="3_ymj2v"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ari"]
-size = Vector2(16, 7.5)
+size = Vector2(16, 8)
 
 [node name="Ari" type="CharacterBody2D" unique_id=1461363690]
 script = ExtResource("1_ari")
@@ -15,7 +15,7 @@ position = Vector2(0, -20)
 texture = ExtResource("2_ari")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=298996940]
-position = Vector2(0, -3)
+position = Vector2(0, -4)
 shape = SubResource("RectangleShape2D_ari")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1516250379]

@@ -1,6 +1,10 @@
 class_name DialogueBox
 extends CanvasLayer
 
+signal movement_lock_requested(source: StringName)
+signal movement_lock_released(source: StringName)
+
+const MOVEMENT_LOCK_SOURCE := &"dialogue"
 
 @onready var writer: DialogueWriter = $DialogueWriter
 
@@ -47,13 +51,6 @@ func _on_writer_choice_selected(
 		)
 		return
 
-	var choice_manager := (
-		get_tree().get_first_node_in_group(
-			"choice_manager"
-		)
-		as ChoiceManager
-	)
-
 	if choice_manager == null:
 		push_warning(
 			"[DialogueBox] ChoiceManager not found."
@@ -93,7 +90,7 @@ func start_dialogue(
 	current_dialogue_id = dialogue_id
 
 	active = true
-	_set_player_movement(false)
+	movement_lock_requested.emit(MOVEMENT_LOCK_SOURCE)
 	show()
 
 	writer.start(
@@ -135,27 +132,8 @@ func _on_writer_finished() -> void:
 
 	current_dialogue_id = ""
 
-	_set_player_movement(true)
+	movement_lock_released.emit(MOVEMENT_LOCK_SOURCE)
 
-
-func _set_player_movement(value: bool) -> void:
-	var player := get_tree().get_first_node_in_group(
-		"player"
-	)
-
-	if player == null:
-		push_warning(
-			"[DialogueBox] Player not found."
-		)
-		return
-
-	if not player.has_method("set_can_move"):
-		push_warning(
-			"[DialogueBox] Player has no set_can_move() method."
-		)
-		return
-
-	player.set_can_move(value)
 	
 func _register_choice_receiver() -> void:
 	choice_manager = (

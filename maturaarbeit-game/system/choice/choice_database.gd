@@ -47,7 +47,77 @@ const CHOICES := {
 				}
 			}
 		]
-	}
+	},
+	
+		"dev_shortcut": {
+		0: [
+			{
+				"from": "choice:dev_shortcut",
+				"to": "dev",
+				"action": "load_room",
+				"payload": {
+					"room_number": 0
+				}
+			}
+		],
+
+		1: [
+			{
+				"from": "choice:dev_shortcut",
+				"to": "dialogue_box",
+				"action": "start_dialogue",
+				"payload": {
+					"dialogue_id": "dev_room_selection"
+				}
+			}
+		]
+	},
+
+	"dev_room_selection": {
+		0: [
+			{
+				"from": "choice:dev_room_selection",
+				"to": "dev",
+				"action": "load_room",
+				"payload": {
+					"room_number": 1
+				}
+			}
+		],
+
+		1: [
+			{
+				"from": "choice:dev_room_selection",
+				"to": "dev",
+				"action": "load_room",
+				"payload": {
+					"room_number": 2
+				}
+			}
+		],
+
+		2: [
+			{
+				"from": "choice:dev_room_selection",
+				"to": "dev",
+				"action": "load_room",
+				"payload": {
+					"room_number": 3
+				}
+			}
+		],
+
+		3: [
+			{
+				"from": "choice:dev_room_selection",
+				"to": "dev",
+				"action": "load_room",
+				"payload": {
+					"room_number": 4
+				}
+			}
+		]
+	},
 	
 }
 

@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://ch8f80btqjnrn" path="res://system/camera/CameraWall.tscn" id="3_fthnw"]
 [ext_resource type="PackedScene" uid="uid://da504rjj4dakk" path="res://objects/furniture/Schuhschrank.tscn" id="4_skpjl"]
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_fthnw"]
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_5kpk0"]
 texture = ExtResource("1_hocoo")
 texture_region_size = Vector2i(20, 20)
 0:0/0 = 0
@@ -27,7 +27,7 @@ texture_region_size = Vector2i(20, 20)
 [sub_resource type="TileSet" id="TileSet_330ki"]
 tile_size = Vector2i(20, 20)
 physics_layer_0/collision_layer = 1
-sources/0 = SubResource("TileSetAtlasSource_fthnw")
+sources/0 = SubResource("TileSetAtlasSource_5kpk0")
 sources/1 = SubResource("TileSetAtlasSource_3k83x")
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_skpjl"]
@@ -60,6 +60,8 @@ target_spawn = &"from_room_0_0"
 
 [node name="from_room_0_1" type="Marker2D" parent="SpawnPoints" unique_id=1939751492]
 position = Vector2(419, 160)
+
+[node name="default" type="Marker2D" parent="SpawnPoints" unique_id=1407609580]
 
 [node name="CameraWall" parent="." unique_id=971949931 instance=ExtResource("3_fthnw")]
 

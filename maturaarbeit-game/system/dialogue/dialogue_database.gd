@@ -87,7 +87,55 @@ const DIALOGUES := {
 				]
 			}
 		]
-	}
+	},
+	
+		"dev_shortcut": {
+		"messages": [
+			"* DEV-SHORTCUT ACTIVATED/",
+			"\\C2"
+		],
+		"choices": [
+			{
+				"id": "dev_shortcut",
+				"options": [
+					"room_0",
+					"room_1_2_3_4"
+				]
+			}
+		]
+	},
+
+	"dev_room_selection": {
+		"messages": [
+			"* Select room:/",
+			"\\C4"
+		],
+		"choices": [
+			{
+				"id": "dev_room_selection",
+				"options": [
+					"1",
+					"2",
+					"3",
+					"4"
+				]
+			}
+		]
+	},
+
+	"dev_room_missing": {
+		"messages": [
+			"* This room does not exist.&And neither do you./%"
+		],
+		"choices": [],
+		"on_finish": [
+			{
+				"from": "dialogue:dev_room_missing",
+				"to": "game",
+				"action": "quit"
+			}
+		]
+	},
 
 }
 

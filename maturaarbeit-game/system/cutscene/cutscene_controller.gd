@@ -1,6 +1,10 @@
 class_name CutsceneController
 extends Node
 
+signal movement_lock_requested(source: StringName)
+signal movement_lock_released(source: StringName)
+
+const MOVEMENT_LOCK_SOURCE := &"cutscene"
 
 signal cutscene_started(cutscene_id: String)
 signal cutscene_finished(cutscene_id: String)
@@ -86,7 +90,7 @@ func play_cutscene(
 	active = true
 	current_cutscene_id = cutscene_id
 
-	_set_player_movement(false)
+	movement_lock_requested.emit(MOVEMENT_LOCK_SOURCE)
 
 	cutscene_started.emit(
 		current_cutscene_id
@@ -102,7 +106,7 @@ func play_cutscene(
 	active = false
 	current_cutscene_id = ""
 
-	_set_player_movement(true)
+	movement_lock_released.emit(MOVEMENT_LOCK_SOURCE)
 
 	cutscene_finished.emit(
 		finished_id
@@ -116,28 +120,6 @@ func wait(seconds: float) -> void:
 	await get_tree().create_timer(
 		seconds
 	).timeout
-
-
-func _set_player_movement(
-	value: bool
-) -> void:
-	var player := get_tree().get_first_node_in_group(
-		"player"
-	)
-
-	if player == null:
-		push_warning(
-			"[CutsceneController] Player not found."
-		)
-		return
-
-	if not player.has_method("set_can_move"):
-		push_warning(
-			"[CutsceneController] Player has no set_can_move() method."
-		)
-		return
-
-	player.set_can_move(value)
 	
 	
 func _register_choice_receiver() -> void:

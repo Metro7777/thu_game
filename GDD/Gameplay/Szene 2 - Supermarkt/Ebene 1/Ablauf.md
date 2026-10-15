@@ -8,7 +8,7 @@ Halt-Point-Levels: Halt-Points haben Levels. Da man insgesamt vier Items sammeln
 Ja, unbedingt / Ne, ist egal
 
 Ja, unbedingt => Mutter antwortet: "Nein. Du hast genug zuhause." => Proceed
-Ne, ist egal => Kurze Pause. Mutter geht weiter. Ari kann sich für ein paar Sekunden nicht bewegen (Sollte der SPieler versuchen Ari zu bewegen, wächst mit jedem Movement-Versuch eine dunkelrote, zitternde Vignette um den Bildschirm herum) => Dialog: "Stimmt. (Langsam typen ab hier:) Ist doch egal." => Proceed
+Ne, ist egal => Kurze Pause. Mutter geht weiter. Ari kann sich für ein paar Sekunden nicht bewegen (Sollte der SPieler versuchen Ari zu bewegen, wächst mit jedem Movement-Versuch eine dunkelrote, zitternde Vignette um den Bildschirm herum)(Sollte der Spieler sich nicht bewegen, kriegen die Stast Fatalism und Apathy +2%) => Dialog: "Stimmt. (Langsam typen ab hier:) Ist doch egal." => Proceed
 
 Danach:
 Mutter geht via den nächsten Halt-Points in Richtung Kasse. Ari muss selber folgen. Kurz vor der Kasse angekommen entdeckt Ari jedoch das "Ding" (Ich muss mir langsam wirklich überlegen, was dieses "Ding" sein könnte. Entweder Dr. Prime's Ice Tea oder irgendwas, das weggenommen werden kann und wichtig genug für Ari ist, dass diese Wegnahme sehr weh tut. Sorry Ari.)

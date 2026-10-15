@@ -7,13 +7,13 @@
 size = Vector2(160, 10)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_6iqdh"]
-size = Vector2(160, 50)
+size = Vector2(160, 60)
 
 [node name="Shelf" type="StaticBody2D" unique_id=1630118158]
 script = ExtResource("1_2nbol")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=239313864]
-position = Vector2(0, -30)
+position = Vector2(0, -60)
 texture = ExtResource("2_afne3")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=243614750]
@@ -25,6 +25,6 @@ debug_color = Color(0, 0.6068239, 0.66095304, 0.41960785)
 collision_layer = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="OcclusionArea" unique_id=1431440465]
-position = Vector2(0, -35)
+position = Vector2(0, -40)
 shape = SubResource("RectangleShape2D_6iqdh")
 debug_color = Color(0.6238422, 0.532543, 0.048823997, 0.41960785)

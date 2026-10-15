@@ -67,6 +67,26 @@ const DIALOGUES := {
 				"action": "close"
 			}
 		]
+	},
+
+	"randomdevmonolith_interact": {
+		"messages": [
+			"* Das ist kein offener Schuhschrank./",
+			"* Aber auch kein geschlossener Schuhschrank/",
+			"* Was machen wir jetzt damit?/",
+			"\\C4"
+		],
+		"choices": [
+			{
+				"id": "randomdevmonolith_interact",
+				"options": [
+					"Cutscene",
+					"Abbrechen",
+					"Aufgeben",
+					"Schuhschrank"
+				]
+			}
+		]
 	}
 
 }

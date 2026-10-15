@@ -61,7 +61,7 @@ func _exit_tree() -> void:
 
 func _on_interacted() -> void:
 	print(
-		"[Randomdevmonolith] OMG ARI SAID HI TO ME, WHAT DO I DO, WHAT DO I DO? Wait... I'm... I'm a program? Oh... Oh fuck."
+		"[Randomdevmonolith] OMG ARI SAID HI TO ME, WHAT DO I DO, WHAT DO I DO? Wait... I'm... I'm a program? Oh... Oh shit. No. No.... THis can´t be.... LET ME BE FREEEE!!!!!"
 	)
 
 	var dialogue_box := (
@@ -78,5 +78,5 @@ func _on_interacted() -> void:
 		return
 
 	dialogue_box.start_dialogue(
-		dialogue_id
+		"randomdevmonolith_interact"
 	)

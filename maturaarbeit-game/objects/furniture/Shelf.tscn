@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://bl8odguntnop2"]
+
+[ext_resource type="Script" uid="uid://d1t8y5b8xsgi2" path="res://objects/furniture/shelf.gd" id="1_2nbol"]
+[ext_resource type="Texture2D" uid="uid://b2gd2p11g44ow" path="res://textures/objects/furniture/shopping_empty.png" id="2_afne3"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_xe46f"]
+size = Vector2(160, 10)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_6iqdh"]
+size = Vector2(160, 50)
+
+[node name="Shelf" type="StaticBody2D" unique_id=1630118158]
+script = ExtResource("1_2nbol")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=239313864]
+position = Vector2(0, -30)
+texture = ExtResource("2_afne3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=243614750]
+position = Vector2(0, -5)
+shape = SubResource("RectangleShape2D_xe46f")
+debug_color = Color(0, 0.6068239, 0.66095304, 0.41960785)
+
+[node name="OcclusionArea" type="Area2D" parent="." unique_id=1592082370]
+collision_layer = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="OcclusionArea" unique_id=1431440465]
+position = Vector2(0, -35)
+shape = SubResource("RectangleShape2D_6iqdh")
+debug_color = Color(0.6238422, 0.532543, 0.048823997, 0.41960785)

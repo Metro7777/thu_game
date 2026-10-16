@@ -66,6 +66,7 @@ size = Vector2(2080, 18)
 size = Vector2(2650, 18)
 
 [node name="room_3_0" type="Node2D" unique_id=299015399]
+y_sort_enabled = true
 
 [node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=1072304747]
 z_index = -1

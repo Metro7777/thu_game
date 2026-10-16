@@ -137,6 +137,11 @@ shape = SubResource("RectangleShape2D_nc8et")
 position = Vector2(380, -1320)
 shape = SubResource("RectangleShape2D_gxed2")
 
+[node name="Marker" type="Node2D" parent="." unique_id=1915542953]
+
+[node name="Rote Platz" type="Marker2D" parent="Marker" unique_id=535872314]
+position = Vector2(220, 220)
+
 [editable path="CameraWall"]
 [editable path="CameraWall3"]
 [editable path="CameraWall8"]

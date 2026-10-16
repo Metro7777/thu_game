@@ -127,5 +127,6 @@ func _rebuild_road() -> void:
 			road_atlas_coords,
 			road_alternative_id
 		)
-		road_layer.update_internals()
+
+	road_layer.update_internals()
 	print("ROAD: ", road_cells.size(), " Tiles generiert")

@@ -1,5 +1,7 @@
 @tool
 extends Path2D
+func _enter_tree() -> void:
+	print("ROAD SCRIPT IS ALIVE")
 
 # ==========================================
 # ROAD CONFIGURATION
@@ -9,7 +11,7 @@ extends Path2D
 @export_range(1, 30, 1) var road_width_tiles: int = 5
 
 # Welches Tile verwendet werden soll
-@export var road_source_id: int = 0
+@export var road_source_id: int = 1
 @export var road_atlas_coords: Vector2i = Vector2i(0, 1)
 @export var road_alternative_id: int = 0
 
@@ -21,8 +23,8 @@ var _last_signature: int = -1
 
 
 func _ready() -> void:
-	if not Engine.is_editor_hint():
-		_rebuild_road()
+	_last_signature = -1
+	_rebuild_road()
 
 
 func _process(_delta: float) -> void:
@@ -48,6 +50,7 @@ func _process(_delta: float) -> void:
 
 
 func _rebuild_road() -> void:
+	print("ROAD: Generierung gestartet")
 	var road_layer := get_node_or_null("RoadTiles") as TileMapLayer
 
 	if road_layer == null:
@@ -124,3 +127,5 @@ func _rebuild_road() -> void:
 			road_atlas_coords,
 			road_alternative_id
 		)
+		road_layer.update_internals()
+	print("ROAD: ", road_cells.size(), " Tiles generiert")

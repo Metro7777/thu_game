@@ -19,6 +19,7 @@ config/icon="uid://dflck27hvda3v"
 
 GlobalInput="*uid://dbbhl7evs2q1x"
 GameConfig="*uid://gn2yl0gxbe2m"
+Stats="*uid://1g6msq7tba2t"
 
 [display]
 

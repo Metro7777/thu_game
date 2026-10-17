@@ -18,8 +18,9 @@ _Direkte Fortsetzung aus [[Abschnitt A1]]:_
    - NPC B: "Oh mein- Es ist echt!"
    - Ari: Choice: Mitkommentieren / Schweigen
      Mitkommentieren => Ari: "Revi hatte es doch gesagt!" => +2% Social
-     Schweigen => Rvlin: "Ich habs euch doch gesagt!" => +5% Stoizismus (Symbolisch, da einerseits Ari hier seine Reaktion kontrolliert (Ein normaler Mensch würde "Mitkommentieren" drüclen) aber auch Rvlin an die Rede kommt, und Rvlins Kernmotiv wäre später im Spiel exakt Stoizismus)
+     Schweigen => Rvlin: "Ich habs euch doch gesagt!" => +5% Stoizismus (Symbolisch, da einerseits Ari hier seine Reaktion kontrolliert (Ein normaler Mensch würde "Mitkommentieren" drücken) aber auch Rvlin an die Rede kommt, und Rvlins Kernmotiv wäre später im Spiel exakt Stoizismus)
    - TV: "Die neue LIMITIERTE Edition der Tigercards!" "EINE legendäre Karte pro Pack GARANTIERT!" "Jetzt zugreifen, solange Vorrat reicht!"
+   - NPC D: "LEGENDÄR????!!!!!"
    - NPC C: "Brubs, nehmt das ernst." "Ich war mit meinen Eltern in fünf verschiedenen Läden" "..." "Alles ausverkauft."
    - NPC D: "Oh- ja! Bei mir auch!" "Die Frau an der Kasse sagte, es gäbe keine mehr"
    - NPC A: "Waaas?! Das ist ja wirklich limitiert!"
@@ -33,7 +34,7 @@ _Direkte Fortsetzung aus [[Abschnitt A1]]:_
    - Ari: Choice: Aufstehen / Bleiben
      Aufstehen => Scene Progress zur Mutter. +2% Konformismus, A-Signal Mutter
      Bleiben => ... => Erzieherin: "Ari. Deine Mutter." => NPC A: "Öööh, haha, sie hat deine Mut-" (cut) => Ari: Choice: Aufstehen / Bleiben
-	     Aufstehen: Scene Progress zur Mutter. +2% Trotz
+	     Aufstehen: Scene Progress zur Mutter. +2% Fatalism
 	     Bleiben: Erzieherin: \*Sigh* => Läuft zu Ari heran, und zieht ihn an der Hand hoch => Scene Progress zur Mutter. +2% Apathy
 	     In beiden Fällen: B-Signal Mutter
 	 A-Signal Mutter verändert nichts.
@@ -45,7 +46,7 @@ _Direkte Fortsetzung aus [[Abschnitt A1]]:_
 - Mama: "Nein, nicht heute. Wir machen das wirklich schnell" "Wenn du möchtest, kannst du helfen"
 - Ari: Mutter beim Einkaufen helfen? Ja / Nein
 	  Ja => +2% Konformismus, A-Signal Mutter
-	  Nein => Mama: "Das war eigentlich nicht als Frage gemeint." B-Signal Mutter
+	  Nein => Dialogbeschreibung: Aus irgendeinem Grund zuckte Mutter kurz zusammen => Ihre Hände vergriffen sich am Lenkgrad =>  B-Signal Mutter
 	A-Signal Mutter verändert nichts.
 	B-Signal Mutter schaltet der Mutter mehr Argumente im Battle frei, z.B. "Nicht mal helfen wolltest du mir!" "Du bist so ein undankbares Kind!" "Wie habe ich mir das verdient?!" "Du hast dir dieses Pack nicht verdient!" "Wer hilft, der kriegt auch!"
 

@@ -16,3 +16,37 @@ _Direkte Fortsetzung aus [[Abschnitt A1]]:_
 6. Man muss den Kindern in die Richtung folgen und praktisch auf eigene Hand exploren, bis man zu der grossen Glasschiebetür vom Kindergartengebäude kommt, welche man zuvor nicht betreten durfte. Jetzt darf man hineinlaufen, dort hat es viele Möbel & Spielzeuge etc; die Kinder sitzen alle in praktisch einem Halbkreis um einen Fernseher herum, welcher eine Werbung abspielt. Wenn man mit einem der NPC-Kindern im Kreis interagiert (Sie sollen alle gemeinsam ein einziges Objekt sein), setzt man sich zu ihnen hin und schaut gemeinsam die Werbung auf dem TV. Der Fernseher zeigt eigentlich nur eine Reihenfolge aus irrelevanten Low-Pixel Bildern an, aber das meiste bekommt man aus dem Dialog mit. Dialogreihenfolge:
    - NPC A: "D-Da! Da kommts!"
    - NPC B: "Oh mein- Es ist echt!"
+   - Ari: Choice: Mitkommentieren / Schweigen
+     Mitkommentieren => Ari: "Revi hatte es doch gesagt!" => +2% Social
+     Schweigen => Rvlin: "Ich habs euch doch gesagt!" => +5% Stoizismus (Symbolisch, da einerseits Ari hier seine Reaktion kontrolliert (Ein normaler Mensch würde "Mitkommentieren" drüclen) aber auch Rvlin an die Rede kommt, und Rvlins Kernmotiv wäre später im Spiel exakt Stoizismus)
+   - TV: "Die neue LIMITIERTE Edition der Tigercards!" "EINE legendäre Karte pro Pack GARANTIERT!" "Jetzt zugreifen, solange Vorrat reicht!"
+   - NPC C: "Brubs, nehmt das ernst." "Ich war mit meinen Eltern in fünf verschiedenen Läden" "..." "Alles ausverkauft."
+   - NPC D: "Oh- ja! Bei mir auch!" "Die Frau an der Kasse sagte, es gäbe keine mehr"
+   - NPC A: "Waaas?! Das ist ja wirklich limitiert!"
+   - NPC B: "Revi!" (Ausrufezeichen Sprechblase bei Revis Kopf)
+   - NPC B: "Du hast doch so ein Pack gekauft!"
+   - Rvlin: "Haha, nein, es wurde mir vor der Nase weggeschnappt." "Wenn man es nicht direkt beim ersten Blick kauft, ist es futsch"
+   - NPC B: "Oh... Das tut mir leid"
+   - ...
+   - (Erzieherin kommt)
+   - Erzieherin: "Ari, deine Mutter ist da."
+   - Ari: Choice: Aufstehen / Bleiben
+     Aufstehen => Scene Progress zur Mutter. +2% Konformismus, A-Signal Mutter
+     Bleiben => ... => Erzieherin: "Ari. Deine Mutter." => NPC A: "Öööh, haha, sie hat deine Mut-" (cut) => Ari: Choice: Aufstehen / Bleiben
+	     Aufstehen: Scene Progress zur Mutter. +2% Trotz
+	     Bleiben: Erzieherin: \*Sigh* => Läuft zu Ari heran, und zieht ihn an der Hand hoch => Scene Progress zur Mutter. +2% Apathy
+	     In beiden Fällen: B-Signal Mutter
+	 A-Signal Mutter verändert nichts.
+	 B-Signal Mutter lässt die Items im Szene 2 Supermarkt später besser versteckt sein + Schaltet der Mutter mehr Argumente im Battle frei, so z.B. Sachen wie "Wieso musste ich so lange auf dich warten?!" oder "Ich hab doch auch einen eigenen Willen!" "Du sabotierst meine Zeit!"
+- Scene Progress zur Mutter: Cutscene, wie man (mit oder ohne Erzieherin) bei der Mutter beim Eingang abgeholt wird und dann alles schwarz wird. Optional eine Grafik wo man hinten im Auto sitzt und die Mutter vorne fährt und halt so Shit an den Fenstern vorbei geht und ein kleiner Dialog zwischen beiden ist. Entweder Grafik oder Blackscreen. Dialog:
+- Ari: "Mama, wo fahren wir eigentlich hin?"
+- Mama: "Einkaufen. Ich muss das noch schnell machen."
+- Ari: "Kaufen wir Spielz-...?"
+- Mama: "Nein, nicht heute. Wir machen das wirklich schnell" "Wenn du möchtest, kannst du helfen"
+- Ari: Mutter beim Einkaufen helfen? Ja / Nein
+	  Ja => +2% Konformismus, A-Signal Mutter
+	  Nein => Mama: "Das war eigentlich nicht als Frage gemeint." B-Signal Mutter
+	A-Signal Mutter verändert nichts.
+	B-Signal Mutter schaltet der Mutter mehr Argumente im Battle frei, z.B. "Nicht mal helfen wolltest du mir!" "Du bist so ein undankbares Kind!" "Wie habe ich mir das verdient?!" "Du hast dir dieses Pack nicht verdient!" "Wer hilft, der kriegt auch!"
+
+Rest im Ablauf von Szene 2.

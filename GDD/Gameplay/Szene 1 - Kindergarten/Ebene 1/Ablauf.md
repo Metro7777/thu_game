@@ -50,4 +50,4 @@ _Direkte Fortsetzung aus [[Abschnitt A1]]:_
 	A-Signal Mutter verändert nichts.
 	B-Signal Mutter schaltet der Mutter mehr Argumente im Battle frei, z.B. "Nicht mal helfen wolltest du mir!" "Du bist so ein undankbares Kind!" "Wie habe ich mir das verdient?!" "Du hast dir dieses Pack nicht verdient!" "Wer hilft, der kriegt auch!"
 
-Rest im Ablauf von Szene 2.
+Rest im Ablauf von Szene 2

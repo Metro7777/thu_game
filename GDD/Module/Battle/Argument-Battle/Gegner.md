@@ -1,2 +1,2 @@
 
-Der Gegner im Argument-Battle hat grundsätzlich immer:
+Der Gegner im Argument-Battle hat grundsätzlich immer

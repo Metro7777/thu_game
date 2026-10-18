@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cj0yntmlnekm3"]
 
-[ext_resource type="Texture2D" uid="uid://br5h7rkndr8kx" path="res://textures/sprites/hollow_npc.png" id="1_sou2l"]
+[ext_resource type="Texture2D" uid="uid://daxt66fr4pc60" path="res://textures/sprites/rvlin_placeholder.png" id="1_i3qjh"]
 [ext_resource type="PackedScene" uid="uid://b8yh7okhndop5" path="res://system/interaction/InteractionArea.tscn" id="2_i3qjh"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_sou2l"]
@@ -9,11 +9,11 @@ size = Vector2(16, 8)
 [sub_resource type="CircleShape2D" id="CircleShape2D_326xv"]
 radius = 26.0
 
-[node name="Seeker" type="CharacterBody2D" unique_id=1915848210]
+[node name="Rvlin_seeker" type="CharacterBody2D" unique_id=1915848210]
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1181323693]
 position = Vector2(0, -20)
-texture = ExtResource("1_sou2l")
+texture = ExtResource("1_i3qjh")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=23508197]
 position = Vector2(0, -4)

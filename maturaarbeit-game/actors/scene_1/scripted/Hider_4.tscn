@@ -1,3 +1,31 @@
 [gd_scene format=3 uid="uid://dle247ix742ro"]
 
-[node name="Hider4" type="Node2D" unique_id=1875306317]
+[ext_resource type="Texture2D" uid="uid://br5h7rkndr8kx" path="res://textures/sprites/hollow_npc.png" id="1_mda0t"]
+[ext_resource type="PackedScene" uid="uid://b8yh7okhndop5" path="res://system/interaction/InteractionArea.tscn" id="2_yfpfa"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1kfqr"]
+size = Vector2(16, 8)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_a1fq6"]
+radius = 26.0
+
+[node name="Hider4" type="CharacterBody2D" unique_id=1101281357]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1182508433]
+position = Vector2(0, -20)
+texture = ExtResource("1_mda0t")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=556388403]
+position = Vector2(0, -4)
+shape = SubResource("RectangleShape2D_1kfqr")
+
+[node name="InteractionArea" parent="." unique_id=599493285 instance=ExtResource("2_yfpfa")]
+
+[node name="CollisionShape2D" parent="InteractionArea" index="0" unique_id=762977369]
+position = Vector2(0, -14)
+shape = SubResource("CircleShape2D_a1fq6")
+debug_color = Color(1, 0, 0.20784314, 0.41960785)
+
+[node name="NavigationAgent2D" type="NavigationAgent2D" parent="." unique_id=1406857427]
+
+[editable path="InteractionArea"]

@@ -192,3 +192,38 @@ func _trim_trail() -> void:
 		if traveled >= max_length:
 			trail.resize(i + 1)
 			return
+			
+func pause_tracking() -> void:
+	set_physics_process(false)
+
+
+func handoff_to(
+	new_leader: CharacterBody2D,
+	direction_behind: Vector2
+) -> void:
+	if not is_instance_valid(new_leader):
+		return
+
+	player = new_leader
+
+	joining.clear()
+	trail.clear()
+
+	var direction := direction_behind.normalized()
+
+	if direction == Vector2.ZERO:
+		direction = Vector2.RIGHT
+
+	# Initiale Historie passend zur neuen Formation.
+	for i in range(max_followers + 2):
+		trail.append(
+			player.global_position
+			+ direction * spacing * float(i)
+		)
+
+	set_physics_process(true)
+
+	print(
+		"[PARTY] New leader: %s"
+		% new_leader.name
+	)

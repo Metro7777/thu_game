@@ -38,7 +38,7 @@ const HIDER_IDS := [
 	$PartyFollowController
 )
 
-@onready var stage_3_director: Node = (
+@onready var stage_3_director: Stage3Director = (
 	$Stage3Director
 )
 
@@ -59,6 +59,10 @@ func _ready() -> void:
 
 	stage_controller.stage_changed.connect(
 		_on_stage_changed
+	)
+	
+	stage_3_director.ari_reached_circle.connect(
+		_on_ari_reached_circle
 	)
 
 	rvlin_interaction.interacted.connect(
@@ -393,3 +397,11 @@ func _exit_tree() -> void:
 			"subscene_start_requested",
 			callback
 		)
+
+func _on_ari_reached_circle() -> void:
+	if not stage_controller.is_stage_active(3):
+		return
+
+	print("[HIDE N SEEK] Reunion completed!")
+
+	stage_controller.advance_stage(3)

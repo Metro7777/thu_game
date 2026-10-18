@@ -7,6 +7,7 @@ signal movement_lock_released(source: StringName)
 const MOVEMENT_LOCK_SOURCE := &"dialogue"
 
 @onready var writer: DialogueWriter = $DialogueWriter
+@onready var panel: Panel = $Panel
 
 const CHOICE_ADDRESS := "dialogue_box"
 
@@ -268,3 +269,11 @@ func receive_choice_packet(
 				"[DialogueBox] Unknown choice action: %s"
 				% action
 			)
+			
+func set_position_above(enabled: bool) -> void:
+	if enabled:
+		panel.position.y = 8.0
+		writer.position.y = 18.0
+	else:
+		panel.position.y = 160.0
+		writer.position.y = 170.0

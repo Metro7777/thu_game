@@ -1,6 +1,19 @@
 extends Node2D
 
+signal subscene_start_requested(subscene_id: String)
+signal subscene_terminated(subscene_id: String)
+
 const DEV_ADDRESS := "dev"
+
+# Maximal vier Subscenes pro Room.
+const SUBSCENES_BY_ROOM := {
+	"room_1_0": [
+		{
+			"id": "hide_and_seek",
+			"name": "Hide n Seek"
+		}
+	]
+}
 
 @onready var ari: CharacterBody2D = $Ari
 @onready var dialogue_box: DialogueBox = $DialogueBox
@@ -8,16 +21,8 @@ const DEV_ADDRESS := "dev"
 @onready var manager: ChoiceManager = $ChoiceManager
 @onready var level_loader: Node = $LevelLoader
 
-
-signal subscene_start_requested(subscene_id: String)
-
-const DEV_SUBSCENES := {
-	"room_1_0": ["hide_and_seek"]
-}
-
-const DEV_SUBSCENE_DIALOGUES := {
-	"room_1_0": "dev_subscenes_room_1_0"
-}
+var active_subscene_id := ""
+var subscene_transitioning := false
 
 
 func _ready() -> void:
@@ -52,7 +57,7 @@ func _input(event: InputEvent) -> void:
 	if not key.pressed or key.echo or not key.shift_pressed:
 		return
 
-	if dialogue_box.active:
+	if dialogue_box.active or subscene_transitioning:
 		return
 
 	match key.physical_keycode:
@@ -60,13 +65,268 @@ func _input(event: InputEvent) -> void:
 			dialogue_box.start_dialogue("dev_shortcut")
 
 		KEY_9:
-			_dev_show_subscenes()
+			_dev_show_subscene_menu()
 
 		_:
 			return
 
 	get_viewport().set_input_as_handled()
 
+
+# ==========================================
+# DEV SUBSCENE MENU
+# ==========================================
+
+func _dev_show_subscene_menu() -> void:
+	var room: Node2D = level_loader.current_room
+
+	if not is_instance_valid(room):
+		_dev_no_subscene()
+		return
+
+	var subscenes: Array = SUBSCENES_BY_ROOM.get(
+		room.name,
+		[]
+	)
+
+	_log_subscene("Checking room: %s" % room.name)
+
+	if subscenes.is_empty():
+		_dev_no_subscene()
+		return
+
+	if subscenes.size() > 4:
+		push_error("[SUBSCENE] Maximum of 4 subscenes exceeded.")
+		return
+
+	var options: Array[String] = []
+	var packets: Array[Dictionary] = []
+
+	for entry_variant in subscenes:
+		var entry: Dictionary = entry_variant
+
+		var subscene_id := String(entry["id"])
+		var subscene_name := String(entry["name"])
+
+		var is_active := (
+			subscene_id == active_subscene_id
+		)
+
+		if is_active:
+			options.append("Terminate subscene")
+		else:
+			options.append(subscene_name)
+
+		packets.append({
+			"from": "dev:subscene_menu",
+			"to": DEV_ADDRESS,
+			"action": (
+				"terminate_subscene"
+				if is_active
+				else "start_subscene"
+			),
+			"payload": {
+				"subscene_id": subscene_id
+			}
+		})
+
+	# DialogueWriter benötigt 2 bis 4 Choices.
+	# Bei weniger als 4 Subscenes ist Platz für Cancel.
+	if options.size() < 4:
+		options.append("Cancel")
+		packets.append({})
+
+	_log_subscene(
+		"Available subscenes: %d"
+		% subscenes.size()
+	)
+
+	dialogue_box.start_runtime_choices(
+		"* Select subscene:",
+		options,
+		packets
+	)
+
+
+func _dev_no_subscene() -> void:
+	_log_subscene("No possible subscene found.")
+
+	dialogue_box.start_dialogue(
+		"dev_subscene_missing"
+	)
+
+
+# ==========================================
+# SUBSCENE LIFECYCLE
+# ==========================================
+
+func start_subscene(subscene_id: String) -> void:
+	if subscene_transitioning:
+		return
+
+	var room: Node2D = level_loader.current_room
+
+	if not is_instance_valid(room):
+		return
+
+	var available: Array = SUBSCENES_BY_ROOM.get(
+		room.name,
+		[]
+	)
+
+	var valid := false
+
+	for entry_variant in available:
+		var entry: Dictionary = entry_variant
+
+		if String(entry["id"]) == subscene_id:
+			valid = true
+			break
+
+	if not valid:
+		push_warning(
+			"[SUBSCENE] Invalid subscene: %s"
+			% subscene_id
+		)
+		return
+
+	subscene_transitioning = true
+
+	_log_subscene(
+		"START requested: %s"
+		% subscene_id
+	)
+
+	# Jeder Start beginnt mit einem vollständigen Room-Reset.
+	var reset_successful: bool = await _reset_current_room()
+
+	if not reset_successful:
+		subscene_transitioning = false
+		return
+
+	active_subscene_id = subscene_id
+	subscene_transitioning = false
+
+	_log_subscene(
+		"STARTED: %s"
+		% subscene_id
+	)
+
+	subscene_start_requested.emit(subscene_id)
+
+
+func terminate_subscene(subscene_id: String) -> void:
+	if subscene_transitioning:
+		return
+
+	if active_subscene_id != subscene_id:
+		push_warning(
+			"[SUBSCENE] Cannot terminate inactive subscene: %s"
+			% subscene_id
+		)
+		return
+
+	subscene_transitioning = true
+
+	_log_subscene(
+		"TERMINATE requested: %s"
+		% subscene_id
+	)
+
+	var reset_successful: bool = await _reset_current_room()
+
+	subscene_transitioning = false
+
+	if not reset_successful:
+		return
+
+	_log_subscene("State: IDLE")
+
+
+func finish_subscene(subscene_id: String) -> void:
+	if active_subscene_id != subscene_id:
+		return
+
+	active_subscene_id = ""
+
+	_log_subscene(
+		"FINISHED naturally: %s"
+		% subscene_id
+	)
+
+
+# ==========================================
+# CENTRAL RESET
+# ==========================================
+
+func _reset_current_room() -> bool:
+	var room: Node2D = level_loader.current_room
+
+	if not is_instance_valid(room):
+		push_warning("[SUBSCENE] No room to reset.")
+		return false
+
+	# Persistente Cutscenes können aktuell noch nicht
+	# sicher abgebrochen werden.
+	if cutscene_controller.active:
+		push_warning(
+			"[SUBSCENE] Reset blocked: cutscene still active."
+		)
+		return false
+
+	var room_path: String = room.scene_file_path
+
+	if room_path.is_empty():
+		push_error("[SUBSCENE] Room has no scene file path.")
+		return false
+
+	var room_scene := load(room_path) as PackedScene
+
+	if room_scene == null:
+		push_error(
+			"[SUBSCENE] Cannot reload room: %s"
+			% room_path
+		)
+		return false
+
+	_log_subscene("Resetting room: %s" % room.name)
+
+	if not active_subscene_id.is_empty():
+		subscene_terminated.emit(active_subscene_id)
+
+	active_subscene_id = ""
+
+	# Entfernt die alte Room-Instanz und erstellt sie neu.
+	await level_loader.load_room(
+		room_scene,
+		&"default"
+	)
+
+	if not is_instance_valid(level_loader.current_room):
+		push_error("[SUBSCENE] Room reset failed.")
+		return false
+
+	_log_subscene("Reset completed.")
+
+	return true
+
+
+# ==========================================
+# LOGGING
+# ==========================================
+
+func _log_subscene(message: String) -> void:
+	var timestamp := Time.get_time_string_from_system()
+
+	print(
+		"[%s] [SUBSCENE] %s"
+		% [timestamp, message]
+	)
+
+
+# ==========================================
+# CHOICE PACKETS
+# ==========================================
 
 func receive_choice_packet(packet: Dictionary) -> void:
 	if not GameConfig.dev_mode:
@@ -92,13 +352,7 @@ func receive_choice_packet(packet: Dictionary) -> void:
 				room_number
 			)
 
-		_:
-			push_warning(
-				"[DEV] Unknown action: %s"
-				% action
-			)
-			
-		"start_subscene":
+		"start_subscene", "terminate_subscene":
 			var payload: Dictionary = packet.get(
 				"payload",
 				{}
@@ -109,35 +363,38 @@ func receive_choice_packet(packet: Dictionary) -> void:
 			)
 
 			call_deferred(
-				"_dev_start_subscene",
+				"_dev_handle_subscene_action",
+				action,
 				subscene_id
 			)
-	
-	
-func _dev_start_subscene(subscene_id: String) -> void:
-	var room: Node2D = level_loader.current_room
 
-	if not is_instance_valid(room):
-		return
+		_:
+			push_warning(
+				"[DEV] Unknown action: %s"
+				% action
+			)
 
-	var available: Array = DEV_SUBSCENES.get(
-		room.name,
-		[]
-	)
 
-	if not available.has(subscene_id):
-		push_warning(
-			"[DEV] Subscene not available: %s"
-			% subscene_id
-		)
-		return
+func _dev_handle_subscene_action(
+	action: String,
+	subscene_id: String
+) -> void:
+	match action:
+		"start_subscene":
+			start_subscene(subscene_id)
 
-	print("[DEV] Starting subscene: ", subscene_id)
+		"terminate_subscene":
+			terminate_subscene(subscene_id)
 
-	subscene_start_requested.emit(subscene_id)
 
+# ==========================================
+# EXISTING ROOM DEV SHORTCUT
+# ==========================================
 
 func _dev_load_room(room_number: int) -> void:
+	if subscene_transitioning:
+		return
+
 	if room_number < 0 or room_number > 4:
 		_show_missing_room()
 		return
@@ -157,7 +414,15 @@ func _dev_load_room(room_number: int) -> void:
 		_show_missing_room()
 		return
 
-	print("[DEV] Loading room: ", room_path)
+	_log_subscene(
+		"Loading room: %s"
+		% room_path
+	)
+
+	if not active_subscene_id.is_empty():
+		subscene_terminated.emit(active_subscene_id)
+
+	active_subscene_id = ""
 
 	level_loader.load_room(
 		room_scene,
@@ -171,32 +436,6 @@ func _show_missing_room() -> void:
 	dialogue_box.start_dialogue(
 		"dev_room_missing"
 	)
-	
-func _dev_show_subscenes() -> void:
-	var room: Node2D = level_loader.current_room
-
-	if not is_instance_valid(room):
-		dialogue_box.start_dialogue("dev_subscene_missing")
-		return
-
-	var available: Array = DEV_SUBSCENES.get(
-		room.name,
-		[]
-	)
-
-	if available.is_empty():
-		dialogue_box.start_dialogue("dev_subscene_missing")
-		return
-
-	var dialogue_id := String(
-		DEV_SUBSCENE_DIALOGUES.get(room.name, "")
-	)
-
-	if dialogue_id.is_empty():
-		dialogue_box.start_dialogue("dev_subscene_missing")
-		return
-
-	dialogue_box.start_dialogue(dialogue_id)
 
 
 func _exit_tree() -> void:

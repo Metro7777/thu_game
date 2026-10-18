@@ -14,6 +14,8 @@ var choice_manager: ChoiceManager
 var pending_dialogue_id := ""
 var active := false
 var current_dialogue_id := ""
+var runtime_choice_active := false
+var runtime_choice_packets: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -31,11 +33,89 @@ func _ready() -> void:
 	hide()
 	
 	
+func start_runtime_choices(
+	prompt: String,
+	options: Array[String],
+	packets: Array[Dictionary]
+) -> void:
+	if active:
+		return
+
+	if options.size() < 2 or options.size() > 4:
+		push_warning(
+			"[DialogueBox] Runtime choices require 2 to 4 options."
+		)
+		return
+
+	if options.size() != packets.size():
+		push_warning(
+			"[DialogueBox] Options and packets count mismatch."
+		)
+		return
+
+	runtime_choice_active = true
+	runtime_choice_packets = packets.duplicate(true)
+
+	current_dialogue_id = "runtime_subscene_menu"
+
+	var messages: Array[String] = [
+		prompt + "/",
+		"\\C%d" % options.size()
+	]
+
+	var choice_sets: Array = [
+		{
+			"id": "runtime_subscene_menu",
+			"options": options
+		}
+	]
+
+	active = true
+
+	movement_lock_requested.emit(
+		MOVEMENT_LOCK_SOURCE
+	)
+
+	show()
+
+	writer.start(
+		messages,
+		choice_sets
+	)
+	
+	
 func _on_writer_choice_selected(
 	choice_set: int,
 	option_index: int,
 	_option: String
 ) -> void:
+
+	if choice_manager == null:
+		push_warning(
+			"[DialogueBox] ChoiceManager not found."
+		)
+		return
+
+	# Dynamische Choices direkt als Pakete weiterleiten.
+	if runtime_choice_active:
+		if (
+			option_index < 0
+			or option_index >= runtime_choice_packets.size()
+		):
+			return
+
+		var packet: Dictionary = (
+			runtime_choice_packets[option_index]
+		)
+
+		# Leeres Paket bedeutet Cancel.
+		if packet.is_empty():
+			return
+
+		choice_manager.send_packet(packet)
+		return
+
+	# Normales bestehendes Choice-System.
 	var choice_id: String = DialogueDatabase.get_choice_id(
 		current_dialogue_id,
 		choice_set
@@ -44,25 +124,9 @@ func _on_writer_choice_selected(
 	if choice_id.is_empty():
 		push_warning(
 			"[DialogueBox] Missing choice ID for dialogue '%s', set %d."
-			% [
-				current_dialogue_id,
-				choice_set
-			]
+			% [current_dialogue_id, choice_set]
 		)
 		return
-
-	if choice_manager == null:
-		push_warning(
-			"[DialogueBox] ChoiceManager not found."
-		)
-		return
-
-	print(
-		"[DialogueBox] Submitted choice: ",
-		choice_id,
-		" / ",
-		option_index
-	)
 
 	choice_manager.submit_choice(
 		choice_id,
@@ -75,6 +139,9 @@ func start_dialogue(
 ) -> void:
 	if active:
 		return
+		
+	runtime_choice_active = false
+	runtime_choice_packets.clear()
 
 	var messages := DialogueDatabase.get_dialogue(
 		dialogue_id
@@ -100,6 +167,9 @@ func start_dialogue(
 
 
 func _on_writer_finished() -> void:
+	runtime_choice_active = false
+	runtime_choice_packets.clear()
+	
 	var finished_dialogue_id := current_dialogue_id
 
 	active = false

@@ -174,7 +174,7 @@ position = Vector2(1280, -20)
 
 [node name="Actors" type="Node2D" parent="." unique_id=958160156]
 
-[node name="Seeker" parent="Actors" unique_id=1915848210 instance=ExtResource("5_8gaby")]
+[node name="Rvlin_seeker" parent="Actors" unique_id=1915848210 instance=ExtResource("5_8gaby")]
 position = Vector2(1100, -100)
 
 [node name="Hider1" parent="Actors" unique_id=1421566449 instance=ExtResource("6_aspm7")]

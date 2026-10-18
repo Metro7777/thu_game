@@ -4,6 +4,7 @@ extends Area2D
 signal interacted
 
 var player_in_range := false
+var interaction_enabled := true
 
 
 func _ready() -> void:
@@ -11,7 +12,14 @@ func _ready() -> void:
 	body_exited.connect(_on_body_exited)
 
 
+func set_interaction_enabled(enabled: bool) -> void:
+	interaction_enabled = enabled
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if not interaction_enabled:
+		return
+
 	if not player_in_range:
 		return
 

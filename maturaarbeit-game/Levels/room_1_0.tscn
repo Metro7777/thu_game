@@ -10,6 +10,9 @@
 [ext_resource type="PackedScene" uid="uid://c3yi3luamvuqf" path="res://actors/scene_1/scripted/Hider_3.tscn" id="8_v4ehc"]
 [ext_resource type="PackedScene" uid="uid://dle247ix742ro" path="res://actors/scene_1/scripted/Hider_4.tscn" id="9_3efmq"]
 [ext_resource type="PackedScene" uid="uid://cvxnf7obivxsk" path="res://actors/scene_1/scripted/Hider_5.tscn" id="10_sqj35"]
+[ext_resource type="Script" uid="uid://cpgytwffrgkab" path="res://system/stages/stage_controller.gd" id="11_nc8et"]
+[ext_resource type="Script" uid="uid://0c6te6u00nvi" path="res://system/following/party_follow_controller.gd" id="12_arrd2"]
+[ext_resource type="Script" uid="uid://c68wwm8ck76ie" path="res://system/stages/stage_3_director.gd" id="13_gxed2"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_obgb2"]
 texture = ExtResource("1_yj4jp")
@@ -66,6 +69,7 @@ size = Vector2(8, 916.5)
 size = Vector2(1078.5, 2)
 
 [node name="room_1_0" type="Node2D" unique_id=794505772]
+y_sort_enabled = true
 script = ExtResource("1_obgb2")
 
 [node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=525780227]
@@ -166,10 +170,10 @@ position = Vector2(1100, 280)
 [node name="Rote Platz" type="Marker2D" parent="Marker" unique_id=535872314]
 position = Vector2(220, 220)
 
-[node name="Kleiner Garten" type="Marker2D" parent="Marker" unique_id=389956651]
+[node name="garten" type="Marker2D" parent="Marker" unique_id=389956651]
 position = Vector2(620, 640)
 
-[node name="Grosser Baum" type="Marker2D" parent="Marker" unique_id=910997550]
+[node name="baum" type="Marker2D" parent="Marker" unique_id=910997550]
 position = Vector2(1280, -20)
 
 [node name="Actors" type="Node2D" parent="." unique_id=958160156]
@@ -191,6 +195,15 @@ position = Vector2(620, 640)
 
 [node name="Hider5" parent="Actors" unique_id=1530120954 instance=ExtResource("10_sqj35")]
 position = Vector2(1280, -20)
+
+[node name="HideAndSeekStageController" type="Node2D" parent="." unique_id=469264404]
+script = ExtResource("11_nc8et")
+
+[node name="PartyFollowController" type="Node2D" parent="." unique_id=353629847]
+script = ExtResource("12_arrd2")
+
+[node name="Stage3Director" type="Node2D" parent="." unique_id=1824095526]
+script = ExtResource("13_gxed2")
 
 [editable path="CameraWalls/CameraWall11"]
 [editable path="CameraWalls/CameraWall10"]

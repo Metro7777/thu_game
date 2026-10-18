@@ -1,11 +1,81 @@
 extends Node2D
 
-var hide_and_seek_active := false
+const STAGE_ADDRESS := "stage:hide_and_seek"
+
+const REQUIRED_HIDERS := 3
+
+const HIDER_IDS := [
+	"Hider1",
+	"Hider2",
+	"Hider3",
+	"Hider4",
+	"Hider5"
+]
+
+# Spaeter auf false setzen, wenn die
+# Versteck-Objekte implementiert werden.
+@export var auto_unlock_hiders := true
+
+@onready var stage_controller: StageController = (
+	$HideAndSeekStageController
+)
+
+@onready var rvlin_interaction: Interactable = (
+	$Actors/Rvlin_seeker/InteractionArea
+)
+
+@onready var dialogue_box: DialogueBox = (
+	get_tree().get_first_node_in_group("dialogue_box")
+	as DialogueBox
+)
+
+@onready var choice_manager: ChoiceManager = (
+	get_tree().get_first_node_in_group("choice_manager")
+	as ChoiceManager
+)
+
+@onready var party_follow: PartyFollowController = (
+	$PartyFollowController
+)
+
+@onready var stage_3_director: Node = (
+	$Stage3Director
+)
+
 var main: Node = null
 
+var hider_interactions: Dictionary = {}
+var found_hiders: Dictionary = {}
+
+
+# ==========================================
+# INITIALIZATION
+# ==========================================
 
 func _ready() -> void:
 	main = get_tree().current_scene
+
+	rvlin_interaction.set_interaction_enabled(false)
+
+	stage_controller.stage_changed.connect(
+		_on_stage_changed
+	)
+
+	rvlin_interaction.interacted.connect(
+		_on_rvlin_interacted
+	)
+
+	_setup_hiders()
+
+	if choice_manager != null:
+		choice_manager.register_receiver(
+			STAGE_ADDRESS,
+			self
+		)
+	else:
+		push_error(
+			"[HIDE N SEEK] ChoiceManager not found."
+		)
 
 	if main == null:
 		return
@@ -28,7 +98,285 @@ func _ready() -> void:
 		)
 
 
+# ==========================================
+# HIDER INITIALIZATION
+# ==========================================
+
+func _setup_hiders() -> void:
+	for hider_name in HIDER_IDS:
+		var hider_id := String(hider_name)
+
+		var interaction := get_node_or_null(
+			"Actors/%s/InteractionArea" % hider_id
+		) as Interactable
+
+		if interaction == null:
+			push_error(
+				"[HIDE N SEEK] Missing InteractionArea: %s"
+				% hider_id
+			)
+			continue
+
+		hider_interactions[hider_id] = interaction
+
+		interaction.set_interaction_enabled(false)
+
+		interaction.interacted.connect(
+			_on_hider_interacted.bind(hider_id)
+		)
+
+	print(
+		"[HIDE N SEEK] Registered %d hiders."
+		% hider_interactions.size()
+	)
+
+
+# ==========================================
+# SUBSCENE START
+# ==========================================
+
+func _on_subscene_start_requested(
+	subscene_id: String
+) -> void:
+	if not is_inside_tree():
+		return
+
+	if subscene_id != "hide_and_seek":
+		return
+
+	print("[HIDE N SEEK] Starting stage flow.")
+
+	stage_controller.start_stage_flow()
+
+
+# ==========================================
+# STAGE HANDLING
+# ==========================================
+
+func _on_stage_changed(
+	previous_stage: int,
+	new_stage: int
+) -> void:
+	print(
+		"[HIDE N SEEK] Stage changed: %d -> %d"
+		% [previous_stage, new_stage]
+	)
+
+	match new_stage:
+		0:
+			found_hiders.clear()
+
+			rvlin_interaction.set_interaction_enabled(false)
+
+			_set_all_hider_interactions(false)
+
+		1:
+			found_hiders.clear()
+
+			rvlin_interaction.set_interaction_enabled(false)
+
+			_set_all_hider_interactions(false)
+
+			if dialogue_box != null:
+				dialogue_box.start_dialogue(
+					"scene1_rvlin_intro"
+				)
+
+		2:
+			rvlin_interaction.set_interaction_enabled(true)
+			
+			party_follow.start_tracking()
+
+			if auto_unlock_hiders:
+				for hider_name in HIDER_IDS:
+					unlock_hider(String(hider_name))
+
+			print(
+				"[HIDE N SEEK] Searching unlocked!"
+			)
+
+			print(
+				"[HIDE N SEEK] Progress: 0/%d"
+				% REQUIRED_HIDERS
+			)
+
+		3:
+			rvlin_interaction.set_interaction_enabled(false)
+			_set_all_hider_interactions(false)
+
+			print("[HIDE N SEEK] Stage 3: Reunion!")
+
+			stage_3_director.start_reunion()
+
+		4:
+			rvlin_interaction.set_interaction_enabled(false)
+
+			_set_all_hider_interactions(false)
+
+			print(
+				"[HIDE N SEEK] Stage 4: TV!"
+			)
+
+
+# ==========================================
+# HIDER INTERACTIONS
+# ==========================================
+
+func _on_hider_interacted(hider_id: String) -> void:
+	register_hider_found(hider_id)
+
+
+func register_hider_found(hider_id: String) -> void:
+	# Nur waehrend Stage 2.
+	if not stage_controller.is_stage_active(2):
+		return
+
+	# Nur registrierte Hider akzeptieren.
+	if not hider_interactions.has(hider_id):
+		push_warning(
+			"[HIDE N SEEK] Unknown hider: %s"
+			% hider_id
+		)
+		return
+
+	# Bereits gefundene Kinder nicht erneut zaehlen.
+	if found_hiders.has(hider_id):
+		return
+
+	# Kind als gefunden markieren.
+	found_hiders[hider_id] = true
+
+	# Interaktion dieses Kindes deaktivieren.
+	var interaction := (
+		hider_interactions[hider_id] as Interactable
+	)
+
+	interaction.set_interaction_enabled(false)
+	
+	# Das gefundene Kind reiht sich hinter Ari ein.
+	var hider := get_node_or_null(
+		"Actors/%s" % hider_id
+	) as CharacterBody2D
+
+	if hider != null:
+		party_follow.add_follower(hider)
+
+	print(
+		"[HIDE N SEEK] FOUND: %s"
+		% hider_id
+	)
+
+	print(
+		"[HIDE N SEEK] Progress: %d/%d"
+		% [found_hiders.size(), REQUIRED_HIDERS]
+	)
+
+	# Drei Kinder gefunden?
+	if found_hiders.size() >= REQUIRED_HIDERS:
+		print(
+			"[HIDE N SEEK] Required hiders found!"
+		)
+
+		stage_controller.advance_stage(2)
+
+
+# ==========================================
+# INTERACTION MANAGEMENT
+# ==========================================
+
+func _set_all_hider_interactions(
+	enabled: bool
+) -> void:
+	for interaction_variant in hider_interactions.values():
+		var interaction := (
+			interaction_variant as Interactable
+		)
+
+		if interaction != null:
+			interaction.set_interaction_enabled(enabled)
+
+
+func unlock_hider(hider_id: String) -> void:
+	if not stage_controller.is_stage_active(2):
+		return
+
+	if found_hiders.has(hider_id):
+		return
+
+	var interaction := (
+		hider_interactions.get(hider_id) as Interactable
+	)
+
+	if interaction == null:
+		push_warning(
+			"[HIDE N SEEK] Cannot unlock unknown hider: %s"
+			% hider_id
+		)
+		return
+
+	interaction.set_interaction_enabled(true)
+
+	print(
+		"[HIDE N SEEK] Unlocked: %s"
+		% hider_id
+	)
+
+
+# ==========================================
+# CHOICE PACKETS
+# ==========================================
+
+func receive_choice_packet(
+	packet: Dictionary
+) -> void:
+	var action := String(
+		packet.get("action", "")
+	)
+
+	match action:
+		"intro_finished":
+			if not stage_controller.is_stage_active(1):
+				return
+
+			if String(packet.get("from", "")) != (
+				"dialogue:scene1_rvlin_intro"
+			):
+				return
+
+			print(
+				"[HIDE N SEEK] Intro completed."
+			)
+
+			stage_controller.advance_stage(1)
+
+
+# ==========================================
+# RVLIN INTERACTION
+# ==========================================
+
+func _on_rvlin_interacted() -> void:
+	if not stage_controller.is_stage_active(2):
+		return
+
+	print(
+		"[HIDE N SEEK] Rvlin interacted during Stage 2!"
+	)
+
+
+# ==========================================
+# CLEANUP
+# ==========================================
+
 func _exit_tree() -> void:
+	if (
+		choice_manager != null
+		and is_instance_valid(choice_manager)
+	):
+		choice_manager.unregister_receiver(
+			STAGE_ADDRESS,
+			self
+		)
+
 	if not is_instance_valid(main):
 		return
 
@@ -45,30 +393,3 @@ func _exit_tree() -> void:
 			"subscene_start_requested",
 			callback
 		)
-
-
-func _on_subscene_start_requested(
-	subscene_id: String
-) -> void:
-	if not is_inside_tree():
-		return
-
-	match subscene_id:
-		"hide_and_seek":
-			_start_hide_and_seek()
-
-
-func _start_hide_and_seek() -> void:
-	print(
-		"[DEBUG] Hide n Seek callback: ",
-		get_path(),
-		" | Instance ID: ",
-		get_instance_id()
-	)
-
-	if hide_and_seek_active:
-		return
-
-	hide_and_seek_active = true
-
-	print("[HIDE N SEEK] Started!")

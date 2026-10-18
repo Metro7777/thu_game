@@ -160,7 +160,34 @@ const DIALOGUES := {
 		]
 	},
 	
+	"scene1_rvlin_intro": {
+		"messages": [
+			"* Rvlin: H-Ha! Hab ich dic-/",
+			"* Rvlin: O-Oh, Ari...?!/",
+			"* Rvlin: Oh Mann, sorry, i-ich wollte dich gar nicht finden/",
+			"* Rvlin: Äh, also ich meinte ich wollte einfach so tun als-/",
+			"* Rvlin: Ach, äh, vergiss es. Also ich kann auch einfach meine Augen zudrücken.../",
+			"* .../",
+			"* Rvlin: Wobei komm. Lass doch gemeinsam die anderen suchen!/",
+			"* Rvlin: Ich gehe vor!/%"
+		],
+		"choices": [],
+		"on_finish": [
+			{
+				"from": "dialogue:scene1_rvlin_intro",
+				"to": "stage:hide_and_seek",
+				"action": "intro_finished"
+			}
+		]
+	},
 	
+	"scene1_rvlin_return": {
+		"messages": [
+			"* Rvlin: Ari! Ich hab die anderen bereits gefunden!/",
+			"* Rvlin: Kommt zurück zum Treffpunkt./%"
+		],
+		"choices": []
+	}
 
 }
 

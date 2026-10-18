@@ -74,49 +74,71 @@ const CHOICES := {
 	},
 
 	"dev_room_selection": {
+			0: [
+				{
+					"from": "choice:dev_room_selection",
+					"to": "dev",
+					"action": "load_room",
+					"payload": {
+						"room_number": 1
+					}
+				}
+			],
+
+			1: [
+				{
+					"from": "choice:dev_room_selection",
+					"to": "dev",
+					"action": "load_room",
+					"payload": {
+						"room_number": 2
+					}
+				}
+			],
+
+			2: [
+				{
+					"from": "choice:dev_room_selection",
+					"to": "dev",
+					"action": "load_room",
+					"payload": {
+						"room_number": 3
+					}
+				}
+			],
+
+			3: [
+				{
+					"from": "choice:dev_room_selection",
+					"to": "dev",
+					"action": "load_room",
+					"payload": {
+						"room_number": 4
+					}
+				}
+			]
+		},
+		
+		"dev_subscene_missing": {
+			"messages": [
+				"* No possible subscene found./%"
+			],
+			"choices": []
+		},
+		
+		"dev_subscenes_room_1_0": {
 		0: [
 			{
-				"from": "choice:dev_room_selection",
+				"from": "choice:dev_subscenes_room_1_0",
 				"to": "dev",
-				"action": "load_room",
+				"action": "start_subscene",
 				"payload": {
-					"room_number": 1
+					"subscene_id": "hide_and_seek"
 				}
 			}
 		],
 
-		1: [
-			{
-				"from": "choice:dev_room_selection",
-				"to": "dev",
-				"action": "load_room",
-				"payload": {
-					"room_number": 2
-				}
-			}
-		],
-
-		2: [
-			{
-				"from": "choice:dev_room_selection",
-				"to": "dev",
-				"action": "load_room",
-				"payload": {
-					"room_number": 3
-				}
-			}
-		],
-
-		3: [
-			{
-				"from": "choice:dev_room_selection",
-				"to": "dev",
-				"action": "load_room",
-				"payload": {
-					"room_number": 4
-				}
-			}
-		]
+		1: []
 	},
 	
 }

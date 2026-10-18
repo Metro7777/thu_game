@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://cj0yntmlnekm3"]
+
+[ext_resource type="Texture2D" uid="uid://br5h7rkndr8kx" path="res://textures/sprites/hollow_npc.png" id="1_sou2l"]
+
+[node name="Seeker" type="Node2D" unique_id=491716280]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1181323693]
+texture = ExtResource("1_sou2l")

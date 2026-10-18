@@ -136,6 +136,29 @@ const DIALOGUES := {
 			}
 		]
 	},
+	
+	"dev_subscene_missing": {
+		"messages": [
+			"* No possible subscene found./%"
+		],
+		"choices": []
+	},
+
+	"dev_subscenes_room_1_0": {
+		"messages": [
+			"* Select subscene:/",
+			"\\C2"
+		],
+		"choices": [
+			{
+				"id": "dev_subscenes_room_1_0",
+				"options": [
+					"1. Hide n Seek",
+					"Cancel"
+				]
+			}
+		]
+	}
 
 }
 

@@ -9,6 +9,17 @@ const DEV_ADDRESS := "dev"
 @onready var level_loader: Node = $LevelLoader
 
 
+signal subscene_start_requested(subscene_id: String)
+
+const DEV_SUBSCENES := {
+	"room_1_0": ["hide_and_seek"]
+}
+
+const DEV_SUBSCENE_DIALOGUES := {
+	"room_1_0": "dev_subscenes_room_1_0"
+}
+
+
 func _ready() -> void:
 	manager.register_receiver(DEV_ADDRESS, self)
 
@@ -38,17 +49,23 @@ func _input(event: InputEvent) -> void:
 
 	var key := event as InputEventKey
 
-	if (
-		key.pressed
-		and not key.echo
-		and key.shift_pressed
-		and key.physical_keycode == KEY_0
-	):
-		if dialogue_box.active:
+	if not key.pressed or key.echo or not key.shift_pressed:
+		return
+
+	if dialogue_box.active:
+		return
+
+	match key.physical_keycode:
+		KEY_0:
+			dialogue_box.start_dialogue("dev_shortcut")
+
+		KEY_9:
+			_dev_show_subscenes()
+
+		_:
 			return
 
-		dialogue_box.start_dialogue("dev_shortcut")
-		get_viewport().set_input_as_handled()
+	get_viewport().set_input_as_handled()
 
 
 func receive_choice_packet(packet: Dictionary) -> void:
@@ -80,6 +97,44 @@ func receive_choice_packet(packet: Dictionary) -> void:
 				"[DEV] Unknown action: %s"
 				% action
 			)
+			
+		"start_subscene":
+			var payload: Dictionary = packet.get(
+				"payload",
+				{}
+			)
+
+			var subscene_id := String(
+				payload.get("subscene_id", "")
+			)
+
+			call_deferred(
+				"_dev_start_subscene",
+				subscene_id
+			)
+	
+	
+func _dev_start_subscene(subscene_id: String) -> void:
+	var room: Node2D = level_loader.current_room
+
+	if not is_instance_valid(room):
+		return
+
+	var available: Array = DEV_SUBSCENES.get(
+		room.name,
+		[]
+	)
+
+	if not available.has(subscene_id):
+		push_warning(
+			"[DEV] Subscene not available: %s"
+			% subscene_id
+		)
+		return
+
+	print("[DEV] Starting subscene: ", subscene_id)
+
+	subscene_start_requested.emit(subscene_id)
 
 
 func _dev_load_room(room_number: int) -> void:
@@ -116,6 +171,32 @@ func _show_missing_room() -> void:
 	dialogue_box.start_dialogue(
 		"dev_room_missing"
 	)
+	
+func _dev_show_subscenes() -> void:
+	var room: Node2D = level_loader.current_room
+
+	if not is_instance_valid(room):
+		dialogue_box.start_dialogue("dev_subscene_missing")
+		return
+
+	var available: Array = DEV_SUBSCENES.get(
+		room.name,
+		[]
+	)
+
+	if available.is_empty():
+		dialogue_box.start_dialogue("dev_subscene_missing")
+		return
+
+	var dialogue_id := String(
+		DEV_SUBSCENE_DIALOGUES.get(room.name, "")
+	)
+
+	if dialogue_id.is_empty():
+		dialogue_box.start_dialogue("dev_subscene_missing")
+		return
+
+	dialogue_box.start_dialogue(dialogue_id)
 
 
 func _exit_tree() -> void:

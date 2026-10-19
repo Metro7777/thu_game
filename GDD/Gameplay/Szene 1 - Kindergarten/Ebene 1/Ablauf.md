@@ -39,6 +39,9 @@ _Direkte Fortsetzung aus [[Abschnitt A1]]:_
 	     In beiden Fällen: B-Signal Mutter
 	 A-Signal Mutter verändert nichts.
 	 B-Signal Mutter lässt die Items im Szene 2 Supermarkt später besser versteckt sein + Schaltet der Mutter mehr Argumente im Battle frei, so z.B. Sachen wie "Wieso musste ich so lange auf dich warten?!" oder "Ich hab doch auch einen eigenen Willen!" "Du sabotierst meine Zeit!"
+
+Ab hier Übergang zu Szene 2:
+
 - Scene Progress zur Mutter: Cutscene, wie man (mit oder ohne Erzieherin) bei der Mutter beim Eingang abgeholt wird und dann alles schwarz wird. Optional eine Grafik wo man hinten im Auto sitzt und die Mutter vorne fährt und halt so Shit an den Fenstern vorbei geht und ein kleiner Dialog zwischen beiden ist. Entweder Grafik oder Blackscreen. Dialog:
 - Ari: "Mama, wo fahren wir eigentlich hin?"
 - Mama: "Einkaufen. Ich muss das noch schnell machen."

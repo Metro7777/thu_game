@@ -45,12 +45,31 @@ const RETURN_DIALOGUE := "scene1_rvlin_return"
 	as DialogueBox
 )
 
+@onready var rvlin_agent: NavigationAgent2D = (
+	$"../Actors/Rvlin_seeker/NavigationAgent2D"
+)
+
 var sequence_running := false
 
 var approach_trace := PackedVector2Array()
 
 var circle_ready := false
 var circle_gap_position := Vector2.ZERO
+
+var original_collisions: Dictionary = {}
+
+
+func _ready() -> void:
+	for child in actors.get_children():
+		var npc := child as CharacterBody2D
+
+		if npc == null:
+			continue
+
+		original_collisions[npc] = {
+			"layer": npc.collision_layer,
+			"mask": npc.collision_mask
+		}
 
 
 # ==========================================
@@ -154,92 +173,107 @@ func _approach_ari() -> bool:
 	approach_trace.clear()
 	approach_trace.append(rvlin.global_position)
 
-	var navigation_map: RID = (
-		rvlin.get_world_2d().get_navigation_map()
-	)
+	var navigation_map: RID = rvlin_agent.get_navigation_map()
+
+	if NavigationServer2D.map_get_iteration_id(navigation_map) == 0:
+		push_warning("[STAGE 3] Navigation map not ready.")
+		return false
+
+	# Abstand, ab dem ein Wegpunkt als erreicht gilt.
+	rvlin_agent.path_desired_distance = 16.0
+	rvlin_agent.target_desired_distance = APPROACH_DISTANCE
+	rvlin_agent.avoidance_enabled = false
+
+	rvlin_agent.target_position = ari.global_position
 
 	var deadline := (
 		Time.get_ticks_msec()
 		+ int(APPROACH_TIMEOUT * 1000.0)
 	)
 
-	var path := PackedVector2Array()
-	var path_index := 1
-	var next_query_time := 0
+	var next_target_update := Time.get_ticks_msec() + 600
+	var stuck_time := 0.0
 
-	while (
-		is_inside_tree()
-		and Time.get_ticks_msec() < deadline
-	):
+	while is_inside_tree() and Time.get_ticks_msec() < deadline:
 		await get_tree().physics_frame
 
 		if not is_inside_tree():
 			return false
 
-		if (
-			rvlin.global_position.distance_to(
-				ari.global_position
-			) <= APPROACH_DISTANCE
-		):
+		if not is_instance_valid(ari):
+			return false
+
+		if not is_instance_valid(rvlin):
+			return false
+
+		# Ari erreicht?
+		if rvlin.global_position.distance_to(
+			ari.global_position
+		) <= APPROACH_DISTANCE:
 			rvlin.velocity = Vector2.ZERO
 			return true
 
 		var now := Time.get_ticks_msec()
 
-		# Weg regelmässig neu berechnen,
-		# falls Ari weiterläuft.
-		if (
-			now >= next_query_time
-			or path_index >= path.size()
-		):
-			path = NavigationServer2D.map_get_path(
-				navigation_map,
-				rvlin.global_position,
-				ari.global_position,
-				true
+		# Aris Zielposition nur bei deutlicher
+		# Bewegung und nicht in jedem Frame erneuern.
+		if now >= next_target_update:
+			if rvlin_agent.target_position.distance_to(
+				ari.global_position
+			) >= 48.0:
+				rvlin_agent.target_position = ari.global_position
+
+			next_target_update = now + 600
+
+		# Navigation hat keinen weiteren Weg.
+		if rvlin_agent.is_navigation_finished():
+			rvlin.velocity = Vector2.ZERO
+
+			push_warning(
+				"[STAGE 3] Navigation ended before reaching Ari."
 			)
+			return false
 
-			path_index = 1
-			next_query_time = now + 350
-
-			if path.size() < 2:
-				push_warning(
-					"[STAGE 3] No navigation path to Ari."
-				)
-				return false
-
-			if (
-				path[path.size() - 1].distance_to(
-					ari.global_position
-				) > 60.0
-			):
-				push_warning(
-					"[STAGE 3] Ari is outside navigation area."
-				)
-				return false
-
-		if path_index >= path.size():
-			continue
-
-		var target: Vector2 = path[path_index]
-
-		if rvlin.global_position.distance_to(target) <= 10.0:
-			path_index += 1
-			continue
-
-		var direction := (
-			rvlin.global_position.direction_to(target)
+		var target: Vector2 = (
+			rvlin_agent.get_next_path_position()
 		)
 
-		rvlin.velocity = direction * RUN_SPEED
+		var previous_position := rvlin.global_position
+
+		rvlin.velocity = (
+			rvlin.global_position.direction_to(target)
+			* RUN_SPEED
+		)
+
 		rvlin.move_and_slide()
 
-		# Tatsächlich abgelaufenen Weg speichern.
-		if (
-			approach_trace[
-				approach_trace.size() - 1
-			].distance_to(rvlin.global_position) >= 1.0
-		):
+		# Prüfen, ob Rvlin tatsächlich vorwärtskommt.
+		var movement := (
+			previous_position.distance_to(
+				rvlin.global_position
+			)
+		)
+
+		if movement < 0.5:
+			stuck_time += get_physics_process_delta_time()
+		else:
+			stuck_time = 0.0
+
+		# Nicht endlos gegen dieselbe Wand laufen.
+		if stuck_time >= 0.8:
+			rvlin.velocity = Vector2.ZERO
+
+			push_warning(
+				"[STAGE 3] RVLIN STUCK! Position: %s | Next: %s"
+				% [rvlin.global_position, target]
+			)
+
+			return false
+
+		# Tatsächlich zurückgelegte Route speichern.
+		if approach_trace[
+			approach_trace.size() - 1
+		].distance_to(rvlin.global_position) >= 1.0:
 			approach_trace.append(
 				rvlin.global_position
 			)
@@ -503,6 +537,25 @@ func _arrange_circle() -> void:
 		)
 
 	await tween.finished
+	
+	if not is_inside_tree():
+		return
+
+	for npc in participants:
+		if not is_instance_valid(npc):
+			continue
+
+		var settings: Dictionary = original_collisions.get(
+			npc, {}
+		)
+
+		if settings.is_empty():
+			continue
+
+		npc.collision_layer = int(settings["layer"])
+		npc.collision_mask = int(settings["mask"])
+
+	print("[STAGE 3] NPC collisions restored!")
 
 
 # ==========================================

@@ -49,6 +49,11 @@ const RETURN_DIALOGUE := "scene1_rvlin_return"
 	$"../Actors/Rvlin_seeker/NavigationAgent2D"
 )
 
+@onready var tiles: TileMapLayer = $"../TileMapLayer"
+
+var path_grid: AStarGrid2D = AStarGrid2D.new()
+var grid_ready := false
+
 var sequence_running := false
 
 var approach_trace := PackedVector2Array()
@@ -174,21 +179,18 @@ func _approach_ari() -> bool:
 	approach_trace.clear()
 	approach_trace.append(rvlin.global_position)
 
-	rvlin_agent.path_desired_distance = 18.0
-	rvlin_agent.target_desired_distance = APPROACH_DISTANCE
-	rvlin_agent.avoidance_enabled = false
-	rvlin_agent.target_position = ari.global_position
+	if not grid_ready:
+		if not _build_path_grid():
+			return false
 
-	var target_update_time := 0.0
-	var stuck_time := 0.0
-	var wall_follow := false
-	var wall_normal := Vector2.ZERO
-	var wall_direction := Vector2.ZERO
-	var wall_time := 0.0
-	var wall_stuck_time := 0.0
-	var warning_time := 0.0
+	var path: Array[Vector2i] = []
+	var path_index := 0
+	var last_goal := Vector2i(999999, 999999)
 
-	print("[RVLIN] Dynamic pursuit started.")
+	var repath_timer := 0.0
+	var stuck_timer := 0.0
+
+	print("[RVLIN] A* pursuit started.")
 
 	while is_inside_tree():
 		await get_tree().physics_frame
@@ -196,12 +198,15 @@ func _approach_ari() -> bool:
 		if not is_inside_tree():
 			return false
 
-		if not is_instance_valid(ari) or not is_instance_valid(rvlin):
+		if not is_instance_valid(ari):
 			return false
 
-		var delta: float = get_physics_process_delta_time()
+		if not is_instance_valid(rvlin):
+			return false
 
-		# Ari erreicht?
+		var delta := get_physics_process_delta_time()
+
+		# Ari gefunden.
 		if rvlin.global_position.distance_to(
 			ari.global_position
 		) <= APPROACH_DISTANCE:
@@ -209,195 +214,158 @@ func _approach_ari() -> bool:
 			print("[RVLIN] Ari reached!")
 			return true
 
-		# Bewegliches Ziel regelmaessig aktualisieren.
-		# Nicht jeden Frame den Pfad zuruecksetzen.
-		target_update_time -= delta
+		var start := _world_to_cell(rvlin.global_position)
+		var goal := _world_to_cell(ari.global_position)
 
-		if target_update_time <= 0.0:
-			if rvlin_agent.target_position.distance_to(
-				ari.global_position
-			) >= 12.0:
-				rvlin_agent.target_position = ari.global_position
+		if not path_grid.is_in_boundsv(start):
+			push_warning("[RVLIN] Rvlin outside A* grid.")
+			return false
 
-			target_update_time = 0.25
+		if not path_grid.is_in_boundsv(goal):
+			push_warning("[RVLIN] Ari outside A* grid.")
+			return false
 
-		var previous_position: Vector2 = rvlin.global_position
+		if path_grid.is_point_solid(start):
+			push_warning("[RVLIN] Rvlin inside blocked cell.")
+			return false
 
-		if wall_follow:
-			wall_time += delta
+		if path_grid.is_point_solid(goal):
+			push_warning("[RVLIN] Ari inside blocked cell.")
+			return false
 
-			# Direkter Weg wieder frei?
-			if wall_time >= 0.3 and _rvlin_has_line_of_sight():
-				wall_follow = false
-				stuck_time = 0.0
-				wall_time = 0.0
-				rvlin_agent.target_position = ari.global_position
+		repath_timer -= delta
 
-				print("[RVLIN] Leaving wall-follow mode.")
-				continue
+		var goal_movement: int = (
+			absi(goal.x - last_goal.x)
+			+ absi(goal.y - last_goal.y)
+		)
 
-			# An der Wand entlanglaufen statt dagegen.
-			var escape_direction: Vector2 = (
-				wall_direction - wall_normal * 0.2
-			).normalized()
-
-			rvlin.velocity = escape_direction * RUN_SPEED
-			rvlin.move_and_slide()
-
-			# Neue Wandecke erkannt?
-			if rvlin.get_slide_collision_count() > 0:
-				var collision := rvlin.get_slide_collision(0)
-				var new_normal: Vector2 = collision.get_normal()
-
-				if new_normal.dot(wall_normal) < 0.8:
-					var tangent := Vector2(
-						-new_normal.y,
-						new_normal.x
-					)
-
-					if tangent.dot(wall_direction) < 0.0:
-						tangent = -tangent
-
-					wall_normal = new_normal
-					wall_direction = tangent
-
-			# Auch beim Wandfolgen blockiert?
-			if previous_position.distance_to(
-				rvlin.global_position
-			) < 0.5:
-				wall_stuck_time += delta
-			else:
-				wall_stuck_time = 0.0
-
-			if wall_stuck_time >= 0.6:
-				wall_direction = -wall_direction
-				wall_stuck_time = 0.0
-
-				print("[RVLIN] Switching wall-follow direction.")
-
-			# Falls die gewaehlte Richtung nicht zum
-			# Ziel fuehrt, andere Seite probieren.
-			if wall_time >= 8.0:
-				wall_direction = -wall_direction
-				wall_time = 0.0
-
-				print("[RVLIN] Trying opposite wall direction.")
-
-		else:
-			# NavigationAgent aktualisiert den
-			# Wegpunktfortschritt in jedem Physics-Frame.
-			var target: Vector2
-
-			if rvlin_agent.is_navigation_finished():
-				target = ari.global_position
-			else:
-				target = rvlin_agent.get_next_path_position()
-
-			if target.distance_to(rvlin.global_position) < 1.0:
-				target = ari.global_position
-
-			rvlin.velocity = (
-				rvlin.global_position.direction_to(target)
-				* RUN_SPEED
+		# Nur bei Bedarf neu berechnen:
+		# - Kein Weg vorhanden
+		# - Weg abgeschlossen
+		# - Ari hat sich deutlich bewegt
+		if (
+			path.is_empty()
+			or path_index >= path.size()
+			or (
+				repath_timer <= 0.0
+				and goal_movement >= 2
 			)
+		):
+			path = path_grid.get_id_path(start, goal)
 
-			rvlin.move_and_slide()
+			if path.is_empty():
+				push_warning("[RVLIN] No A* path to Ari.")
+				return false
 
-			# Fortschritt ueberpruefen.
-			if previous_position.distance_to(
-				rvlin.global_position
-			) < 0.5:
-				stuck_time += delta
-			else:
-				stuck_time = 0.0
+			# Startzelle ueberspringen.
+			path_index = 1 if path.size() > 1 else 0
 
-			if stuck_time >= 0.35:
-				var normal := Vector2.ZERO
+			last_goal = goal
+			repath_timer = 0.5
 
-				if rvlin.get_slide_collision_count() > 0:
-					normal = (
-						rvlin.get_slide_collision(0).get_normal()
-					)
+		# Bereits erreichte Wegpunkte ueberspringen.
+		while path_index < path.size():
+			var point := _cell_to_world(path[path_index])
 
-				# Falls keine Slide-Collision vorliegt,
-				# Hindernis direkt vor Rvlin suchen.
-				if normal == Vector2.ZERO:
-					var direction: Vector2 = (
-						rvlin.global_position.direction_to(target)
-					)
+			if rvlin.global_position.distance_to(point) > 9.0:
+				break
 
-					var excluded: Array[RID] = [
-						rvlin.get_rid(),
-						ari.get_rid()
-					]
+			path_index += 1
 
-					var ray := PhysicsRayQueryParameters2D.create(
-						rvlin.global_position,
-						rvlin.global_position + direction * 28.0,
-						rvlin.collision_mask,
-						excluded
-					)
+		if path_index >= path.size():
+			continue
 
-					var hit: Dictionary = (
-						rvlin.get_world_2d()
-						.direct_space_state
-						.intersect_ray(ray)
-					)
+		var target := _cell_to_world(path[path_index])
+		var previous := rvlin.global_position
 
-					if not hit.is_empty():
-						normal = hit["normal"]
+		rvlin.velocity = (
+			rvlin.global_position.direction_to(target)
+			* RUN_SPEED
+		)
 
-				if normal != Vector2.ZERO:
-					wall_normal = normal
+		rvlin.move_and_slide()
 
-					var tangent := Vector2(
-						-normal.y,
-						normal.x
-					)
+		# Nur zur Fehlerdiagnose.
+		var movement := previous.distance_to(
+			rvlin.global_position
+		)
 
-					var to_ari: Vector2 = (
-						rvlin.global_position.direction_to(
-							ari.global_position
-						)
-					)
+		if movement < 0.5:
+			stuck_timer += delta
+		else:
+			stuck_timer = 0.0
 
-					if tangent.dot(to_ari) < 0.0:
-						tangent = -tangent
+		if stuck_timer >= 1.0:
+			rvlin.velocity = Vector2.ZERO
 
-					wall_direction = tangent
-					wall_follow = true
-					wall_time = 0.0
-					wall_stuck_time = 0.0
+			push_warning(
+				"[RVLIN] Grid/path collision mismatch. "
+				+ "Position: %s Target: %s"
+				% [rvlin.global_position, target]
+			)
+			return false
 
-					print("[RVLIN] Wall detected, going around.")
-
-				else:
-					# Erneute Wegberechnung anfordern.
-					rvlin_agent.target_position = ari.global_position
-
-				stuck_time = 0.0
-
-		# Tatsaechlich gelaufene Route speichern.
+		# Tatsächlich gelaufenen Weg speichern.
 		if approach_trace[
 			approach_trace.size() - 1
 		].distance_to(rvlin.global_position) >= 1.0:
-			approach_trace.append(rvlin.global_position)
-
-		# Diagnose bei laengerem Verfolgen.
-		warning_time += delta
-
-		if warning_time >= 10.0:
-			warning_time = 0.0
-
-			print(
-				"[RVLIN] Still pursuing Ari. Distance: %.1f"
-				% rvlin.global_position.distance_to(
-					ari.global_position
-				)
+			approach_trace.append(
+				rvlin.global_position
 			)
 
 	rvlin.velocity = Vector2.ZERO
 	return false
+
+
+func _build_path_grid() -> bool:
+	if tiles == null or tiles.tile_set == null:
+		push_error("[RVLIN] TileMapLayer missing.")
+		return false
+
+	var used: Rect2i = tiles.get_used_rect()
+
+	if used.size.x <= 0 or used.size.y <= 0:
+		return false
+
+	path_grid.region = used
+	path_grid.cell_size = Vector2(tiles.tile_set.tile_size)
+	path_grid.diagonal_mode = (
+		AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	)
+	path_grid.update()
+
+	var blocked := 0
+
+	for y in range(used.position.y, used.end.y):
+		for x in range(used.position.x, used.end.x):
+			var cell := Vector2i(x, y)
+			var data: TileData = tiles.get_cell_tile_data(cell)
+
+			if data == null:
+				continue
+
+			# Physics-Layer 0 deiner TileSet-Ressource.
+			if data.get_collision_polygons_count(0) > 0:
+				path_grid.set_point_solid(cell, true)
+				blocked += 1
+
+	grid_ready = true
+
+	print("[RVLIN] A* grid ready. Blocked cells: %d" % blocked)
+	return true
+
+
+func _world_to_cell(world_position: Vector2) -> Vector2i:
+	return tiles.local_to_map(
+		tiles.to_local(world_position)
+	)
+
+
+func _cell_to_world(cell: Vector2i) -> Vector2:
+	return tiles.to_global(
+		tiles.map_to_local(cell)
+	)
 
 
 func _rvlin_has_line_of_sight() -> bool:

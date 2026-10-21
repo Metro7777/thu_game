@@ -8,7 +8,6 @@ _Direkte Fortsetzung aus [[Abschnitt A1]]:_
 	   - In einem Gerätschuppen
 	   - Im kleinen Garten (NPC tarnt sich als Sonnenblume "Ich bin eine Sonnenblume" *Sonnenblumengeräusch*)
 	   - Hinter einem Baum
-	   - In einer Rohrrutsche
 	   - Holzhütte (leer, da war der Spieler ja drin)
 	Der Spieler muss anfangs nur drei Verstecke finden. Zum Finden muss man mit dem Objekt/NPC interagieren. Dann kommt Text wie z.B. "Ein verdächtiger Baum. Stinkt ein wenig... (langsam ab hier:) käsig." + Unten Auswahl: "Baum prüfen" und "Bisschen stinken muss es schon". (Zweite Option ist cancel) 
 4. Jeder gefundene NPC folgt Ari hinten mit. Sobald drei gefunden wurden, kommt Rvlin mit anderen zwei Versteckern zurück. (zum finishpoint geht man dann)
@@ -54,3 +53,37 @@ Ab hier Übergang zu Szene 2:
 	B-Signal Mutter schaltet der Mutter mehr Argumente im Battle frei, z.B. "Nicht mal helfen wolltest du mir!" "Du bist so ein undankbares Kind!" "Wie habe ich mir das verdient?!" "Du hast dir dieses Pack nicht verdient!" "Wer hilft, der kriegt auch!"
 
 Rest im Ablauf von Szene 2
+
+-------------------------------
+
+Rvlin, der Sucher, läuft gelegentlich bei versteckten Spielern vorbei bzw läuft dort rund umher. Je nach Standort sagt er verschiedene Dialoge. Er hat einen ersten Dialog und einen zweiten Dialog. Nach dem zweiten Dialog verschwindet er off-screen mit "Also, ich geh dann auch mal weitersuchen! => "Man sieht sich!"
+Falls ein NPC gefunden wird während Rvlin aufm Screen sichtbar ist, kommt er schnell zu Ari und sagt: "Oh!" "Ich wusste es doch!" "Haha, naja, dein Sieg. Probieren über Studieren, wie man es eben so schön sagt!" => "Aber keine Sorge! I-Ich hol dich noch auf!" und rennt off-screen. Falls man zu dem Zeitpunkt seinen Dritten gefunden hat (vor Rvlin), dauert der End-Cooldown vom Verstecken-Game 10 statt 4 Sekunden. Rvlin sucht NICHT an Orten, an denen keine NPCs mehr versteckt sind. Falls man Rvlin ein zweites mal an einem Standort trifft, wo man bereits mit ihm geredet hatte, sagt er nur den zweiten Dialog und verschwindet dann. 
+Sollte man bereits drei NPCs gefunden haben, wird Rvlin nicht mehr an Verstecken spawnen, sondern 4 bzw 10 Sekunden beim Marker "wait" warten, bevor er losgeht um Ari abzuholen. Sollte man in der Countdownzeit allerdings selber so nah an Rvlin rantreten, dass er im Screen erscheint, wird der Countdown sofort abgebrochen udn Rvlin nähert sich sofort Ari und holt die NPCs ab um zu Stage 3 zu proceeden.
+
+
+
+Mülltonne: (Hier spawnt Rvlin NICHT wenn man bereits zwei Gefunden hat)
+Erster Dialog: Etwas hat hier vorhin gescheppert! => Ich habs genau gehört... hmmm...
+Zweiter Dialog: Etwas hat hier vorhin gescheppert...
+
+
+Zwischen Gebüschen: 
+Erster Dialog: Ich glaube, ich habe dort etwas gesehen... => Aber ich trau mich nicht dahin, da könnten Zecken sein.
+Repetitiver Dialog: Wenn es ein Vogel war, dann muss er echt riesig gewesen sein. => Vielleicht meinte Papa genau deshalb, man solle keine fremden Vögel füttern
+
+In einem Gerätschuppen: (Hier spawnt Rvlin NICHT wenn man bereits zwei Gefunden hat)
+Erster Dialog falls niemand gefunden: Ah, Ari! Auch noch keinen gefunden? Die anderen sind echt gut versteckt... => Lass uns aufteilen und die anderen einzeln suchen!
+Erster Dialog falls einer gefunden: Ah, Ari! Schon jemanden gefunden, was?
+Erster Dialog falls zwei gefunden: ARI. WAS MEINST DU, DU WÜRDEST SEHEN, WAS ICH SAGE?
+
+Im kleinen Garten:
+Erster Dialog: Mhhhh... Ich liebe den Geruch von frischen Sonnenblumen. => Huh? Du spürst den Geruch auch nicht? Komisch... (Choice für Ari: 
+Auch? => Rvlin: "Ah, äh... Die anderen meinten alle das selbe. Vielleicht bin ich besonders, haha.
+Ja, komisch => End Dialog)
+Zweiter Dialog: "Die eine Sonnenblume da vorne ist die Größte von allen, wie ein Beschützer. Irgendwann will ich auch so etwas sein." "Also nicht der Größte, aber wenigstens ein Beschützer, haha."
+
+Hinter einem Baum:
+Erster Dialog: "Hmmm... Irgendwie stinkt es hier ein wenig, findest du nicht auch?" (Choice für Ari:
+Ja, aber ein bisschen stinken muss es schon => Rvlin: "Fair."
+Nö => Rvlin: "Interessant... Noch nie hat ein Baum so viel und doch so bisschen gestunken...")
+Zweiter Dialog: "Stinki Stinki, Baumi Baumi, hahaha"

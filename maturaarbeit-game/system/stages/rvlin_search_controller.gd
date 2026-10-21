@@ -4,6 +4,15 @@ extends Node
 
 signal reunion_ready(third_was_seen: bool)
 
+
+const MOVEMENT_GROUPS := {
+	"Hider1": "mülltonne",
+	"Hider2": "busch",
+	"Hider3": "schuppen",
+	"Hider4": "garten",
+	"Hider5": "baum"
+}
+
 const SPOT_MARKERS := {
 	"Hider1": "mülltonne",
 	"Hider2": "gebüsch",
@@ -11,6 +20,21 @@ const SPOT_MARKERS := {
 	"Hider4": "garten",
 	"Hider5": "baum"
 }
+
+const OFFSCREEN_MARGIN := 48.0
+const SPOT_CHANGE_DELAY := 10.0
+const POINT_REACHED_DISTANCE := 4.0
+
+@onready var movement_root: Node2D = (
+	$"../RvlinSearchMovements"
+)
+
+var first_spot_pending := true
+var current_point := 1
+var next_point := 1
+var point_wait := 0.0
+var offscreen_elapsed := 0.0
+
 
 const OFFSETS := [
 	Vector2(40, 0),
@@ -68,6 +92,12 @@ func start_search() -> void:
 	serial += 1
 	visits.clear()
 	current_hider = ""
+	first_spot_pending = true
+	current_point = 1
+	next_point = 1
+	point_wait = 0.0
+	offscreen_elapsed = 0.0
+
 
 	print("[RVLIN SEARCH] Stage 2 started.")
 
@@ -91,16 +121,165 @@ func _valid(token: int) -> bool:
 	)
 
 
+
+func _movement_marker(
+	hider_id: String,
+	point_number: int
+) -> Marker2D:
+	if not MOVEMENT_GROUPS.has(hider_id):
+		return null
+
+	var group_name: String = MOVEMENT_GROUPS[hider_id]
+
+	return movement_root.get_node_or_null(
+		"%s/%d" % [group_name, point_number]
+	) as Marker2D
+
+
+func _spot_offscreen(hider_id: String) -> bool:
+	# Alle vier Punkte muessen ausserhalb
+	# des sichtbaren Kamerabereichs liegen.
+	for i in range(1, 5):
+		var marker := _movement_marker(hider_id, i)
+
+		if marker == null:
+			return false
+
+		if _on_screen(marker.global_position, 48.0):
+			return false
+
+	return true
+
+
+func _available_spots() -> Array[String]:
+	var result: Array[String] = []
+	var found: Dictionary = room.get("found_hiders")
+
+	for key in MOVEMENT_GROUPS.keys():
+		var hider_id := String(key)
+
+		if found.has(hider_id):
+			continue
+
+		if found.size() >= 2 and hider_id in [
+			"Hider1", "Hider3"
+		]:
+			continue
+
+		if not _spot_offscreen(hider_id):
+			continue
+
+		result.append(hider_id)
+
+	return result
+
+
+func _change_spot() -> bool:
+	var candidates := _available_spots()
+
+	if first_spot_pending:
+		# Der allererste Suchort ist immer
+		# der Geraeteschuppen.
+		if not candidates.has("Hider3"):
+			return false
+
+		current_hider = "Hider3"
+		first_spot_pending = false
+	else:
+		# Nicht wieder denselben Spot waehlen.
+		candidates.erase(current_hider)
+
+		if candidates.is_empty():
+			return false
+
+		current_hider = candidates[
+			rng.randi_range(0, candidates.size() - 1)
+		]
+
+	var marker := _movement_marker(current_hider, 1)
+
+	if marker == null:
+		return false
+
+	# Nur erlaubt, weil der alte Standort
+	# OFFSCREEN ist und der neue es auch ist.
+	rvlin.global_position = marker.global_position
+
+	current_point = 1
+	next_point = 1
+	point_wait = rng.randf_range(0.25, 1.75)
+	offscreen_elapsed = 0.0
+
+	_show_rvlin()
+	interaction.set_interaction_enabled(true)
+
+	print(
+		"[RVLIN SEARCH] New spot: %s"
+		% current_hider
+	)
+
+	return true
+
+
+
+
+func _update_marker_patrol(delta: float) -> void:
+	if point_wait > 0.0:
+		point_wait = maxf(0.0, point_wait - delta)
+		rvlin.velocity = Vector2.ZERO
+		return
+
+	# Noch kein naechster Punkt gewaehlt?
+	if next_point == current_point:
+		if current_point == 1:
+			next_point = 2
+		elif current_point == 4:
+			next_point = 3
+		else:
+			# Exakt 50 % +1 und 50 % -1.
+			var step := (
+				1 if rng.randi_range(0, 1) == 0 else -1
+			)
+			next_point = current_point + step
+
+	var marker := _movement_marker(
+		current_hider,
+		next_point
+	)
+
+	if marker == null:
+		rvlin.velocity = Vector2.ZERO
+		return
+
+	var destination := marker.global_position
+
+	rvlin.velocity = (
+		rvlin.global_position.direction_to(destination)
+		* patrol_speed
+	)
+
+	rvlin.move_and_slide()
+
+	if rvlin.global_position.distance_to(
+		destination
+	) <= POINT_REACHED_DISTANCE:
+		current_point = next_point
+		rvlin.velocity = Vector2.ZERO
+		point_wait = rng.randf_range(0.25, 1.75)
+
+
 func _on_screen(
 	world_position: Vector2,
-	margin: float = 24.0
+	margin: float = OFFSCREEN_MARGIN
 ) -> bool:
 	var screen_position: Vector2 = (
 		get_viewport().get_canvas_transform()
 		* world_position
 	)
 
-	var viewport_size := get_viewport().get_visible_rect().size
+	var viewport_size: Vector2 = (
+		get_viewport().get_visible_rect().size
+	)
 
 	return (
 		screen_position.x >= -margin
@@ -108,6 +287,7 @@ func _on_screen(
 		and screen_position.x <= viewport_size.x + margin
 		and screen_position.y <= viewport_size.y + margin
 	)
+
 
 
 func _hide_rvlin() -> void:
@@ -252,42 +432,6 @@ func _leave_screen(token: int) -> bool:
 	return false
 
 
-func _available_spots() -> Array[Dictionary]:
-	var candidates: Array[Dictionary] = []
-	var found: Dictionary = room.get("found_hiders")
-
-	for hider_id in SPOT_MARKERS.keys():
-		if found.has(hider_id):
-			continue
-
-		# Muelltonne und Schuppen bei 2 Funden ausschliessen.
-		if found.size() >= 2 and hider_id in ["Hider1", "Hider3"]:
-			continue
-
-		var marker_name: String = SPOT_MARKERS[hider_id]
-		var marker := room.get_node_or_null(
-			"Marker/%s" % marker_name
-		) as Marker2D
-
-		if marker == null:
-			continue
-
-		for offset in OFFSETS:
-			var position: Vector2 = marker.global_position + offset
-
-			if _on_screen(position, 52.0):
-				continue
-
-			if stage3.get_grid_path(position, position).is_empty():
-				continue
-
-			candidates.append({
-				"hider_id": hider_id,
-				"position": position
-			})
-
-	return candidates
-
 
 func _run_patrol(token: int, exit_first: bool) -> void:
 	if exit_first:
@@ -297,77 +441,94 @@ func _run_patrol(token: int, exit_first: bool) -> void:
 			return
 
 		if not escaped:
-			await get_tree().create_timer(1.0).timeout
-
-			if _valid(token):
-				_run_patrol(token, true)
-
+			push_warning(
+				"[RVLIN SEARCH] Cannot leave camera."
+			)
 			return
+
+		offscreen_elapsed = 0.0
 
 	while _valid(token):
-		var candidates := _available_spots()
+		await get_tree().physics_frame
 
-		if candidates.is_empty():
-			await get_tree().create_timer(1.2).timeout
+		if not _valid(token):
+			return
+
+		var delta: float = get_physics_process_delta_time()
+
+		# Kein Patrouillieren waehrend Dialogen.
+		if dialogue_box.active:
+			rvlin.velocity = Vector2.ZERO
+			offscreen_elapsed = 0.0
 			continue
 
-		var selected: Dictionary = candidates[
-			rng.randi_range(0, candidates.size() - 1)
-		]
+		# ===================================
+		# RVLIN IST VERSTECKT
+		# ===================================
+		# Die alte Weltposition ist irrelevant.
+		# Deshalb KEIN _on_screen()-Check hier!
+		if not rvlin.visible:
+			rvlin.velocity = Vector2.ZERO
 
-		current_hider = String(selected["hider_id"])
-		rvlin.global_position = selected["position"]
+			# Erster Spot sofort, ansonsten
+			# den Offscreen-Cooldown abwarten.
+			if current_hider.is_empty():
+				_change_spot()
+				continue
 
-		_show_rvlin()
-		interaction.set_interaction_enabled(true)
+			offscreen_elapsed += delta
 
-		print("[RVLIN SEARCH] Searching near %s" % current_hider)
+			if offscreen_elapsed >= SPOT_CHANGE_DELAY:
+				if _change_spot():
+					offscreen_elapsed = 0.0
 
-		var duration := rng.randf_range(
-			min_patrol_time,
-			max_patrol_time
+			continue
+
+		# ===================================
+		# RVLIN IST SICHTBAR / AKTIV
+		# ===================================
+		var is_offscreen: bool = not _on_screen(
+			rvlin.global_position,
+			OFFSCREEN_MARGIN
 		)
 
-		var end_time := Time.get_ticks_msec() + int(
-			duration * 1000.0
-		)
+		if is_offscreen:
+			offscreen_elapsed += delta
+		else:
+			# Sichtkontakt setzt den Timer zurueck.
+			offscreen_elapsed = 0.0
 
-		while _valid(token) and Time.get_ticks_msec() < end_time:
-			var marker_name: String = SPOT_MARKERS[current_hider]
+		var found: Dictionary = room.get("found_hiders")
 
-			var marker := room.get_node(
-				"Marker/%s" % marker_name
-			) as Marker2D
+		# Ein bereits gefundenes Versteck
+		# darf Rvlin nicht weiter untersuchen.
+		if found.has(current_hider):
+			rvlin.velocity = Vector2.ZERO
+			interaction.set_interaction_enabled(false)
 
-			var offset: Vector2 = OFFSETS[
-				rng.randi_range(0, OFFSETS.size() - 1)
-			]
+			if is_offscreen:
+				_hide_rvlin()
+				offscreen_elapsed = SPOT_CHANGE_DELAY
 
-			var destination := marker.global_position + offset
+			continue
 
-			await _walk_to(
-				destination,
-				patrol_speed,
-				token
-			)
+		# Normaler Spotwechsel erst nach
+		# 10 Sekunden ununterbrochen offscreen.
+		if (
+			is_offscreen
+			and offscreen_elapsed >= SPOT_CHANGE_DELAY
+		):
+			_hide_rvlin()
 
-			if not _valid(token):
-				return
+			# Der Countdown ist bereits vorbei.
+			# Naechsten Frame neuen Spot suchen.
+			offscreen_elapsed = SPOT_CHANGE_DELAY
+			continue
 
-			await get_tree().create_timer(
-				rng.randf_range(0.4, 1.0)
-			).timeout
+		# Normale Bewegung zwischen 1, 2, 3, 4.
+		_update_marker_patrol(delta)
 
-		if not _valid(token):
-			return
 
-		var escaped: bool = await _leave_screen(token)
-
-		if not _valid(token):
-			return
-
-		if not escaped:
-			await get_tree().create_timer(1.0).timeout
 
 
 # ==========================================
@@ -385,6 +546,7 @@ func on_rvlin_interacted() -> void:
 
 	var previous_visits := int(visits.get(hider_id, 0))
 	visits[hider_id] = previous_visits + 1
+	offscreen_elapsed = 0.0
 
 	serial += 1
 	interaction.set_interaction_enabled(false)
@@ -432,6 +594,7 @@ func _speak(dialogue_id: String, token: int) -> void:
 			idle_frames += 1
 
 
+
 func _hint_routine(
 	token: int,
 	hider_id: String,
@@ -447,16 +610,48 @@ func _hint_routine(
 	if not _valid(token):
 		return
 
-	if previous_visits > 0:
-		await _speak("scene1_rvlin_goodbye", token)
-	else:
-		# Nach dem ersten Hinweis bleibt Rvlin kurz da.
-		await get_tree().create_timer(2.0).timeout
+	# Timer bei jeder Interaktion zuruecksetzen.
+	offscreen_elapsed = 0.0
+
+	
+	if previous_visits == 0:
+		# Erster Dialog beendet.
+		# Rvlin bleibt am Spot und ist erneut ansprechbar.
+		offscreen_elapsed = 0.0
+
+		interaction.set_interaction_enabled(true)
+
+		_run_patrol(token, false)
+		return
+
+
+	# Zweiter Dialog:
+	# Verabschiedung und OFFSCREEN wegrennen.
+	await _speak("scene1_rvlin_goodbye", token)
 
 	if not _valid(token):
 		return
 
-	_run_patrol(token, true)
+	var escaped: bool = await _leave_screen(token)
+
+	
+	if not _valid(token):
+		return
+
+	if escaped:
+		# Rvlin hat sich verabschiedet.
+		# Er darf jetzt zum naechsten
+		# unsichtbaren Suchort wechseln.
+		offscreen_elapsed = SPOT_CHANGE_DELAY
+	else:
+		offscreen_elapsed = 0.0
+		push_warning(
+			"[RVLIN SEARCH] Goodbye exit failed."
+		)
+
+	_run_patrol(token, false)
+
+
 
 
 # ==========================================
@@ -506,10 +701,17 @@ func _found_routine(
 	if not _valid(token):
 		return
 
+	
 	if is_third:
 		_prepare_reunion_wait(saw_it, escaped)
 	else:
+		if escaped:
+			offscreen_elapsed = SPOT_CHANGE_DELAY
+		else:
+			offscreen_elapsed = 0.0
+
 		_run_patrol(token, not escaped)
+
 
 
 func _prepare_reunion_wait(

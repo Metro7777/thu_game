@@ -51,6 +51,9 @@ const RETURN_DIALOGUE := "scene1_rvlin_return"
 
 @onready var tiles: TileMapLayer = $"../TileMapLayer"
 
+
+var reunion_wait_seconds := WAIT_TIME
+
 var path_grid: AStarGrid2D = AStarGrid2D.new()
 var grid_ready := false
 
@@ -81,19 +84,56 @@ func _ready() -> void:
 # START
 # ==========================================
 
-func start_reunion() -> void:
+
+func start_reunion(wait_seconds: float = WAIT_TIME) -> void:
 	if sequence_running:
 		return
 
+	reunion_wait_seconds = wait_seconds
 	sequence_running = true
 
-	print("[STAGE 3] Reunion countdown started.")
+	print(
+		"[STAGE 3] Reunion countdown: %.1f"
+		% reunion_wait_seconds
+	)
 
 	_run_reunion()
 
 
+
 func _run_reunion() -> void:
-	await get_tree().create_timer(WAIT_TIME).timeout
+	
+	var elapsed := 0.0
+
+	while elapsed < reunion_wait_seconds:
+		await get_tree().physics_frame
+
+		if not is_inside_tree():
+			return
+
+		var screen_position: Vector2 = (
+			get_viewport().get_canvas_transform()
+			* rvlin.global_position
+		)
+
+		var viewport_size := (
+			get_viewport().get_visible_rect().size
+		)
+
+		var visible_now := (
+			rvlin.visible
+			and screen_position.x >= 0.0
+			and screen_position.y >= 0.0
+			and screen_position.x <= viewport_size.x
+			and screen_position.y <= viewport_size.y
+		)
+
+		if visible_now:
+			print("[STAGE 3] Ari spotted Rvlin early!")
+			break
+
+		elapsed += get_physics_process_delta_time()
+
 
 	if not is_inside_tree():
 		return
@@ -109,9 +149,6 @@ func _run_reunion() -> void:
 	# Die zwei noch nicht gefundenen Kinder
 	# warten bereits am Treffpunkt.
 	_place_remaining_hiders()
-
-	# Rvlin startet beim Treffpunkt.
-	rvlin.global_position = final_point.global_position
 
 	# Warten, bis die Navigation synchronisiert ist.
 	await get_tree().physics_frame
@@ -362,6 +399,43 @@ func _world_to_cell(world_position: Vector2) -> Vector2i:
 	)
 
 
+
+func get_grid_path(
+	from_position: Vector2,
+	to_position: Vector2
+) -> PackedVector2Array:
+	var result := PackedVector2Array()
+
+	if not grid_ready:
+		if not _build_path_grid():
+			return result
+
+	var start := _world_to_cell(from_position)
+	var goal := _world_to_cell(to_position)
+
+	if not path_grid.is_in_boundsv(start):
+		return result
+
+	if not path_grid.is_in_boundsv(goal):
+		return result
+
+	if path_grid.is_point_solid(start):
+		return result
+
+	if path_grid.is_point_solid(goal):
+		return result
+
+	var cell_path: Array[Vector2i] = (
+		path_grid.get_id_path(start, goal)
+	)
+
+	for cell in cell_path:
+		result.append(_cell_to_world(cell))
+
+	return result
+
+
+
 func _cell_to_world(cell: Vector2i) -> Vector2:
 	return tiles.to_global(
 		tiles.map_to_local(cell)
@@ -542,9 +616,40 @@ func _return_to_finishpoint() -> bool:
 				)
 			)
 
-	rvlin.global_position = final_point.global_position
+	
+	var final_route := get_grid_path(
+		rvlin.global_position,
+		final_point.global_position
+	)
+
+	if final_route.is_empty():
+		push_warning(
+			"[STAGE 3] No A* route from wait to final."
+		)
+		return false
+
+	for i in range(1, final_route.size()):
+		var target: Vector2 = final_route[i]
+
+		while (
+			is_inside_tree()
+			and rvlin.global_position.distance_to(target) > 6.0
+		):
+			await get_tree().physics_frame
+
+			if not is_inside_tree():
+				return false
+
+			rvlin.global_position = (
+				rvlin.global_position.move_toward(
+					target,
+					RETURN_SPEED
+					* get_physics_process_delta_time()
+				)
+			)
 
 	return true
+
 
 
 # ==========================================

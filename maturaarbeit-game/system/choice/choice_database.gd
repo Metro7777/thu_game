@@ -141,6 +141,45 @@ const CHOICES := {
 		1: []
 	},
 	
+	
+	"scene1_rvlin_garten_choice": {
+		0: [
+			{
+				"from": "choice:scene1_rvlin_garten_choice",
+				"to": "dialogue_box",
+				"action": "start_dialogue",
+				"payload": {
+					"dialogue_id": "scene1_rvlin_garten_auch"
+				}
+			}
+		],
+		1: []
+	},
+
+	"scene1_rvlin_baum_choice": {
+		0: [
+			{
+				"from": "choice:scene1_rvlin_baum_choice",
+				"to": "dialogue_box",
+				"action": "start_dialogue",
+				"payload": {
+					"dialogue_id": "scene1_rvlin_baum_ja"
+				}
+			}
+		],
+		1: [
+			{
+				"from": "choice:scene1_rvlin_baum_choice",
+				"to": "dialogue_box",
+				"action": "start_dialogue",
+				"payload": {
+					"dialogue_id": "scene1_rvlin_baum_nein"
+				}
+			}
+		]
+	}
+
+	
 }
 
 

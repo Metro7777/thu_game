@@ -13,6 +13,7 @@
 [ext_resource type="Script" uid="uid://cpgytwffrgkab" path="res://system/stages/stage_controller.gd" id="11_nc8et"]
 [ext_resource type="Script" uid="uid://0c6te6u00nvi" path="res://system/following/party_follow_controller.gd" id="12_arrd2"]
 [ext_resource type="Script" uid="uid://c68wwm8ck76ie" path="res://system/stages/stage_3_director.gd" id="13_gxed2"]
+[ext_resource type="Script" uid="uid://bb0y5kx63mslm" path="res://system/stages/rvlin_search_controller.gd" id="14_cad17"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_obgb2"]
 texture = ExtResource("1_yj4jp")
@@ -161,29 +162,37 @@ position = Vector2(1100, -140)
 [node name="Keypoints" type="Node2D" parent="." unique_id=1665599072]
 
 [node name="final" type="Marker2D" parent="Keypoints" unique_id=743373690]
-position = Vector2(260, -240)
+position = Vector2(260, -280)
 
 [node name="Marker" type="Node2D" parent="." unique_id=1915542953]
 
 [node name="mülltonne" type="Marker2D" parent="Marker" unique_id=798689452]
 position = Vector2(90, 120)
+metadata/_edit_lock_ = true
 
 [node name="geräteschuppen" type="Marker2D" parent="Marker" unique_id=1455817193]
 position = Vector2(640, 60)
+metadata/_edit_lock_ = true
 
 [node name="gebüsch" type="Marker2D" parent="Marker" unique_id=395698316]
 position = Vector2(1100, 280)
+metadata/_edit_lock_ = true
 
 [node name="Rote Platz" type="Marker2D" parent="Marker" unique_id=535872314]
 position = Vector2(220, 220)
+metadata/_edit_lock_ = true
 
 [node name="garten" type="Marker2D" parent="Marker" unique_id=389956651]
 position = Vector2(620, 640)
+metadata/_edit_lock_ = true
 
 [node name="baum" type="Marker2D" parent="Marker" unique_id=910997550]
 position = Vector2(1280, -20)
+metadata/_edit_lock_ = true
 
-[node name="Marker2D" type="Marker2D" parent="Marker" unique_id=74054212]
+[node name="wait" type="Marker2D" parent="Marker" unique_id=74054212]
+position = Vector2(280, -140)
+metadata/_edit_lock_ = true
 
 [node name="Actors" type="Node2D" parent="." unique_id=958160156]
 
@@ -192,18 +201,23 @@ position = Vector2(1100, -100)
 
 [node name="Hider1" parent="Actors" unique_id=1421566449 instance=ExtResource("6_aspm7")]
 position = Vector2(90, 120)
+metadata/_edit_lock_ = true
 
 [node name="Hider2" parent="Actors" unique_id=770826560 instance=ExtResource("7_aspm7")]
 position = Vector2(1100, 280)
+metadata/_edit_lock_ = true
 
 [node name="Hider3" parent="Actors" unique_id=171409191 instance=ExtResource("8_v4ehc")]
 position = Vector2(640, 60)
+metadata/_edit_lock_ = true
 
 [node name="Hider4" parent="Actors" unique_id=1101281357 instance=ExtResource("9_3efmq")]
 position = Vector2(620, 640)
+metadata/_edit_lock_ = true
 
 [node name="Hider5" parent="Actors" unique_id=1530120954 instance=ExtResource("10_sqj35")]
 position = Vector2(1280, -20)
+metadata/_edit_lock_ = true
 
 [node name="HideAndSeekStageController" type="Node2D" parent="." unique_id=469264404]
 script = ExtResource("11_nc8et")
@@ -216,10 +230,86 @@ script = ExtResource("13_gxed2")
 
 [node name="NavigationRegion2D" type="NavigationRegion2D" parent="." unique_id=262902182]
 navigation_polygon = SubResource("NavigationPolygon_l0cr5")
+metadata/_edit_lock_ = true
 
 [node name="CentralObstacle" type="NavigationObstacle2D" parent="NavigationRegion2D" unique_id=1391247018]
 vertices = PackedVector2Array(560, 340, 560, 460, 880, 460, 880, 560, 1060, 560, 1060, 640, 1140, 640, 1140, 540, 1240, 540, 1240, 480, 1200, 480, 1200, 420, 1180, 420, 1180, 400, 1160, 400, 1160, 380, 1140, 380, 1140, 360, 1120, 360, 1120, 340, 1080, 340, 1080, 300, 1060, 300, 1060, 240, 1140, 240, 1140, 260, 1160, 260, 1160, 340, 1180, 340, 1180, 360, 1200, 360, 1200, 380, 1220, 380, 1220, 400, 1260, 400, 1260, 360, 1280, 360, 1280, 320, 1320, 320, 1320, 280, 1380, 280, 1380, 200, 1360, 200, 1360, 160, 1380, 160, 1380, 140, 1360, 140, 1360, 120, 1320, 120, 1320, 80, 1180, 80, 1180, 0, 980, 0, 980, 80, 880, 80, 880, 200, 620, 200, 620, 340)
 affect_navigation_mesh = true
+
+[node name="RvlinSearchController" type="Node2D" parent="." unique_id=192386738]
+script = ExtResource("14_cad17")
+
+[node name="RvlinSearchMovements" type="Node2D" parent="." unique_id=1093962812]
+
+[node name="mülltonne" type="Node2D" parent="RvlinSearchMovements" unique_id=830432032]
+
+[node name="1" type="Marker2D" parent="RvlinSearchMovements/mülltonne" unique_id=399336788]
+position = Vector2(140, 140)
+
+[node name="2" type="Marker2D" parent="RvlinSearchMovements/mülltonne" unique_id=1357003311]
+position = Vector2(140, 100)
+
+[node name="3" type="Marker2D" parent="RvlinSearchMovements/mülltonne" unique_id=96062876]
+position = Vector2(140, 60)
+
+[node name="4" type="Marker2D" parent="RvlinSearchMovements/mülltonne" unique_id=1986247947]
+position = Vector2(100, 60)
+
+[node name="schuppen" type="Node2D" parent="RvlinSearchMovements" unique_id=770718042]
+
+[node name="1" type="Marker2D" parent="RvlinSearchMovements/schuppen" unique_id=1924943097]
+position = Vector2(560, 160)
+
+[node name="2" type="Marker2D" parent="RvlinSearchMovements/schuppen" unique_id=1643226595]
+position = Vector2(660, 160)
+
+[node name="3" type="Marker2D" parent="RvlinSearchMovements/schuppen" unique_id=1971938060]
+position = Vector2(760, 160)
+
+[node name="4" type="Marker2D" parent="RvlinSearchMovements/schuppen" unique_id=1945938759]
+position = Vector2(840, 100)
+
+[node name="baum" type="Node2D" parent="RvlinSearchMovements" unique_id=773419598]
+
+[node name="1" type="Marker2D" parent="RvlinSearchMovements/baum" unique_id=1977481633]
+position = Vector2(1200, 40)
+
+[node name="2" type="Marker2D" parent="RvlinSearchMovements/baum" unique_id=519597154]
+position = Vector2(1240, 80)
+
+[node name="3" type="Marker2D" parent="RvlinSearchMovements/baum" unique_id=2017035133]
+position = Vector2(1280, 80)
+
+[node name="4" type="Marker2D" parent="RvlinSearchMovements/baum" unique_id=262111601]
+position = Vector2(1320, 40)
+
+[node name="busch" type="Node2D" parent="RvlinSearchMovements" unique_id=888858758]
+
+[node name="1" type="Marker2D" parent="RvlinSearchMovements/busch" unique_id=632297758]
+position = Vector2(1180, 380)
+
+[node name="2" type="Marker2D" parent="RvlinSearchMovements/busch" unique_id=1468456507]
+position = Vector2(1220, 420)
+
+[node name="3" type="Marker2D" parent="RvlinSearchMovements/busch" unique_id=792739940]
+position = Vector2(1260, 420)
+
+[node name="4" type="Marker2D" parent="RvlinSearchMovements/busch" unique_id=357748226]
+position = Vector2(1220, 460)
+
+[node name="garten" type="Node2D" parent="RvlinSearchMovements" unique_id=61551919]
+
+[node name="1" type="Marker2D" parent="RvlinSearchMovements/garten" unique_id=1709073614]
+position = Vector2(560, 560)
+
+[node name="2" type="Marker2D" parent="RvlinSearchMovements/garten" unique_id=37180088]
+position = Vector2(620, 560)
+
+[node name="3" type="Marker2D" parent="RvlinSearchMovements/garten" unique_id=1827429802]
+position = Vector2(680, 560)
+
+[node name="4" type="Marker2D" parent="RvlinSearchMovements/garten" unique_id=58623681]
+position = Vector2(740, 560)
 
 [editable path="CameraWalls/CameraWall11"]
 [editable path="CameraWalls/CameraWall10"]

@@ -187,7 +187,161 @@ const DIALOGUES := {
 			"* Rvlin: Kommt zurück zum Treffpunkt./%"
 		],
 		"choices": []
+	},
+	
+	
+	"scene1_rvlin_mülltonne_first": {
+		"messages": [
+			"* Rvlin: Etwas hat hier vorhin gescheppert!/",
+			"* Rvlin: Ich habs genau gehört... hmmm.../%"
+		],
+		"choices": []
+	},
+
+	"scene1_rvlin_mülltonne_second": {
+		"messages": [
+			"* Rvlin: Etwas hat hier vorhin gescheppert.../%"
+		],
+		"choices": []
+	},
+
+	"scene1_rvlin_gebüsch_first": {
+		"messages": [
+			"* Rvlin: Ich glaube, ich habe dort etwas gesehen.../",
+			"* Rvlin: Aber ich trau mich nicht dahin, da könnten Zecken sein./%"
+		],
+		"choices": []
+	},
+
+	"scene1_rvlin_gebüsch_second": {
+		"messages": [
+			"* Rvlin: Wenn es ein Vogel war, dann muss er echt riesig gewesen sein./",
+			"* Rvlin: Vielleicht meinte Papa genau deshalb, man solle keine fremden Vögel füttern./%"
+		],
+		"choices": []
+	},
+
+	"scene1_rvlin_shed_0": {
+		"messages": [
+			"* Rvlin: Ah, Ari! Auch noch keinen gefunden?/",
+			"* Rvlin: Die anderen sind echt gut versteckt.../",
+			"* Rvlin: Lass uns aufteilen und die anderen einzeln suchen!/%"
+		],
+		"choices": []
+	},
+
+	"scene1_rvlin_shed_1": {
+		"messages": [
+			"* Rvlin: Ah, Ari! Schon jemanden gefunden, was?/%"
+		],
+		"choices": []
+	},
+
+	"scene1_rvlin_shed_2": {
+		"messages": [
+			"* Rvlin: ARI. WAS MEINST DU, DU WÜRDEST SEHEN, WAS ICH SAGE?/%"
+		],
+		"choices": []
+	},
+
+	"scene1_rvlin_gerätschuppen_second": {
+		"messages": [
+			"* Rvlin: Hmm.../%"
+		],
+		"choices": []
+	},
+
+	"scene1_rvlin_garten_first": {
+		"messages": [
+			"* Rvlin: Mhhhh... Ich liebe den Geruch von frischen Sonnenblumen./",
+			"* Rvlin: Huh? Du spürst den Geruch auch nicht? Komisch.../",
+			"\\C2"
+		],
+		"choices": [
+			{
+				"id": "scene1_rvlin_garten_choice",
+				"options": [
+					"Auch?",
+					"Ja, komisch"
+				]
+			}
+		]
+	},
+
+	"scene1_rvlin_garten_auch": {
+		"messages": [
+			"* Rvlin: Ah, äh... Die anderen meinten alle das selbe./",
+			"* Rvlin: Vielleicht bin ich besonders, haha./%"
+		],
+		"choices": []
+	},
+
+	"scene1_rvlin_garten_second": {
+		"messages": [
+			"* Rvlin: Die eine Sonnenblume da vorne ist die Größte von allen, wie ein Beschützer./",
+			"* Rvlin: Irgendwann will ich auch so etwas sein./",
+			"* Rvlin: Also nicht der Größte, aber wenigstens ein Beschützer, haha./%"
+		],
+		"choices": []
+	},
+
+	"scene1_rvlin_baum_first": {
+		"messages": [
+			"* Rvlin: Hmmm... Irgendwie stinkt es hier ein wenig, findest du nicht auch?/",
+			"\\C2"
+		],
+		"choices": [
+			{
+				"id": "scene1_rvlin_baum_choice",
+				"options": [
+					"Muss es schon",
+					"Nö"
+				]
+			}
+		]
+	},
+
+	"scene1_rvlin_baum_ja": {
+		"messages": [
+			"* Ari: Ja, aber ein bisschen stinken muss es schon./",
+			"* Rvlin: Fair./%"
+		],
+		"choices": []
+	},
+
+	"scene1_rvlin_baum_nein": {
+		"messages": [
+			"* Rvlin: Interessant... Noch nie hat ein Baum so viel und doch so bisschen gestunken.../%"
+		],
+		"choices": []
+	},
+
+	"scene1_rvlin_baum_second": {
+		"messages": [
+			"* Rvlin: Stinki Stinki, Baumi Baumi, hahaha/%"
+		],
+		"choices": []
+	},
+
+	"scene1_rvlin_goodbye": {
+		"messages": [
+			"* Rvlin: Also, ich geh dann auch mal weitersuchen!/",
+			"* Rvlin: Man sieht sich!/%"
+		],
+		"choices": []
+	},
+
+	"scene1_rvlin_found": {
+		"messages": [
+			"* Rvlin: Oh!/",
+			"* Rvlin: Ich wusste es doch!/",
+			"* Rvlin: Haha, naja, dein Sieg./",
+			"* Rvlin: Probieren über Studieren, wie man es eben so schön sagt!/",
+			"* Rvlin: Aber keine Sorge! I-Ich hol dich noch auf!/%"
+		],
+		"choices": []
 	}
+
 
 }
 

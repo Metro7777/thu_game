@@ -42,6 +42,14 @@ const HIDER_IDS := [
 	$Stage3Director
 )
 
+
+@onready var rvlin_search: RvlinSearchController = (
+	$RvlinSearchController
+)
+
+var reunion_wait_seconds := 4.0
+
+
 var main: Node = null
 
 var hider_interactions: Dictionary = {}
@@ -56,6 +64,12 @@ func _ready() -> void:
 	main = get_tree().current_scene
 
 	rvlin_interaction.set_interaction_enabled(false)
+	
+	
+	rvlin_search.reunion_ready.connect(
+		_on_rvlin_reunion_ready
+	)
+
 
 	stage_controller.stage_changed.connect(
 		_on_stage_changed
@@ -186,31 +200,33 @@ func _on_stage_changed(
 					"scene1_rvlin_intro"
 				)
 
+		
 		2:
-			rvlin_interaction.set_interaction_enabled(true)
-			
+			rvlin_interaction.set_interaction_enabled(false)
+
 			party_follow.start_tracking()
 
 			if auto_unlock_hiders:
 				for hider_name in HIDER_IDS:
 					unlock_hider(String(hider_name))
 
-			print(
-				"[HIDE N SEEK] Searching unlocked!"
-			)
+			rvlin_search.start_search()
 
-			print(
-				"[HIDE N SEEK] Progress: 0/%d"
-				% REQUIRED_HIDERS
-			)
+			print("[HIDE N SEEK] Searching unlocked!")
+			print("[HIDE N SEEK] Progress: 0/%d" % REQUIRED_HIDERS)
 
 		3:
+			rvlin_search.stop_search()
+
 			rvlin_interaction.set_interaction_enabled(false)
 			_set_all_hider_interactions(false)
 
 			print("[HIDE N SEEK] Stage 3: Reunion!")
 
-			stage_3_director.start_reunion()
+			stage_3_director.start_reunion(
+				reunion_wait_seconds
+			)
+
 
 		4:
 			rvlin_interaction.set_interaction_enabled(false)
@@ -276,12 +292,38 @@ func register_hider_found(hider_id: String) -> void:
 	)
 
 	# Drei Kinder gefunden?
-	if found_hiders.size() >= REQUIRED_HIDERS:
-		print(
-			"[HIDE N SEEK] Required hiders found!"
-		)
+	
+	var is_third := (
+		found_hiders.size() >= REQUIRED_HIDERS
+	)
 
-		stage_controller.advance_stage(2)
+	if is_third:
+		print("[HIDE N SEEK] Required hiders found!")
+		_set_all_hider_interactions(false)
+
+	# Der SearchController entscheidet jetzt,
+	# ob Rvlin den Fund mitbekommen hat.
+	rvlin_search.notify_hider_found(
+		hider_id,
+		is_third
+	)
+
+
+func _on_rvlin_reunion_ready(third_was_seen: bool) -> void:
+	if not stage_controller.is_stage_active(2):
+		return
+
+	reunion_wait_seconds = (
+		10.0 if third_was_seen else 4.0
+	)
+
+	print(
+		"[HIDE N SEEK] Reunion cooldown: %.1f seconds"
+		% reunion_wait_seconds
+	)
+
+	stage_controller.advance_stage(2)
+
 
 
 # ==========================================
@@ -358,13 +400,13 @@ func receive_choice_packet(
 # RVLIN INTERACTION
 # ==========================================
 
+
 func _on_rvlin_interacted() -> void:
 	if not stage_controller.is_stage_active(2):
 		return
 
-	print(
-		"[HIDE N SEEK] Rvlin interacted during Stage 2!"
-	)
+	rvlin_search.on_rvlin_interacted()
+
 
 
 # ==========================================

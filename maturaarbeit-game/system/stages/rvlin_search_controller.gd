@@ -221,6 +221,19 @@ func _change_spot() -> bool:
 	return true
 
 
+func _set_ari_collision_ignored(ignore: bool) -> void:
+	if not is_instance_valid(ari):
+		return
+	if not is_instance_valid(rvlin):
+		return
+
+	if ignore:
+		rvlin.add_collision_exception_with(ari)
+		ari.add_collision_exception_with(rvlin)
+	else:
+		rvlin.remove_collision_exception_with(ari)
+		ari.remove_collision_exception_with(rvlin)
+
 
 
 func _update_marker_patrol(delta: float) -> void:
@@ -396,40 +409,53 @@ func _walk_to(
 	return true
 
 
+
 func _leave_screen(token: int) -> bool:
 	interaction.set_interaction_enabled(false)
+	_set_ari_collision_ignored(true)
+
+	var escaped := false
 
 	if not _on_screen(rvlin.global_position):
+		escaped = true
+	else:
+		for attempt in range(4):
+			if not _valid(token):
+				break
+
+			var destination := _find_offscreen_destination()
+
+			if destination.distance_to(
+				rvlin.global_position
+			) < 10.0:
+				break
+
+			await _walk_to(
+				destination,
+				running_speed,
+				token
+			)
+
+			if not _valid(token):
+				break
+
+			if not _on_screen(rvlin.global_position):
+				escaped = true
+				break
+
+	if escaped and _valid(token):
 		_hide_rvlin()
-		return true
 
-	for attempt in range(4):
-		if not _valid(token):
-			return false
+	# Auch bei Abbruch oder Fehlschlag aufraeumen.
+	_set_ari_collision_ignored(false)
 
-		var destination := _find_offscreen_destination()
-
-		if destination.distance_to(rvlin.global_position) < 10.0:
-			break
-
-		var reached: bool = await _walk_to(
-			destination,
-			running_speed,
-			token
+	if not escaped and _valid(token):
+		push_warning(
+			"[RVLIN SEARCH] Could not leave camera view."
 		)
 
-		if not _valid(token):
-			return false
+	return escaped and _valid(token)
 
-		if not _on_screen(rvlin.global_position):
-			_hide_rvlin()
-			return true
-
-		if not reached:
-			break
-
-	push_warning("[RVLIN SEARCH] Could not leave camera view.")
-	return false
 
 
 
@@ -643,11 +669,19 @@ func _hint_routine(
 		# Er darf jetzt zum naechsten
 		# unsichtbaren Suchort wechseln.
 		offscreen_elapsed = SPOT_CHANGE_DELAY
+	
 	else:
 		offscreen_elapsed = 0.0
+
+		# Weglaufen fehlgeschlagen.
+		# Rvlin muss wieder ansprechbar sein.
+		interaction.set_interaction_enabled(true)
+
 		push_warning(
-			"[RVLIN SEARCH] Goodbye exit failed."
+			"[RVLIN SEARCH] Goodbye exit failed. "
+			+ "Interaction restored."
 		)
+
 
 	_run_patrol(token, false)
 

@@ -34,6 +34,7 @@ var current_point := 1
 var next_point := 1
 var point_wait := 0.0
 var offscreen_elapsed := 0.0
+var last_spot_wait_reason: String = ""
 
 
 const OFFSETS := [
@@ -174,35 +175,58 @@ func _available_spots() -> Array[String]:
 	return result
 
 
+func _report_spot_wait(reason: String) -> void:
+	if last_spot_wait_reason == reason:
+		return
+
+	last_spot_wait_reason = reason
+
+	print(
+		"[RVLIN SEARCH] Waiting: %s"
+		% reason
+	)
+
+
+
 func _change_spot() -> bool:
 	var candidates := _available_spots()
+	var chosen_hider := ""
 
 	if first_spot_pending:
-		# Der allererste Suchort ist immer
-		# der Geraeteschuppen.
 		if not candidates.has("Hider3"):
+			_report_spot_wait(
+				"Initial shed spot not available."
+			)
 			return false
 
-		current_hider = "Hider3"
-		first_spot_pending = false
+		chosen_hider = "Hider3"
 	else:
-		# Nicht wieder denselben Spot waehlen.
 		candidates.erase(current_hider)
 
 		if candidates.is_empty():
+			_report_spot_wait(
+				"No eligible offscreen spot."
+			)
 			return false
 
-		current_hider = candidates[
+		chosen_hider = candidates[
 			rng.randi_range(0, candidates.size() - 1)
 		]
 
-	var marker := _movement_marker(current_hider, 1)
+	var marker := _movement_marker(chosen_hider, 1)
 
 	if marker == null:
+		_report_spot_wait(
+			"Missing marker for %s" % chosen_hider
+		)
 		return false
 
-	# Nur erlaubt, weil der alte Standort
-	# OFFSCREEN ist und der neue es auch ist.
+	var previous_hider := current_hider
+
+	current_hider = chosen_hider
+	first_spot_pending = false
+	last_spot_wait_reason = ""
+
 	rvlin.global_position = marker.global_position
 
 	current_point = 1
@@ -214,11 +238,16 @@ func _change_spot() -> bool:
 	interaction.set_interaction_enabled(true)
 
 	print(
-		"[RVLIN SEARCH] New spot: %s"
-		% current_hider
+		"[RVLIN SEARCH] Spot: %s -> %s | Position: %s"
+		% [
+			previous_hider,
+			current_hider,
+			rvlin.global_position
+		]
 	)
 
 	return true
+
 
 
 func _set_ari_collision_ignored(ignore: bool) -> void:

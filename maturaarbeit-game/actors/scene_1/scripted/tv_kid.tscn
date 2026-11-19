@@ -1,3 +1,6 @@
 [gd_scene format=3 uid="uid://cg7ahnc58c3rf"]
 
+[ext_resource type="Texture2D" uid="uid://br5h7rkndr8kx" path="res://textures/sprites/hollow_npc.png" id="1_0f80o"]
+
 [node name="TvKid" type="Sprite2D" unique_id=669869145]
+texture = ExtResource("1_0f80o")

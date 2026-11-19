@@ -15,6 +15,7 @@
 [ext_resource type="Script" uid="uid://0c6te6u00nvi" path="res://system/following/party_follow_controller.gd" id="12_arrd2"]
 [ext_resource type="Script" uid="uid://c68wwm8ck76ie" path="res://system/stages/stage_3_director.gd" id="13_gxed2"]
 [ext_resource type="Script" uid="uid://bb0y5kx63mslm" path="res://system/stages/rvlin_search_controller.gd" id="14_cad17"]
+[ext_resource type="Script" uid="uid://ciiyuh8l2rohu" path="res://system/stages/stage_4_director.gd" id="15_px8up"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_obgb2"]
 texture = ExtResource("1_yj4jp")
@@ -79,6 +80,7 @@ agent_radius = 16.0
 [node name="room_1_0" type="Node2D" unique_id=794505772]
 y_sort_enabled = true
 script = ExtResource("1_obgb2")
+auto_unlock_hiders = null
 
 [node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=525780227]
 z_index = -1
@@ -233,6 +235,9 @@ script = ExtResource("12_arrd2")
 
 [node name="Stage3Director" type="Node2D" parent="." unique_id=1824095526]
 script = ExtResource("13_gxed2")
+
+[node name="Stage4Director" type="Node2D" parent="." unique_id=72253762]
+script = ExtResource("15_px8up")
 
 [node name="NavigationRegion2D" type="NavigationRegion2D" parent="." unique_id=262902182]
 navigation_polygon = SubResource("NavigationPolygon_l0cr5")

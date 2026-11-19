@@ -47,6 +47,12 @@ const HIDER_IDS := [
 	$RvlinSearchController
 )
 
+
+@onready var stage_4_director: Stage4Director = (
+	$Stage4Director
+)
+
+
 var reunion_wait_seconds := 4.0
 
 
@@ -414,10 +420,24 @@ func receive_choice_packet(
 				"dialogue:scene1_stage4_tv_alarm"
 			):
 				return
-
+			
+			stage_4_director.finish_alarm()
 			print(
 				"[STAGE 4] TV alarm dialogue completed!"
 			)
+			
+		
+		"stage4_rvlin_finished":
+			if not stage_controller.is_stage_active(4):
+				return
+
+			if String(packet.get("from", "")) != (
+				"dialogue:scene1_stage4_rvlin_final"
+			):
+				return
+
+			stage_4_director.begin_alarm()
+
 
 
 

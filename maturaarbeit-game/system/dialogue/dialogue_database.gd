@@ -332,23 +332,24 @@ const DIALOGUES := {
 	},
 	
 	
+
 	"scene1_stage4_rvlin_final": {
 		"messages": [
 			"* Rvlin: Juhu, wir haben sie alle gefunden! Danke für deine Hilfe Ari!/",
-			"* Rvlin: Noch eine Runde jungs?/%"
+			"* Rvlin: Noch eine Runde jungs?/",
+			"* Kind: Boah und ich dachte ihr findet mich nie!/",
+			"* Kind: Bro dein Versteck hätte selbst eine Kartoffel aufspüren können/%"
 		],
 		"choices": [],
 		"on_finish": [
 			{
 				"from": "dialogue:scene1_stage4_rvlin_final",
-				"to": "dialogue_box",
-				"action": "start_dialogue",
-				"payload": {
-					"dialogue_id": "scene1_stage4_tv_alarm"
-				}
+				"to": "stage:hide_and_seek",
+				"action": "stage4_rvlin_finished"
 			}
 		]
 	},
+
 
 	"scene1_stage4_tv_alarm": {
 		"messages": [

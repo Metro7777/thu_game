@@ -333,12 +333,27 @@ const DIALOGUES := {
 	
 	
 
+	
 	"scene1_stage4_rvlin_final": {
 		"messages": [
 			"* Rvlin: Juhu, wir haben sie alle gefunden! Danke für deine Hilfe Ari!/",
 			"* Rvlin: Noch eine Runde jungs?/",
 			"* Kind: Boah und ich dachte ihr findet mich nie!/",
-			"* Kind: Bro dein Versteck hätte selbst eine Kartoffel aufspüren können/%"
+			"* Kind: Bro dein Versteck hätte selbst eine Kartoffel aufspüren können/",
+			"* Kind: Ja, aber du hast selbst die ganze Zeit gelacht!/",
+			"* Kind: Ey, ich hab euch schon von Weitem gehört!/",
+			"* Kind: Nächstes Mal verstecke ich mich viel besser!/",
+			"* Rvlin: Haha, dann wird die nächste Runde spannend!/%"
+		],
+		"speaker_nodes": [
+			"Rvlin_seeker",
+			"Rvlin_seeker",
+			"Hider1",
+			"Hider2",
+			"Hider3",
+			"Hider4",
+			"Hider5",
+			"Rvlin_seeker"
 		],
 		"choices": [],
 		"on_finish": [
@@ -350,12 +365,27 @@ const DIALOGUES := {
 		]
 	},
 
+	"scene1_stage4_tv_shout": {
+		"messages": [
+			"* Kind: BRUBS!/%"
+		],
+		"speaker_nodes": ["TvKid"],
+		"choices": [],
+		"on_finish": [
+			{
+				"from": "dialogue:scene1_stage4_tv_shout",
+				"to": "stage:hide_and_seek",
+				"action": "stage4_tv_shout_finished"
+			}
+		]
+	},
 
 	"scene1_stage4_tv_alarm": {
 		"messages": [
-			"* Kind: Jungs, JUNGS, BRUBS!!!/",
+			"* Kind: Jungs, JUNGS!/",
 			"* Kind: Schnell, schnell! Gleich kommt's im Fernsehen!/%"
 		],
+		"speaker_nodes": ["TvKid", "TvKid"],
 		"choices": [],
 		"on_finish": [
 			{
@@ -365,6 +395,7 @@ const DIALOGUES := {
 			}
 		]
 	},
+
 
 
 
@@ -471,3 +502,19 @@ static func get_finish_packets(
 	)
 
 	return packets.duplicate(true)
+	
+
+static func get_speaker_node(
+	dialogue_id: String,
+	message_index: int
+) -> String:
+	if not DIALOGUES.has(dialogue_id):
+		return ""
+
+	var entry: Dictionary = DIALOGUES[dialogue_id]
+	var speakers: Array = entry.get("speaker_nodes", [])
+
+	if message_index < 0 or message_index >= speakers.size():
+		return ""
+
+	return String(speakers[message_index])

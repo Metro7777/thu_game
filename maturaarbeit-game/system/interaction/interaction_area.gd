@@ -26,6 +26,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
 		interacted.emit()
 		get_viewport().set_input_as_handled()
+		
+	
+	if event.is_action_pressed("interact"):
+		var npc := get_parent() as CharacterBody2D
+
+		if npc != null:
+			var box := (
+				get_tree().get_first_node_in_group("dialogue_box")
+				as DialogueBox
+			)
+
+			if box != null:
+				box.set_interacting_actor(npc)
+
+		interacted.emit()
+		get_viewport().set_input_as_handled()
+
 
 
 func _on_body_entered(body: Node2D) -> void:

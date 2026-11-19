@@ -72,3 +72,16 @@ func _change_stage(new_stage: int) -> void:
 		previous_stage,
 		new_stage
 	)
+	
+
+func dev_jump_to_stage(target_stage: int) -> void:
+	if not GameConfig.dev_mode:
+		return
+
+	if current_stage != 0:
+		push_warning(
+			"[STAGE DEV] Stage flow already active."
+		)
+		return
+
+	_change_stage(target_stage)

@@ -3,6 +3,9 @@ extends Node2D
 
 signal finished
 
+signal message_started(message_index: int)
+
+
 signal choice_selected(
 	choice_set: int,
 	option_index: int,
@@ -328,6 +331,9 @@ func _load_message() -> void:
 	effects.reset()
 
 	queue_redraw()
+	
+	message_started.emit(msg_no)
+
 	
 	
 

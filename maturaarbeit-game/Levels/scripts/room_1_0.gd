@@ -159,10 +159,23 @@ func _setup_hiders() -> void:
 # SUBSCENE START
 # ==========================================
 
+
 func _on_subscene_start_requested(
 	subscene_id: String
 ) -> void:
 	if not is_inside_tree():
+		return
+
+	if subscene_id == "tv_scene":
+		if not GameConfig.dev_mode:
+			return
+
+		print("[STAGE 4 DEV] Starting TV Scene.")
+
+		if not stage_3_director.snap_circle_for_dev():
+			return
+
+		stage_controller.dev_jump_to_stage(4)
 		return
 
 	if subscene_id != "hide_and_seek":
@@ -171,6 +184,7 @@ func _on_subscene_start_requested(
 	print("[HIDE N SEEK] Starting stage flow.")
 
 	stage_controller.start_stage_flow()
+
 
 
 # ==========================================
@@ -412,6 +426,18 @@ func receive_choice_packet(
 			stage_controller.advance_stage(1)
 			
 		
+		"stage4_tv_shout_finished":
+			if not stage_controller.is_stage_active(4):
+				return
+
+			if String(packet.get("from", "")) != (
+				"dialogue:scene1_stage4_tv_shout"
+			):
+				return
+
+			stage_4_director.start_entrance()
+
+
 		"stage4_tv_alarm_finished":
 			if not stage_controller.is_stage_active(4):
 				return
@@ -485,10 +511,19 @@ func _exit_tree() -> void:
 			callback
 		)
 
+
 func _on_ari_reached_circle() -> void:
 	if not stage_controller.is_stage_active(3):
 		return
 
 	print("[HIDE N SEEK] Reunion completed!")
+
+	if is_instance_valid(main):
+		if main.has_method("advance_subscene_to"):
+			main.call(
+				"advance_subscene_to",
+				"hide_and_seek",
+				"tv_scene"
+			)
 
 	stage_controller.advance_stage(3)

@@ -5,15 +5,20 @@ signal subscene_terminated(subscene_id: String)
 
 const DEV_ADDRESS := "dev"
 
-# Maximal vier Subscenes pro Room.
+# Maximal drei Subscenes pro Room.
 const SUBSCENES_BY_ROOM := {
 	"room_1_0": [
 		{
 			"id": "hide_and_seek",
 			"name": "Hide n Seek"
+		},
+		{
+			"id": "tv_scene",
+			"name": "TV Scene"
 		}
 	]
 }
+
 
 @onready var ari: CharacterBody2D = $Ari
 @onready var dialogue_box: DialogueBox = $DialogueBox
@@ -45,6 +50,7 @@ func _ready() -> void:
 	)
 
 
+
 func _input(event: InputEvent) -> void:
 	if not GameConfig.dev_mode:
 		return
@@ -54,7 +60,7 @@ func _input(event: InputEvent) -> void:
 
 	var key := event as InputEventKey
 
-	if not key.pressed or key.echo or not key.shift_pressed:
+	if not key.pressed or key.echo:
 		return
 
 	if dialogue_box.active or subscene_transitioning:
@@ -62,15 +68,22 @@ func _input(event: InputEvent) -> void:
 
 	match key.physical_keycode:
 		KEY_0:
+			if not key.shift_pressed:
+				return
+
 			dialogue_box.start_dialogue("dev_shortcut")
 
 		KEY_9:
+			if not key.shift_pressed and not key.meta_pressed:
+				return
+
 			_dev_show_subscene_menu()
 
 		_:
 			return
 
 	get_viewport().set_input_as_handled()
+
 
 
 # ==========================================
@@ -213,6 +226,22 @@ func start_subscene(subscene_id: String) -> void:
 	)
 
 	subscene_start_requested.emit(subscene_id)
+
+
+
+func advance_subscene_to(
+	from_id: String,
+	to_id: String
+) -> void:
+	if active_subscene_id != from_id:
+		return
+
+	active_subscene_id = to_id
+
+	_log_subscene(
+		"CONTINUED: %s -> %s"
+		% [from_id, to_id]
+	)
 
 
 func terminate_subscene(subscene_id: String) -> void:

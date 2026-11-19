@@ -4,22 +4,24 @@ extends Node
 
 const MOVEMENT_LOCK: StringName = &"stage4_alarm"
 
-@export var arrival_seconds := 0.8
+@export var camera_seconds := 0.7
+@export var tv_kid_speed := 260.0
 
 @onready var tv_kid: Sprite2D = (
-	$"../Actors/TvKid"
+	get_node_or_null("../Actors/TvKid") as Sprite2D
 )
 
 @onready var spawn_marker: Marker2D = (
-	$"../Stage4Markers/TVKidSpawn"
+	get_node_or_null("../SpawnPoints/tvkidspawn") as Marker2D
 )
 
-@onready var shout_marker: Marker2D = (
-	$"../Stage4Markers/TVKidShout"
+@onready var final_marker: Marker2D = (
+	get_node_or_null("../Keypoints/final") as Marker2D
 )
 
-@onready var ari: Node = (
+@onready var ari: CharacterBody2D = (
 	get_tree().get_first_node_in_group("player")
+	as CharacterBody2D
 )
 
 @onready var dialogue_box: DialogueBox = (
@@ -27,24 +29,33 @@ const MOVEMENT_LOCK: StringName = &"stage4_alarm"
 	as DialogueBox
 )
 
-@onready var final_marker: Marker2D = (
-	$"../Keypoints/final"
-)
-
-func get_camera_target() -> Vector2:
-	return (
-		final_marker.global_position
-		+ Vector2(0.0, -20.0)
-	)
-
+var player_camera: Camera2D
+var focus_camera: Camera2D
+var camera_return_position := Vector2.ZERO
 
 
 var running := false
+var entering := false
 
 
 func _ready() -> void:
 	if tv_kid != null:
 		tv_kid.hide()
+
+	if is_instance_valid(ari):
+		player_camera = (
+			ari.get_node_or_null("Camera2D") as Camera2D
+		)
+
+
+func get_camera_target() -> Vector2:
+	if final_marker == null:
+		return Vector2.ZERO
+
+	return (
+		final_marker.global_position
+		+ Vector2(0.0, -20.0)
+	)
 
 
 func begin_alarm() -> void:
@@ -54,7 +65,7 @@ func begin_alarm() -> void:
 	if (
 		tv_kid == null
 		or spawn_marker == null
-		or shout_marker == null
+		or final_marker == null
 		or dialogue_box == null
 		or not is_instance_valid(ari)
 	):
@@ -64,37 +75,117 @@ func begin_alarm() -> void:
 		return
 
 	running = true
+	entering = false
 
 	ari.call(
 		"request_movement_lock",
 		MOVEMENT_LOCK
 	)
 
-	_run_alarm()
+	# Der vorherige Dialog muss zuerst
+	# vollständig abgewickelt werden.
+	call_deferred("_start_shout_dialogue")
 
 
-func _run_alarm() -> void:
+func _start_shout_dialogue() -> void:
+	if not running or not is_inside_tree():
+		return
+
+	if dialogue_box.active:
+		push_warning(
+			"[STAGE 4] Dialogue still active before BRUBS."
+		)
+		return
+
+	print("[STAGE 4] BRUBS!")
+
+	dialogue_box.start_dialogue(
+		"scene1_stage4_tv_shout"
+	)
+
+
+func start_entrance() -> void:
+	if not running or entering:
+		return
+
+	entering = true
+	_run_entrance()
+
+
+func _run_entrance() -> void:
+	if not is_instance_valid(player_camera):
+		push_error("[STAGE 4] Player camera missing.")
+		finish_alarm()
+		return
+
+	# Eigene Kamera für die Cutscene.
+	focus_camera = Camera2D.new()
+	focus_camera.name = "Stage4FocusCamera"
+
+	get_parent().add_child(focus_camera)
+
+	focus_camera.zoom = player_camera.zoom
+	camera_return_position = (
+		player_camera.get_screen_center_position()
+	)
+
+	focus_camera.global_position = camera_return_position
+
+
+	focus_camera.make_current()
+
+	print("[STAGE 4] Camera moving to final.")
+
+	var camera_tween := create_tween()
+
+	camera_tween.tween_property(
+		focus_camera,
+		"global_position",
+		get_camera_target(),
+		camera_seconds
+	).set_trans(
+		Tween.TRANS_SINE
+	).set_ease(
+		Tween.EASE_IN_OUT
+	)
+
+	await camera_tween.finished
+
+	if not is_inside_tree() or not running:
+		return
+
+	# Erst nach dem Kameraschwenk erscheint das Kind.
 	tv_kid.global_position = spawn_marker.global_position
 	tv_kid.show()
 
 	print("[STAGE 4] TV kid entering!")
 
-	var tween := create_tween()
-
-	tween.tween_property(
-		tv_kid,
-		"global_position",
-		shout_marker.global_position,
-		arrival_seconds
-	).set_trans(
-		Tween.TRANS_SINE
-	).set_ease(
-		Tween.EASE_OUT
+	var travel_distance: float = (
+		tv_kid.global_position.distance_to(
+			final_marker.global_position
+		)
 	)
 
-	await tween.finished
+	var travel_duration: float = (
+		travel_distance / maxf(tv_kid_speed, 1.0)
+	)
 
-	if not is_inside_tree():
+	
+	var arrival_tween := create_tween()
+
+	arrival_tween.tween_property(
+		tv_kid,
+		"global_position",
+		final_marker.global_position + Vector2(0.0, -40.0),
+		travel_duration
+	).set_trans(
+		Tween.TRANS_LINEAR
+	)
+
+
+	await arrival_tween.finished
+
+	if not is_inside_tree() or not running:
 		return
 
 	print("[STAGE 4] TV kid arrived!")
@@ -109,6 +200,36 @@ func finish_alarm() -> void:
 		return
 
 	running = false
+	entering = false
+
+	_return_camera_to_ari()
+
+
+func _return_camera_to_ari() -> void:
+	if is_instance_valid(focus_camera):
+		print("[STAGE 4] Camera returning to Ari.")
+
+		var camera_tween := create_tween()
+
+		camera_tween.tween_property(
+			focus_camera,
+			"global_position",
+			camera_return_position,
+			camera_seconds
+		).set_trans(
+			Tween.TRANS_SINE
+		).set_ease(
+			Tween.EASE_IN_OUT
+		)
+
+		await camera_tween.finished
+
+	if is_instance_valid(player_camera):
+		player_camera.make_current()
+
+	if is_instance_valid(focus_camera):
+		focus_camera.queue_free()
+		focus_camera = null
 
 	if is_instance_valid(ari):
 		ari.call(
@@ -117,3 +238,15 @@ func finish_alarm() -> void:
 		)
 
 	print("[STAGE 4] TV alarm sequence completed!")
+
+
+func _exit_tree() -> void:
+	# Sicherheitsnetz bei einem Room-Reset.
+	if is_instance_valid(player_camera):
+		player_camera.make_current()
+
+	if is_instance_valid(ari):
+		ari.call(
+			"release_movement_lock",
+			MOVEMENT_LOCK
+		)

@@ -18,10 +18,18 @@ var current_dialogue_id := ""
 var runtime_choice_active := false
 var runtime_choice_packets: Array[Dictionary] = []
 
+var interaction_actor: CharacterBody2D = null
+
+
 
 func _ready() -> void:
 	add_to_group("dialogue_box")
 	call_deferred("_register_choice_receiver")
+	
+	writer.message_started.connect(
+		_on_writer_message_started
+	)
+
 
 	writer.finished.connect(
 		_on_writer_finished
@@ -174,6 +182,7 @@ func _on_writer_finished() -> void:
 	var finished_dialogue_id := current_dialogue_id
 
 	active = false
+	interaction_actor = null
 	hide()
 
 	var finish_packets := (
@@ -277,3 +286,98 @@ func set_position_above(enabled: bool) -> void:
 	else:
 		panel.position.y = 160.0
 		writer.position.y = 170.0
+
+
+func set_interacting_actor(
+	actor: CharacterBody2D
+) -> void:
+	interaction_actor = actor
+
+
+func _on_writer_message_started(
+	message_index: int
+) -> void:
+	if runtime_choice_active:
+		return
+
+	var actor_id := DialogueDatabase.get_speaker_node(
+		current_dialogue_id,
+		message_index
+	)
+
+	if actor_id.is_empty():
+		var messages := DialogueDatabase.get_dialogue(
+			current_dialogue_id
+		)
+
+		if message_index < 0 or message_index >= messages.size():
+			return
+
+		var message := messages[message_index]
+
+		if message.begins_with("* Rvlin:"):
+			actor_id = "Rvlin_seeker"
+
+	var actor: Node2D = null
+
+	if not actor_id.is_empty():
+		var loader := (
+			get_parent().get_node_or_null("LevelLoader")
+		)
+
+		if loader == null:
+			return
+
+		var room := loader.get("current_room") as Node2D
+
+		if not is_instance_valid(room):
+			return
+
+		actor = room.get_node_or_null(
+			"Actors/" + actor_id
+		) as Node2D
+
+	elif is_instance_valid(interaction_actor):
+		actor = interaction_actor
+
+	_shake_actor(actor)
+
+
+func _shake_actor(actor: Node2D) -> void:
+	if not is_instance_valid(actor):
+		return
+
+	var visual := (
+		actor.get_node_or_null("Sprite2D") as Node2D
+	)
+
+	if visual == null and actor is Sprite2D:
+		visual = actor
+
+	if visual == null:
+		return
+
+	var home := visual.position
+
+	var tween := visual.create_tween()
+
+	tween.tween_property(
+		visual,
+		"position",
+		home + Vector2(-2.0, 0.0),
+		0.04
+	)
+
+	tween.tween_property(
+		visual,
+		"position",
+		home + Vector2(2.0, 0.0),
+		0.06
+	)
+
+	tween.tween_property(
+		visual,
+		"position",
+		home,
+		0.04
+	)

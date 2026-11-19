@@ -610,20 +610,22 @@ func on_rvlin_interacted() -> void:
 	_hint_routine(serial, hider_id, previous_visits)
 
 
+
 func _hint_dialogue_id(
 	hider_id: String,
 	previous_visits: int
 ) -> String:
-	var name: String = SPOT_MARKERS[hider_id]
+	var spot_name: String = SPOT_MARKERS[hider_id]
 
 	if previous_visits > 0:
-		return "scene1_rvlin_%s_second" % name
+		return "scene1_rvlin_%s_second" % spot_name
 
 	if hider_id == "Hider3":
 		var found: Dictionary = room.get("found_hiders")
 		return "scene1_rvlin_shed_%d" % mini(found.size(), 2)
 
-	return "scene1_rvlin_%s_first" % name
+	return "scene1_rvlin_%s_first" % spot_name
+
 
 
 func _speak(dialogue_id: String, token: int) -> void:

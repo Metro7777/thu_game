@@ -467,21 +467,6 @@ func _rvlin_has_line_of_sight() -> bool:
 	return hit.is_empty()
 
 
-		# Tatsächlich zurückgelegte Route speichern.
-	if approach_trace[
-		approach_trace.size() - 1
-	].distance_to(rvlin.global_position) >= 1.0:
-		approach_trace.append(
-			rvlin.global_position
-		)
-
-	rvlin.velocity = Vector2.ZERO
-
-	push_warning("[STAGE 3] Approach timed out.")
-
-	return false
-
-
 # ==========================================
 # DIALOGUE
 # ==========================================
@@ -785,6 +770,69 @@ func _arrange_circle() -> void:
 
 	print("[STAGE 3] NPC collisions restored!")
 
+
+func snap_circle_for_dev() -> bool:
+	if not GameConfig.dev_mode:
+		return false
+
+	if not is_instance_valid(ari):
+		return false
+
+	if not is_instance_valid(rvlin):
+		return false
+
+	var participants: Array[CharacterBody2D] = [rvlin]
+
+	for child in actors.get_children():
+		var hider := child as CharacterBody2D
+
+		if hider == null:
+			continue
+
+		if String(hider.name).begins_with("Hider"):
+			participants.append(hider)
+
+	if participants.size() != 6:
+		push_error(
+			"[STAGE 4 DEV] Expected 6 NPCs."
+		)
+		return false
+
+	party_follow.stop_tracking()
+	circle_ready = false
+
+	var center := final_point.global_position
+	var gap_direction := Vector2.DOWN
+	var gap_angle := gap_direction.angle()
+
+	circle_gap_position = (
+		center + gap_direction * CIRCLE_RADIUS
+	)
+
+	ari.global_position = circle_gap_position
+	ari.velocity = Vector2.ZERO
+
+	for i in range(participants.size()):
+		var angle := (
+			gap_angle
+			+ TAU * float(i + 1) / 7.0
+		)
+
+		var target := (
+			center
+			+ Vector2.RIGHT.rotated(angle)
+			* CIRCLE_RADIUS
+		)
+
+		var npc := participants[i]
+		npc.velocity = Vector2.ZERO
+		npc.global_position = target
+
+	print(
+		"[STAGE 4 DEV] Circle and Ari positioned."
+	)
+
+	return true
 
 # ==========================================
 # ARI ENTERS CIRCLE

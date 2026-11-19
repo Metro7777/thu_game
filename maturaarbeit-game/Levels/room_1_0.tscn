@@ -16,6 +16,7 @@
 [ext_resource type="Script" uid="uid://c68wwm8ck76ie" path="res://system/stages/stage_3_director.gd" id="13_gxed2"]
 [ext_resource type="Script" uid="uid://bb0y5kx63mslm" path="res://system/stages/rvlin_search_controller.gd" id="14_cad17"]
 [ext_resource type="Script" uid="uid://ciiyuh8l2rohu" path="res://system/stages/stage_4_director.gd" id="15_px8up"]
+[ext_resource type="Script" uid="uid://dmmxq2m7jvmbo" path="res://system/interaction/interaction_area.gd" id="17_xtusm"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_obgb2"]
 texture = ExtResource("1_yj4jp")
@@ -77,10 +78,12 @@ polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3, 4), PackedInt32
 outlines = Array[PackedVector2Array]([PackedVector2Array(180, -380, 360, -380, 360, 80, 540, 80, 740, 80, 740, -100, 640, -100, 640, -300, 840, -300, 840, -140, 940, -140, 940, -240, 1240, -240, 1240, -120, 1360, -120, 1360, 40, 1380, 40, 1380, 80, 1400, 80, 1400, 120, 1420, 120, 1420, 200, 1520, 200, 1520, 400, 1380, 400, 1380, 360, 1340, 360, 1340, 380, 1300, 380, 1300, 420, 1280, 420, 1280, 460, 1360, 460, 1360, 580, 1280, 580, 1280, 700, 1180, 700, 1180, 800, 1040, 800, 1040, 740, 860, 740, 860, 640, 700, 640, 700, 680, 500, 680, 500, 520, 380, 520, 380, 340, 80, 340, 80, 120, -280, 120, -280, -80, 180, -80)])
 agent_radius = 16.0
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_l0cr5"]
+size = Vector2(150, 20)
+
 [node name="room_1_0" type="Node2D" unique_id=794505772]
 y_sort_enabled = true
 script = ExtResource("1_obgb2")
-auto_unlock_hiders = null
 
 [node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=525780227]
 z_index = -1
@@ -321,6 +324,16 @@ position = Vector2(680, 560)
 
 [node name="4" type="Marker2D" parent="RvlinSearchMovements/garten" unique_id=58623681]
 position = Vector2(740, 560)
+
+[node name="ActionZones" type="Node2D" parent="RvlinSearchMovements" unique_id=1120074848]
+
+[node name="BuildingBarrier" type="Area2D" parent="RvlinSearchMovements/ActionZones" unique_id=1819788675]
+script = ExtResource("17_xtusm")
+metadata/_custom_type_script = "uid://dmmxq2m7jvmbo"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RvlinSearchMovements/ActionZones/BuildingBarrier" unique_id=1840948153]
+position = Vector2(270, -390)
+shape = SubResource("RectangleShape2D_l0cr5")
 
 [editable path="CameraWalls/CameraWall11"]
 [editable path="CameraWalls/CameraWall10"]

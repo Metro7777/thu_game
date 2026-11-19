@@ -331,21 +331,21 @@ position = Vector2(680, 560)
 [node name="4" type="Marker2D" parent="RvlinSearchMovements/garten" unique_id=58623681]
 position = Vector2(740, 560)
 
-[node name="ActionZones" type="Node2D" parent="RvlinSearchMovements" unique_id=1120074848]
+[node name="ActionZones" type="Node2D" parent="." unique_id=1120074848]
 
-[node name="BuildingBarrierOutside" type="Area2D" parent="RvlinSearchMovements/ActionZones" unique_id=1819788675]
+[node name="BuildingBarrierOutside" type="Area2D" parent="ActionZones" unique_id=1819788675]
 script = ExtResource("17_xtusm")
 metadata/_custom_type_script = "uid://dmmxq2m7jvmbo"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="RvlinSearchMovements/ActionZones/BuildingBarrierOutside" unique_id=1840948153]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ActionZones/BuildingBarrierOutside" unique_id=1840948153]
 position = Vector2(270, -390)
 shape = SubResource("RectangleShape2D_l0cr5")
 
-[node name="BuildingBarrierInside" type="Area2D" parent="RvlinSearchMovements/ActionZones" unique_id=1226269233]
+[node name="BuildingBarrierInside" type="Area2D" parent="ActionZones" unique_id=1226269233]
 script = ExtResource("17_xtusm")
 metadata/_custom_type_script = "uid://dmmxq2m7jvmbo"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="RvlinSearchMovements/ActionZones/BuildingBarrierInside" unique_id=1274211615]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ActionZones/BuildingBarrierInside" unique_id=1274211615]
 position = Vector2(180, -1010)
 shape = SubResource("RectangleShape2D_l0cr5")
 

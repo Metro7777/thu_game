@@ -228,14 +228,23 @@ func _on_stage_changed(
 			)
 
 
+		
 		4:
 			rvlin_interaction.set_interaction_enabled(false)
-
 			_set_all_hider_interactions(false)
 
-			print(
-				"[HIDE N SEEK] Stage 4: TV!"
+			print("[HIDE N SEEK] Stage 4: TV!")
+
+			if dialogue_box == null:
+				push_error(
+					"[STAGE 4] DialogueBox missing."
+				)
+				return
+
+			dialogue_box.start_dialogue(
+				"scene1_stage4_rvlin_final"
 			)
+
 
 
 # ==========================================
@@ -375,6 +384,7 @@ func unlock_hider(hider_id: String) -> void:
 func receive_choice_packet(
 	packet: Dictionary
 ) -> void:
+
 	var action := String(
 		packet.get("action", "")
 	)
@@ -394,6 +404,21 @@ func receive_choice_packet(
 			)
 
 			stage_controller.advance_stage(1)
+			
+		
+		"stage4_tv_alarm_finished":
+			if not stage_controller.is_stage_active(4):
+				return
+
+			if String(packet.get("from", "")) != (
+				"dialogue:scene1_stage4_tv_alarm"
+			):
+				return
+
+			print(
+				"[STAGE 4] TV alarm dialogue completed!"
+			)
+
 
 
 # ==========================================

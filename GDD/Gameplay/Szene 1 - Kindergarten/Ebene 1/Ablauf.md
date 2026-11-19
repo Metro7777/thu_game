@@ -18,8 +18,8 @@ _Direkte Fortsetzung aus [[Abschnitt A1]]:_
    - Ari: Choice: Mitkommentieren / Schweigen
      Mitkommentieren => Ari: "Revi hatte es doch gesagt!" => +2% Social
      Schweigen => Rvlin: "Ich habs euch doch gesagt!" => +5% Stoizismus (Symbolisch, da einerseits Ari hier seine Reaktion kontrolliert (Ein normaler Mensch würde "Mitkommentieren" drücken) aber auch Rvlin an die Rede kommt, und Rvlins Kernmotiv wäre später im Spiel exakt Stoizismus)
-   - TV: "Die neue LIMITIERTE Edition der Tigercards!" "EINE legendäre Karte pro Pack GARANTIERT!" "Jetzt zugreifen, solange Vorrat reicht!"
-   - NPC D: "LEGENDÄR????!!!!!"
+   - TV: "Die neue LIMITIERTE Edition von..." "Dr. Prime's Ice Tea - Singularity Edition!" (Notiz: Singularity soll später ein verstärker Zustand in Battles sein, sowas wie ein Hyperfokus oder Flow State wo Energie und Fokus kollabieren) Kind: "Es sieht so geil aus!" "Wonach schmeckts überhaupt?!" TV: "JETZT in allen Dr. Prime's Ice Tea- & Partnerfilialen!" "Jetzt zugreifen und geniessen, solange Vorrat reicht!"
+   - NPC D: "Ich brauche diese Flasche, sofort! Sonst kann ich meine Flaschensammlung nicht vervollständigen!"
    - NPC C: "Brubs, nehmt das ernst." "Ich war mit meinen Eltern in fünf verschiedenen Läden" "..." "Alles ausverkauft."
    - NPC D: "Oh- ja! Bei mir auch!" "Die Frau an der Kasse sagte, es gäbe keine mehr"
    - NPC A: "Waaas?! Das ist ja wirklich limitiert!"

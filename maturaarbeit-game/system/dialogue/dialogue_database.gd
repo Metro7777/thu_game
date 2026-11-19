@@ -330,6 +330,42 @@ const DIALOGUES := {
 		],
 		"choices": []
 	},
+	
+	
+	"scene1_stage4_rvlin_final": {
+		"messages": [
+			"* Rvlin: Juhu, wir haben sie alle gefunden! Danke für deine Hilfe Ari!/",
+			"* Rvlin: Noch eine Runde jungs?/%"
+		],
+		"choices": [],
+		"on_finish": [
+			{
+				"from": "dialogue:scene1_stage4_rvlin_final",
+				"to": "dialogue_box",
+				"action": "start_dialogue",
+				"payload": {
+					"dialogue_id": "scene1_stage4_tv_alarm"
+				}
+			}
+		]
+	},
+
+	"scene1_stage4_tv_alarm": {
+		"messages": [
+			"* Kind: Jungs, JUNGS, BRUBS!!!/",
+			"* Kind: Schnell, schnell! Gleich kommt's im Fernsehen!/%"
+		],
+		"choices": [],
+		"on_finish": [
+			{
+				"from": "dialogue:scene1_stage4_tv_alarm",
+				"to": "stage:hide_and_seek",
+				"action": "stage4_tv_alarm_finished"
+			}
+		]
+	},
+
+
 
 	"scene1_rvlin_found": {
 		"messages": [

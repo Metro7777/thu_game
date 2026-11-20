@@ -339,7 +339,7 @@ script = ExtResource("17_xtusm")
 metadata/_custom_type_script = "uid://dmmxq2m7jvmbo"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ActionZones/BuildingBarrierOutside" unique_id=1840948153]
-position = Vector2(270, -390)
+position = Vector2(270, -350)
 shape = SubResource("RectangleShape2D_l0cr5")
 
 [node name="BuildingBarrierInside" type="Area2D" parent="ActionZones" unique_id=1226269233]

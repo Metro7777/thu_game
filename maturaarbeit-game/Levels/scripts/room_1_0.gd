@@ -20,6 +20,10 @@ const HIDER_IDS := [
 	$HideAndSeekStageController
 )
 
+@onready var rvlin_actor: CharacterBody2D = (
+	$Actors/Rvlin_seeker
+)
+
 @onready var warning_spawn_marker: Marker2D = (
 	$"RvlinSearchMovements/mülltonne/3"
 )
@@ -75,6 +79,12 @@ const HIDER_IDS := [
 )
 
 const BUILDING_WARNING_LOCK: StringName = &"building_warning"
+
+const FAREWELL_LOCK: StringName = &"stage4_farewell"
+
+var children_have_escaped := false
+var rvlin_farewell_started := false
+
 
 var building_warning_running := false
 var building_warning_completed := false
@@ -161,6 +171,10 @@ func _ready() -> void:
 	building_door_collision.set_deferred(
 		"disabled",
 		true
+	)
+	
+	stage_4_director.children_escape_finished.connect(
+		_on_stage4_children_escaped
 	)
 
 
@@ -473,6 +487,27 @@ func receive_choice_packet(
 			stage_controller.advance_stage(1)
 			
 		
+		"stage4_farewell_choice":
+			if not rvlin_farewell_started:
+				return
+
+			call_deferred(
+				"_show_stage4_farewell_lines"
+			)
+
+		"stage4_farewell_finished":
+			if not rvlin_farewell_started:
+				return
+
+			if String(packet.get("from", "")) != (
+				"dialogue:scene1_stage4_farewell"
+			):
+				return
+
+			call_deferred("_stage4_rvlin_exit")
+
+
+		
 		"stage4_tv_shout_finished":
 			if not stage_controller.is_stage_active(4):
 				return
@@ -519,11 +554,15 @@ func receive_choice_packet(
 # ==========================================
 
 
+
 func _on_rvlin_interacted() -> void:
-	if not stage_controller.is_stage_active(2):
+	if stage_controller.is_stage_active(4):
+		_start_stage4_farewell()
 		return
 
-	rvlin_search.on_rvlin_interacted()
+	if stage_controller.is_stage_active(2):
+		rvlin_search.on_rvlin_interacted()
+
 
 
 
@@ -594,6 +633,11 @@ func _on_building_outside_entered(
 ) -> void:
 	if body != ari:
 		return
+	
+	if stage_controller.is_stage_active(4):
+		_start_stage4_farewell()
+		return
+
 
 	if stage_controller.current_stage < 1:
 		return
@@ -752,3 +796,128 @@ func _on_stage3_circle_formed() -> void:
 		return
 
 	_set_building_blocked(true)
+	
+
+func _on_stage4_children_escaped() -> void:
+	if not stage_controller.is_stage_active(4):
+		return
+
+	children_have_escaped = true
+	rvlin_interaction.set_interaction_enabled(true)
+
+	print("[STAGE 4] Rvlin farewell unlocked.")
+
+
+func _start_stage4_farewell() -> void:
+	if not stage_controller.is_stage_active(4):
+		return
+
+	if not children_have_escaped:
+		return
+
+	if rvlin_farewell_started:
+		return
+
+	if dialogue_box.active:
+		return
+
+	if not is_instance_valid(rvlin_actor):
+		return
+
+	rvlin_farewell_started = true
+	rvlin_interaction.set_interaction_enabled(false)
+
+	ari.request_movement_lock(FAREWELL_LOCK)
+
+	_run_stage4_farewell()
+
+
+func _run_stage4_farewell() -> void:
+	print("[STAGE 4] Rvlin approaching Ari.")
+
+	var target := (
+		ari.global_position + Vector2(-32.0, 0.0)
+	)
+
+	var distance := rvlin_actor.global_position.distance_to(
+		target
+	)
+
+	var tween := create_tween()
+
+	tween.tween_property(
+		rvlin_actor,
+		"global_position",
+		target,
+		maxf(distance / 550.0, 0.01)
+	).set_trans(Tween.TRANS_LINEAR)
+
+	await tween.finished
+
+	if not is_inside_tree():
+		return
+
+	print("[STAGE 4] Rvlin arrived.")
+
+	var packets: Array[Dictionary] = [
+		{
+			"from": "dialogue:stage4_farewell_choice",
+			"to": STAGE_ADDRESS,
+			"action": "stage4_farewell_choice"
+		},
+		{
+			"from": "dialogue:stage4_farewell_choice",
+			"to": STAGE_ADDRESS,
+			"action": "stage4_farewell_choice"
+		}
+	]
+
+	dialogue_box.start_runtime_choices(
+		"",
+		["???", "What?"],
+		packets
+	)
+
+
+func _show_stage4_farewell_lines() -> void:
+	if not is_inside_tree():
+		return
+
+	dialogue_box.start_dialogue(
+		"scene1_stage4_farewell"
+	)
+
+
+func _stage4_rvlin_exit() -> void:
+	if not is_instance_valid(rvlin_actor):
+		return
+
+	var exit_marker := (
+		$SpawnPoints/tvkidspawn as Marker2D
+	)
+
+	rvlin_actor.collision_layer = 0
+	rvlin_actor.collision_mask = 0
+
+	var distance := rvlin_actor.global_position.distance_to(
+		exit_marker.global_position
+	)
+
+	var tween := create_tween()
+
+	tween.tween_property(
+		rvlin_actor,
+		"global_position",
+		exit_marker.global_position,
+		maxf(distance / 420.0, 0.01)
+	).set_trans(Tween.TRANS_LINEAR)
+
+	await tween.finished
+
+	if not is_inside_tree():
+		return
+
+	rvlin_actor.hide()
+	ari.release_movement_lock(FAREWELL_LOCK)
+
+	print("[STAGE 4] Rvlin departed.")

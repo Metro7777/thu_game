@@ -409,6 +409,31 @@ const DIALOGUES := {
 	},
 
 
+	"scene1_stage4_farewell": {
+		"messages": [
+			"* Rvlin: Danke für die Hilfe, Ari./",
+			"* Rvlin: Du bist echt ein guter Freund/",
+			"* Rvlin: Ohne dich hätte es wirklich noch Ewigkeiten gehen können./",
+			"/",
+			"* Rvlin: Lass für immer beste Freunde bleiben!/%"
+		],
+		"speaker_nodes": [
+			"Rvlin_seeker",
+			"Rvlin_seeker",
+			"Rvlin_seeker",
+			"",
+			"Rvlin_seeker"
+		],
+		"choices": [],
+		"on_finish": [
+			{
+				"from": "dialogue:scene1_stage4_farewell",
+				"to": "stage:hide_and_seek",
+				"action": "stage4_farewell_finished"
+			}
+		]
+	},
+
 
 
 	"scene1_rvlin_found": {

@@ -2,10 +2,17 @@
 class_name Stage4Director
 extends Node
 
+
+signal children_escape_finished
+
+
 const MOVEMENT_LOCK: StringName = &"stage4_alarm"
 
 @export var camera_seconds := 0.7
 @export var tv_kid_speed := 260.0
+@export var escape_speed := 420.0
+@export var escape_max_delay := 1.0
+
 
 @onready var tv_kid: Sprite2D = (
 	get_node_or_null("../Actors/TvKid") as Sprite2D
@@ -33,6 +40,8 @@ var player_camera: Camera2D
 var focus_camera: Camera2D
 var camera_return_position := Vector2.ZERO
 
+var escape_started := false
+var escape_remaining := 0
 
 var running := false
 var entering := false
@@ -238,6 +247,140 @@ func _return_camera_to_ari() -> void:
 		)
 
 	print("[STAGE 4] TV alarm sequence completed!")
+	start_escape()
+
+
+func start_escape() -> void:
+	if escape_started:
+		return
+
+	if not is_instance_valid(tv_kid):
+		return
+
+	if not is_instance_valid(spawn_marker):
+		return
+
+	escape_started = true
+
+	var hiders: Array[CharacterBody2D] = []
+
+	for i in range(1, 6):
+		var hider := get_node_or_null(
+			"../Actors/Hider%d" % i
+		) as CharacterBody2D
+
+		if hider == null:
+			push_warning(
+				"[STAGE 4] Missing Hider%d" % i
+			)
+			continue
+
+		hiders.append(hider)
+
+	escape_remaining = hiders.size() + 1
+
+	print("[STAGE 4] Children escaping!")
+
+	_escape_tv_kid()
+
+	for hider in hiders:
+		var delay := randf_range(
+			0.0,
+			escape_max_delay
+		)
+
+		_escape_hider(hider, delay)
+
+
+func _escape_tv_kid() -> void:
+	var distance := tv_kid.global_position.distance_to(
+		spawn_marker.global_position
+	)
+
+	var duration := distance / maxf(
+		escape_speed,
+		1.0
+	)
+
+	var tween := create_tween()
+
+	tween.tween_property(
+		tv_kid,
+		"global_position",
+		spawn_marker.global_position,
+		duration
+	).set_trans(Tween.TRANS_LINEAR)
+
+	await tween.finished
+
+	if not is_inside_tree():
+		return
+
+	tv_kid.hide()
+	_mark_escape_finished()
+
+
+func _escape_hider(
+	hider: CharacterBody2D,
+	delay: float
+) -> void:
+	if not is_instance_valid(hider):
+		return
+
+	# Die Kinder blockieren einander nicht.
+	hider.collision_layer = 0
+	hider.collision_mask = 0
+
+	var interaction := (
+		hider.get_node_or_null("InteractionArea")
+		as Interactable
+	)
+
+	if interaction != null:
+		interaction.set_interaction_enabled(false)
+
+	var distance := hider.global_position.distance_to(
+		spawn_marker.global_position
+	)
+
+	var duration := distance / maxf(
+		escape_speed,
+		1.0
+	)
+
+	var tween := create_tween()
+
+	tween.tween_interval(delay)
+
+	tween.tween_property(
+		hider,
+		"global_position",
+		spawn_marker.global_position,
+		duration
+	).set_trans(Tween.TRANS_LINEAR)
+
+	await tween.finished
+
+	if not is_inside_tree():
+		return
+
+	if not is_instance_valid(hider):
+		return
+
+	hider.hide()
+
+	_mark_escape_finished()
+
+
+func _mark_escape_finished() -> void:
+	escape_remaining -= 1
+
+	if escape_remaining > 0:
+		return
+
+	print("[STAGE 4] All children escaped!")
+
+	children_escape_finished.emit()
 
 
 func _exit_tree() -> void:

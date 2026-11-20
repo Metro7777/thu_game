@@ -20,6 +20,10 @@ const HIDER_IDS := [
 	$HideAndSeekStageController
 )
 
+@onready var warning_spawn_marker: Marker2D = (
+	$"RvlinSearchMovements/mülltonne/3"
+)
+
 @onready var rvlin_interaction: Interactable = (
 	$Actors/Rvlin_seeker/InteractionArea
 )
@@ -51,6 +55,30 @@ const HIDER_IDS := [
 @onready var stage_4_director: Stage4Director = (
 	$Stage4Director
 )
+
+
+@onready var building_outside: Area2D = (
+	$ActionZones/BuildingBarrierOutside
+)
+
+@onready var building_door_collision: CollisionShape2D = (
+	$ActionZones/BuildingDoorBlocker/CollisionShape2D
+)
+
+@onready var warning_tv_kid: Sprite2D = (
+	$Actors/TvKid
+)
+
+@onready var ari: CharacterBody2D = (
+	get_tree().get_first_node_in_group("player")
+	as CharacterBody2D
+)
+
+const BUILDING_WARNING_LOCK: StringName = &"building_warning"
+
+var building_warning_running := false
+var building_warning_completed := false
+
 
 
 var reunion_wait_seconds := 4.0
@@ -120,6 +148,21 @@ func _ready() -> void:
 			"subscene_start_requested",
 			callback
 		)
+		
+	
+	building_outside.body_entered.connect(
+		_on_building_outside_entered
+	)
+
+	stage_3_director.circle_formed.connect(
+		_on_stage3_circle_formed
+	)
+
+	building_door_collision.set_deferred(
+		"disabled",
+		true
+	)
+
 
 
 # ==========================================
@@ -199,6 +242,10 @@ func _on_stage_changed(
 		"[HIDE N SEEK] Stage changed: %d -> %d"
 		% [previous_stage, new_stage]
 	)
+	
+	
+	if new_stage == 0 or new_stage >= 4:
+		_set_building_blocked(false)
 
 	match new_stage:
 		0:
@@ -527,3 +574,181 @@ func _on_ari_reached_circle() -> void:
 			)
 
 	stage_controller.advance_stage(3)
+	
+	
+
+func _set_building_blocked(enabled: bool) -> void:
+	building_door_collision.set_deferred(
+		"disabled",
+		not enabled
+	)
+
+	print(
+		"[BUILDING] Entrance blocked: %s"
+		% enabled
+	)
+
+
+func _on_building_outside_entered(
+	body: Node2D
+) -> void:
+	if body != ari:
+		return
+
+	if stage_controller.current_stage < 1:
+		return
+
+	if stage_controller.current_stage > 3:
+		return
+
+	if building_warning_running:
+		return
+
+	if building_warning_completed:
+		return
+
+	if dialogue_box.active:
+		return
+
+	building_warning_running = true
+	_run_building_warning()
+
+
+func _run_building_warning() -> void:
+	ari.request_movement_lock(
+		BUILDING_WARNING_LOCK
+	)
+
+	var start_position: Vector2 = (
+		warning_spawn_marker.global_position
+	)
+
+
+	var beside_ari := (
+		ari.global_position + Vector2(-32.0, 0.0)
+	)
+
+	warning_tv_kid.global_position = start_position
+	warning_tv_kid.show()
+
+	print("[BUILDING] Warning NPC approaching!")
+
+	var approach_distance := (
+		start_position.distance_to(beside_ari)
+	)
+
+	var approach_tween := create_tween()
+
+	approach_tween.tween_property(
+		warning_tv_kid,
+		"global_position",
+		beside_ari,
+		approach_distance / 1400.0
+	).set_trans(Tween.TRANS_LINEAR)
+
+	await approach_tween.finished
+
+	if not is_inside_tree():
+		return
+
+	dialogue_box.start_dialogue(
+		"scene1_building_warning"
+	)
+
+	await dialogue_box.writer.finished
+	await get_tree().process_frame
+
+	if not is_inside_tree():
+		return
+
+	# Ari vor dem Aktivieren des Blockers
+	# sicher auf die Aussenseite verschieben.
+	var zone_collision := (
+		building_outside.get_node("CollisionShape2D")
+		as CollisionShape2D
+	)
+
+	var zone_rectangle := (
+		zone_collision.shape as RectangleShape2D
+	)
+
+	if zone_rectangle != null:
+		var safe_y := (
+			zone_collision.global_position.y
+			+ zone_rectangle.size.y * 0.5
+			+ 12.0
+		)
+
+		if ari.global_position.y < safe_y:
+			var safe_target := Vector2(
+				ari.global_position.x,
+				safe_y
+			)
+
+			var reposition_tween := create_tween()
+
+			reposition_tween.tween_property(
+				ari,
+				"global_position",
+				safe_target,
+				0.18
+			)
+
+			await reposition_tween.finished
+
+	if not is_inside_tree():
+		return
+
+	building_warning_completed = true
+
+	if stage_controller.current_stage >= 1 \
+	and stage_controller.current_stage <= 3:
+		_set_building_blocked(true)
+
+	# Der Stellvertreter verlaesst die Szene.
+	var departure_distance := (
+		warning_tv_kid.global_position.distance_to(
+			start_position
+		)
+	)
+
+	var departure_tween := create_tween()
+
+	departure_tween.tween_property(
+		warning_tv_kid,
+		"global_position",
+		start_position,
+		departure_distance / 550.0
+	).set_trans(Tween.TRANS_LINEAR)
+
+	await departure_tween.finished
+
+	if not is_inside_tree():
+		return
+
+	warning_tv_kid.hide()
+
+	ari.release_movement_lock(
+		BUILDING_WARNING_LOCK
+	)
+
+	building_warning_running = false
+
+	print("[BUILDING] Warning completed.")
+
+
+
+func _on_stage3_circle_formed() -> void:
+	if not stage_controller.is_stage_active(3):
+		return
+
+	# Ab jetzt darf keine Eingangswarnung
+	# mehr ausgelöst werden.
+	building_warning_completed = true
+
+	# Falls gerade eine Warnung läuft,
+	# aktiviert diese anschliessend die Blockade.
+	if building_warning_running:
+		return
+
+	_set_building_blocked(true)

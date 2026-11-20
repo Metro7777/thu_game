@@ -3,10 +3,13 @@ extends Node
 
 signal reunion_dialogue_finished
 signal ari_reached_circle
+signal circle_formed
+
 
 const WAIT_TIME := 4.0
 const RUN_SPEED := 420.0
 const RETURN_SPEED := 260.0
+
 
 const APPROACH_DISTANCE := 44.0
 const APPROACH_TIMEOUT := 18.0
@@ -205,6 +208,8 @@ func _run_reunion() -> void:
 	circle_ready = true
 
 	print("[STAGE 3] Circle ready. Waiting for Ari.")
+	circle_formed.emit()
+
 
 
 # ==========================================

@@ -396,6 +396,18 @@ const DIALOGUES := {
 		]
 	},
 
+	"scene1_building_warning": {
+		"messages": [
+			"* Kind: Halt, Ari - Stopp!/",
+			"* Kind: Wir hatten doch alle abgemacht, dass wir uns dort nicht verstecken!/%"
+		],
+		"speaker_nodes": [
+			"TvKid",
+			"TvKid"
+		],
+		"choices": []
+	},
+
 
 
 

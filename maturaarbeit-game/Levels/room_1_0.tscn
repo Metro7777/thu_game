@@ -17,6 +17,7 @@
 [ext_resource type="Script" uid="uid://bb0y5kx63mslm" path="res://system/stages/rvlin_search_controller.gd" id="14_cad17"]
 [ext_resource type="Script" uid="uid://ciiyuh8l2rohu" path="res://system/stages/stage_4_director.gd" id="15_px8up"]
 [ext_resource type="Script" uid="uid://dmmxq2m7jvmbo" path="res://system/interaction/interaction_area.gd" id="17_xtusm"]
+[ext_resource type="PackedScene" uid="uid://bsia3olbo8qnm" path="res://objects/furniture/tv.tscn" id="18_c4pc1"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_obgb2"]
 texture = ExtResource("1_yj4jp")
@@ -348,6 +349,41 @@ metadata/_custom_type_script = "uid://dmmxq2m7jvmbo"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ActionZones/BuildingBarrierInside" unique_id=1274211615]
 position = Vector2(180, -1010)
 shape = SubResource("RectangleShape2D_l0cr5")
+
+[node name="BuildingDoorBlocker" type="StaticBody2D" parent="ActionZones" unique_id=817710538]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ActionZones/BuildingDoorBlocker" unique_id=1866757588]
+position = Vector2(270, -390)
+shape = SubResource("RectangleShape2D_l0cr5")
+disabled = true
+debug_color = Color(0.99999994, 0.014116436, 0.037470173, 0.41960785)
+
+[node name="Tv" parent="." unique_id=1803671471 instance=ExtResource("18_c4pc1")]
+position = Vector2(-720, -1180)
+
+[node name="TvMarkers" type="Node2D" parent="." unique_id=2003402755]
+position = Vector2(-720, -1180)
+
+[node name="rvlin" type="Marker2D" parent="TvMarkers" unique_id=1804534870]
+position = Vector2(-20, 60)
+
+[node name="spot1" type="Marker2D" parent="TvMarkers" unique_id=562727540]
+position = Vector2(60, 40)
+
+[node name="spot2" type="Marker2D" parent="TvMarkers" unique_id=574925581]
+position = Vector2(-60, 20)
+
+[node name="spot3" type="Marker2D" parent="TvMarkers" unique_id=833598610]
+position = Vector2(40, 80)
+
+[node name="spot4" type="Marker2D" parent="TvMarkers" unique_id=263745977]
+position = Vector2(-60, 80)
+
+[node name="spot5" type="Marker2D" parent="TvMarkers" unique_id=1363225137]
+position = Vector2(20, 100)
+
+[node name="spot6" type="Marker2D" parent="TvMarkers" unique_id=539236691]
+position = Vector2(-80, 60)
 
 [editable path="CameraWalls/CameraWall11"]
 [editable path="CameraWalls/CameraWall10"]

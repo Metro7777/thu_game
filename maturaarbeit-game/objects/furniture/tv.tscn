@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://bsia3olbo8qnm"]
+
+[ext_resource type="Texture2D" uid="uid://cvl8otpbj2o6r" path="res://textures/objects/tv_idle.png" id="1_p1dyj"]
+
+[node name="Tv" type="StaticBody2D" unique_id=793869003]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=461577614]
+position = Vector2(0, -29)
+texture = ExtResource("1_p1dyj")

@@ -3,10 +3,14 @@ class_name Stage4Director
 extends Node
 
 
+
 signal children_escape_finished
 
 
 const MOVEMENT_LOCK: StringName = &"stage4_alarm"
+
+const BUILDING_CAMERA_OFFSET := Vector2(0.0, -20.0)
+
 
 @export var camera_seconds := 0.7
 @export var tv_kid_speed := 260.0
@@ -455,8 +459,10 @@ func run_building_transition() -> void:
 	transition_camera.zoom = player_camera.zoom
 
 	transition_camera.global_position = (
-		player_camera.get_screen_center_position()
+		inside_finish.global_position
+		+ BUILDING_CAMERA_OFFSET
 	)
+
 
 	transition_camera.make_current()
 	player_camera.enabled = false
@@ -516,19 +522,16 @@ func run_building_transition() -> void:
 		Tween.EASE_IN_OUT
 	)
 
-	await fade_out.finished
+
+	# Dialog startet 1 Sekunde nach Beginn
+	# der Schwarzblende.
+	await get_tree().create_timer(1.0).timeout
 
 	if not is_inside_tree():
 		return
 
-	print("[STAGE 4] Screen black.")
+	print("[STAGE 4] Good friend dialogue starting.")
 
-	# Drei Sekunden warten.
-	# Beliebige Taste kann die Wartezeit abkuerzen.
-	await _wait_in_black(blackout_seconds)
-
-	if not is_inside_tree():
-		return
 
 	# --------------------------------------
 	# 5. Dialog auf schwarzem Hintergrund
@@ -556,6 +559,16 @@ func run_building_transition() -> void:
 
 	dialogue_box.layer = original_dialogue_layer
 	original_dialogue_layer = -1
+	
+	# Nach dem Wegdruecken des Dialogs
+	# bleibt der Bildschirm 1.5 Sekunden schwarz.
+	await get_tree().create_timer(1.5).timeout
+
+	if not is_inside_tree():
+		return
+
+	print("[STAGE 4] Blackout ending.")
+
 
 	# --------------------------------------
 	# 6. Weltwechsel hinter schwarzem Bild
@@ -569,7 +582,9 @@ func run_building_transition() -> void:
 	# Kamera schaut FEST auf den Zielpunkt.
 	transition_camera.global_position = (
 		inside_finish.global_position
+		+ BUILDING_CAMERA_OFFSET
 	)
+
 
 	transition_camera.offset = Vector2.ZERO
 	transition_camera.position_smoothing_enabled = false
@@ -673,7 +688,8 @@ func run_building_transition() -> void:
 		return
 
 	
-	# Erst jetzt folgt die Kamera Ari wieder.
+	# Ab jetzt wieder normale Kamerafuehrung.
+	player_camera.offset = Vector2.ZERO
 	player_camera.enabled = true
 	player_camera.make_current()
 	player_camera.reset_smoothing()
@@ -694,6 +710,18 @@ func run_building_transition() -> void:
 	transition_running = false
 
 	print("[STAGE 4] Interior transition completed!")
+	
+	camera_tween.tween_property(
+		transition_camera,
+		"global_position",
+		ari.global_position + BUILDING_CAMERA_OFFSET,
+		0.3
+	).set_trans(
+		Tween.TRANS_SINE
+	).set_ease(
+		Tween.EASE_IN_OUT
+	)
+
 
 
 # ==========================================

@@ -571,6 +571,9 @@ func _on_rvlin_interacted() -> void:
 # ==========================================
 
 func _exit_tree() -> void:
+	if is_instance_valid(ari):
+		ari.release_movement_lock(FAREWELL_LOCK)
+
 	if (
 		choice_manager != null
 		and is_instance_valid(choice_manager)
@@ -637,7 +640,6 @@ func _on_building_outside_entered(
 	if stage_controller.is_stage_active(4):
 		_start_stage4_farewell()
 		return
-
 
 	if stage_controller.current_stage < 1:
 		return
@@ -803,16 +805,17 @@ func _on_stage4_children_escaped() -> void:
 		return
 
 	children_have_escaped = true
-	rvlin_interaction.set_interaction_enabled(true)
+	
+	rvlin_interaction.set_interaction_enabled(
+		not rvlin_farewell_started
+	)
+
 
 	print("[STAGE 4] Rvlin farewell unlocked.")
 
 
 func _start_stage4_farewell() -> void:
 	if not stage_controller.is_stage_active(4):
-		return
-
-	if not children_have_escaped:
 		return
 
 	if rvlin_farewell_started:
@@ -888,36 +891,18 @@ func _show_stage4_farewell_lines() -> void:
 	)
 
 
+
 func _stage4_rvlin_exit() -> void:
 	if not is_instance_valid(rvlin_actor):
 		return
 
-	var exit_marker := (
-		$SpawnPoints/tvkidspawn as Marker2D
+	await stage_4_director.run_building_transition(
+		rvlin_actor
 	)
-
-	rvlin_actor.collision_layer = 0
-	rvlin_actor.collision_mask = 0
-
-	var distance := rvlin_actor.global_position.distance_to(
-		exit_marker.global_position
-	)
-
-	var tween := create_tween()
-
-	tween.tween_property(
-		rvlin_actor,
-		"global_position",
-		exit_marker.global_position,
-		maxf(distance / 420.0, 0.01)
-	).set_trans(Tween.TRANS_LINEAR)
-
-	await tween.finished
 
 	if not is_inside_tree():
 		return
 
-	rvlin_actor.hide()
 	ari.release_movement_lock(FAREWELL_LOCK)
 
-	print("[STAGE 4] Rvlin departed.")
+	print("[STAGE 4] Building sequence finished.")

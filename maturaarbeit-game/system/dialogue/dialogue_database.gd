@@ -433,6 +433,16 @@ const DIALOGUES := {
 			}
 		]
 	},
+	
+	
+	
+	"scene1_stage4_good_friend": {
+		"messages": [
+			"/T1* Ein guter Freund...?/%"
+		],
+		"choices": []
+	},
+
 
 
 

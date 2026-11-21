@@ -418,15 +418,13 @@ func _mark_escape_finished() -> void:
 # STAGE 4: BUILDING TRANSITION
 # ==========================================
 
-func run_building_transition(
-	rvlin: CharacterBody2D
-) -> void:
+
+func run_building_transition() -> void:
 	if transition_running:
 		return
 
 	if (
-		not is_instance_valid(rvlin)
-		or not is_instance_valid(ari)
+		not is_instance_valid(ari)
 		or not is_instance_valid(player_camera)
 		or not is_instance_valid(dialogue_box)
 		or spawn_marker == null
@@ -440,12 +438,13 @@ func run_building_transition(
 
 	transition_running = true
 
+	# Erst JETZT wird Ari gesperrt.
 	ari.request_movement_lock(MOVEMENT_LOCK)
 
-	print("[STAGE 4] Building transition started.")
+	print("[STAGE 4] Entrance transition started.")
 
 	# --------------------------------------
-	# 1. Kamera von Ari entkoppeln
+	# 1. Kamera bleibt draussen stehen
 	# --------------------------------------
 
 	transition_camera = Camera2D.new()
@@ -454,84 +453,49 @@ func run_building_transition(
 	get_parent().add_child(transition_camera)
 
 	transition_camera.zoom = player_camera.zoom
+
 	transition_camera.global_position = (
 		player_camera.get_screen_center_position()
 	)
 
 	transition_camera.make_current()
-	# Aris eigene Kamera darf waehrend der
-	# Cutscene nicht wieder aktiv werden.
 	player_camera.enabled = false
 
-
 	# --------------------------------------
-	# 2. Rvlin rennt voraus
+	# 2. Ari laeuft automatisch nach OBEN
 	# --------------------------------------
 
-	rvlin.collision_layer = 0
-	rvlin.collision_mask = 0
-
-	var exit_target: Vector2 = (
+	var entrance_target: Vector2 = (
 		spawn_marker.global_position
 	)
 
-	var rvlin_distance: float = (
-		rvlin.global_position.distance_to(exit_target)
+	var entrance_distance: float = (
+		ari.global_position.distance_to(entrance_target)
 	)
 
-	var rvlin_tween := create_tween()
+	var entrance_tween := create_tween()
 
-	rvlin_tween.tween_property(
-		rvlin,
-		"global_position",
-		exit_target,
-		maxf(
-			rvlin_distance / maxf(rvlin_exit_speed, 1.0),
-			0.01
-		)
-	).set_trans(Tween.TRANS_LINEAR)
-
-	# --------------------------------------
-	# 3. Ari folgt mit kurzem Abstand
-	# --------------------------------------
-
-	var follow_target: Vector2 = (
-		exit_target + Vector2(0.0, 45.0)
-	)
-
-	var follow_distance: float = (
-		ari.global_position.distance_to(follow_target)
-	)
-
-	var ari_tween := create_tween()
-
-	ari_tween.tween_interval(follow_delay)
-
-	ari_tween.tween_property(
+	entrance_tween.tween_property(
 		ari,
 		"global_position",
-		follow_target,
+		entrance_target,
 		maxf(
-			follow_distance / maxf(ari_follow_speed, 1.0),
+			entrance_distance / maxf(
+				ari_follow_speed,
+				1.0
+			),
 			0.01
 		)
 	).set_trans(Tween.TRANS_LINEAR)
 
-	await rvlin_tween.finished
+	await entrance_tween.finished
 
 	if not is_inside_tree():
 		return
 
-	rvlin.hide()
+	ari.velocity = Vector2.ZERO
 
-	print("[STAGE 4] Rvlin disappeared.")
-
-	await ari_tween.finished
-
-	if not is_inside_tree():
-		return
-
-	print("[STAGE 4] Ari reached entrance.")
+	print("[STAGE 4] Ari reached entrance marker.")
 
 	# --------------------------------------
 	# 4. Schwarzblende

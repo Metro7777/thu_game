@@ -90,6 +90,9 @@ var building_warning_running := false
 var building_warning_completed := false
 
 
+var stage4_farewell_done := false
+var stage4_entrance_started := false
+
 
 var reunion_wait_seconds := 4.0
 
@@ -109,6 +112,10 @@ func _ready() -> void:
 
 	rvlin_interaction.set_interaction_enabled(false)
 	
+	building_outside.body_exited.connect(
+		_on_building_outside_exited
+	)
+
 	
 	rvlin_search.reunion_ready.connect(
 		_on_rvlin_reunion_ready
@@ -892,17 +899,97 @@ func _show_stage4_farewell_lines() -> void:
 
 
 
+
 func _stage4_rvlin_exit() -> void:
+	if stage4_farewell_done:
+		return
+
 	if not is_instance_valid(rvlin_actor):
 		return
 
-	await stage_4_director.run_building_transition(
-		rvlin_actor
+	stage4_farewell_done = true
+
+	# Ari darf jetzt SELBST zum Eingang laufen.
+	ari.release_movement_lock(FAREWELL_LOCK)
+
+	# Nur Rvlin rennt automatisch weg.
+	_run_rvlin_departure()
+
+
+func _run_rvlin_departure() -> void:
+	var exit_marker := (
+		$SpawnPoints/tvkidspawn as Marker2D
 	)
+
+	if exit_marker == null:
+		return
+
+	rvlin_actor.collision_layer = 0
+	rvlin_actor.collision_mask = 0
+
+	var distance: float = (
+		rvlin_actor.global_position.distance_to(
+			exit_marker.global_position
+		)
+	)
+
+	var tween := create_tween()
+
+	tween.tween_property(
+		rvlin_actor,
+		"global_position",
+		exit_marker.global_position,
+		maxf(
+			distance / maxf(
+				stage_4_director.rvlin_exit_speed,
+				1.0
+			),
+			0.01
+		)
+	).set_trans(Tween.TRANS_LINEAR)
+
+	await tween.finished
 
 	if not is_inside_tree():
 		return
 
-	ari.release_movement_lock(FAREWELL_LOCK)
+	rvlin_actor.hide()
 
-	print("[STAGE 4] Building sequence finished.")
+	print("[STAGE 4] Rvlin departed. Ari remains free.")
+
+func _on_building_outside_exited(
+	body: Node2D
+) -> void:
+	if body != ari:
+		return
+
+	if not stage_controller.is_stage_active(4):
+		return
+
+	if not stage4_farewell_done:
+		return
+
+	var zone_shape := (
+		building_outside.get_node_or_null("CollisionShape2D")
+		as CollisionShape2D
+	)
+
+	if zone_shape == null:
+		return
+
+	# Nur wenn Ari die Box nach OBEN verlaesst.
+	if ari.global_position.y >= zone_shape.global_position.y:
+		return
+
+	_start_stage4_entrance()
+
+
+func _start_stage4_entrance() -> void:
+	if stage4_entrance_started:
+		return
+
+	stage4_entrance_started = true
+
+	print("[STAGE 4] Ari crossed the entrance!")
+
+	stage_4_director.run_building_transition()

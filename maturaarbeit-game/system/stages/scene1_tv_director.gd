@@ -10,9 +10,18 @@ const TEACHER_SCENE: PackedScene = preload(
 	"res://actors/scene_1/NPC/Teacher.tscn"
 )
 
-const PLACEHOLDER_TEXTURE: Texture2D = preload(
-	"res://textures/sprites/hollow_npc.png"
+
+const MOTHER_TEXTURE: Texture2D = preload(
+	"res://textures/sprites/mother.png"
 )
+
+const CAR_TEXTURE: Texture2D = preload(
+	"res://textures/other/car.png"
+)
+
+const MOTHER_SPEED := 160.0
+const TEACHER_SPEED := 160.0
+
 
 const CHILD_NAMES := [
 	"Rvlin_seeker",
@@ -61,11 +70,30 @@ const CHILD_SPOTS := [
 	as Node2D
 )
 
+@onready var player_camera: Camera2D = (
+	ari.get_node("Camera2D") as Camera2D
+)
+
+@onready var party_follow: PartyFollowController = (
+	room.get_node("PartyFollowController")
+	as PartyFollowController
+)
+
+
 var tv_interaction: Interactable
 var teacher: Node2D
 
 var group_ready := false
 var tv_started := false
+
+var tv_camera: Camera2D
+var mother: CharacterBody2D
+var mother_interaction: Interactable
+
+var mother_trip_started := false
+
+var original_ari_collision_layer := 1
+var original_ari_collision_mask := 1
 
 var original_dialogue_layer := -1
 
@@ -80,6 +108,20 @@ func _ready() -> void:
 	stage4.interior_entered.connect(
 		_on_interior_entered
 	)
+
+
+func _marker(marker_name: String) -> Marker2D:
+	var marker := tv_markers.get_node_or_null(
+		NodePath(marker_name)
+	) as Marker2D
+
+	if marker == null:
+		push_error(
+			"[SCENE 1] Missing TvMarkers/%s"
+			% marker_name
+		)
+
+	return marker
 
 
 # ==========================================
@@ -127,6 +169,31 @@ func _on_interior_entered() -> void:
 	_create_tv_interaction()
 
 	print("[SCENE 1 TV] Children seated at television.")
+	
+
+func _focus_tv_camera() -> void:
+	var center := _marker("tvroomcenter")
+
+	if center == null:
+		return
+
+	if is_instance_valid(tv_camera):
+		return
+
+	tv_camera = Camera2D.new()
+	tv_camera.name = "Scene1TVFocusCamera"
+
+	room.add_child(tv_camera)
+
+	tv_camera.zoom = player_camera.zoom
+	tv_camera.global_position = center.global_position
+	tv_camera.position_smoothing_enabled = false
+
+	tv_camera.make_current()
+	player_camera.enabled = false
+
+	print("[SCENE 1] TV camera fixed.")
+
 
 
 func _create_tv_interaction() -> void:
@@ -167,6 +234,9 @@ func _on_tv_group_interacted() -> void:
 	tv_interaction.set_interaction_enabled(false)
 
 	ari.request_movement_lock(MOVEMENT_LOCK)
+	
+	_focus_tv_camera()
+
 
 	_run_tv_story()
 
@@ -175,30 +245,14 @@ func _on_tv_group_interacted() -> void:
 # TV STORY
 # ==========================================
 
+
 func _run_tv_story() -> void:
-	# Ari setzt sich zur Gruppe.
-	var seat := (
-		tv_markers.global_position
-		+ Vector2(0.0, 135.0)
-	)
-
-	var distance := ari.global_position.distance_to(seat)
-
-	var tween := create_tween()
-
-	tween.tween_property(
-		ari,
-		"global_position",
-		seat,
-		maxf(distance / 180.0, 0.01)
-	).set_trans(Tween.TRANS_SINE)
-
-	await tween.finished
-
-	if not is_inside_tree():
-		return
+	# Ari bleibt exakt dort stehen,
+	# wo der Spieler die TV-Gruppe aktiviert hat.
+	# Keine automatische Positionsaenderung.
 
 	await _say("scene1_tv_opening")
+
 
 	var comment: int = await _ask(
 		"* Ari:",
@@ -255,34 +309,323 @@ func _run_tv_story() -> void:
 
 				await approach.finished
 
-	await _run_departure()
+	await _start_mother_pickup()
+
+
+func _start_mother_pickup() -> void:
+	var final_marker := _marker("Ari_final")
+
+	if final_marker == null:
+		return
+
+	# Erst schwarzblenden, dann teleportieren.
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+
+	var black := ColorRect.new()
+	black.color = Color.BLACK
+	black.modulate.a = 0.0
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	layer.add_child(black)
+	black.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
+
+	var fade := create_tween()
+	fade.tween_property(
+		black,
+		"modulate:a",
+		1.0,
+		0.5
+	)
+
+	await fade.finished
+
+	if not is_inside_tree():
+		return
+
+	# Ari und die Erzieherin erscheinen
+	# am Eingang des Kindergartens.
+	ari.global_position = final_marker.global_position
+	ari.velocity = Vector2.ZERO
+
+	if is_instance_valid(teacher):
+		teacher.global_position = (
+			ari.global_position + Vector2(-32.0, 0.0)
+		)
+
+		# Ab hier blockiert die Erzieherin
+		# den Weg nach links physisch.
+		teacher.collision_layer = 1
+		teacher.collision_mask = 1
+
+	_create_mother()
+
+	# TV-Kamera aufloesen und Ari
+	# wieder mit seiner eigenen Kamera zeigen.
+	player_camera.enabled = true
+	player_camera.offset = Vector2.ZERO
+	player_camera.make_current()
+	player_camera.reset_smoothing()
+	player_camera.force_update_scroll()
+
+	if is_instance_valid(tv_camera):
+		tv_camera.queue_free()
+		tv_camera = null
+
+	var reveal := create_tween()
+	reveal.tween_property(
+		black,
+		"modulate:a",
+		0.0,
+		0.5
+	)
+
+	await reveal.finished
+
+	if not is_inside_tree():
+		return
+
+	layer.queue_free()
+
+	# Der Spieler geht selbst zur Mutter.
+	ari.release_movement_lock(MOVEMENT_LOCK)
+
+	print("[SCENE 1] Mother waiting for Ari.")
+
+
+func _create_mother() -> void:
+	var spawn := _marker("mother_wait")
+
+	if spawn == null:
+		return
+
+	mother = CharacterBody2D.new()
+	mother.name = "Mother"
+
+	room.get_node("Actors").add_child(mother)
+
+	var sprite := Sprite2D.new()
+	sprite.name = "Sprite2D"
+	sprite.texture = MOTHER_TEXTURE
+	sprite.position = Vector2(0.0, -20.0)
+
+	mother.add_child(sprite)
+
+	var collision := CollisionShape2D.new()
+	var rectangle := RectangleShape2D.new()
+
+	rectangle.size = MOTHER_TEXTURE.get_size()
+	collision.shape = rectangle
+	collision.position = sprite.position
+
+	mother.add_child(collision)
+
+	mother.global_position = spawn.global_position
+
+	mother_interaction = Interactable.new()
+	mother_interaction.name = "InteractionArea"
+	mother_interaction.collision_layer = 0
+	mother_interaction.collision_mask = 1
+
+	var interaction_shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 48.0
+
+	interaction_shape.shape = circle
+	mother_interaction.add_child(interaction_shape)
+
+	mother.add_child(mother_interaction)
+
+	mother_interaction.interacted.connect(
+		_on_mother_interacted
+	)
+	
+
+func _on_mother_interacted() -> void:
+	if mother_trip_started:
+		return
+
+	if not is_instance_valid(mother):
+		return
+
+	mother_trip_started = true
+
+	mother_interaction.set_interaction_enabled(false)
+	ari.request_movement_lock(MOVEMENT_LOCK)
+
+	_run_mother_trip()
+
+
+func _run_mother_trip() -> void:
+	var corner := _marker("mother_corner")
+	var finish := _marker("mother_finish")
+
+	if corner == null or finish == null:
+		ari.release_movement_lock(MOVEMENT_LOCK)
+		return
+
+	# Aktuelle Kollisionswerte merken.
+	original_ari_collision_layer = ari.collision_layer
+	original_ari_collision_mask = ari.collision_mask
+
+	# Die bisherige Kinder-Party wird beendet.
+	party_follow.stop_tracking()
+
+	# Neue Party: Mutter fuehrt, Ari folgt.
+	party_follow.start_tracking()
+
+	party_follow.handoff_to(
+		mother,
+		ari.global_position - mother.global_position
+	)
+
+	party_follow.add_follower(ari)
+
+	print("[SCENE 1] Ari joined mother's party.")
+
+	# --------------------------------------
+	# 1. Mutter laeuft zur Ecke
+	# --------------------------------------
+
+	var distance_corner := (
+		mother.global_position.distance_to(
+			corner.global_position
+		)
+	)
+
+	var corner_tween := create_tween()
+
+	corner_tween.tween_property(
+		mother,
+		"global_position",
+		corner.global_position,
+		maxf(distance_corner / MOTHER_SPEED, 0.01)
+	).set_trans(Tween.TRANS_LINEAR)
+
+	await corner_tween.finished
+
+	if not is_inside_tree():
+		return
+
+	# --------------------------------------
+	# 2. Schwarzblende beginnt
+	#    auf dem letzten Wegstueck
+	# --------------------------------------
+
+	var dark_layer := CanvasLayer.new()
+	dark_layer.layer = 100
+	add_child(dark_layer)
+
+	var dark_rect := ColorRect.new()
+	dark_rect.color = Color.BLACK
+	dark_rect.modulate.a = 0.0
+	dark_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	dark_layer.add_child(dark_rect)
+	dark_rect.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
+
+	var distance_finish := (
+		mother.global_position.distance_to(
+			finish.global_position
+		)
+	)
+
+	var finish_tween := create_tween()
+
+	finish_tween.tween_property(
+		mother,
+		"global_position",
+		finish.global_position,
+		maxf(distance_finish / MOTHER_SPEED, 0.01)
+	).set_trans(Tween.TRANS_LINEAR)
+
+	var blackout_tween := create_tween()
+
+	blackout_tween.tween_property(
+		dark_rect,
+		"modulate:a",
+		1.0,
+		0.7
+	).set_trans(Tween.TRANS_SINE)
+
+	await finish_tween.finished
+
+	if not is_inside_tree():
+		return
+
+	if blackout_tween.is_running():
+		await blackout_tween.finished
+
+	if not is_inside_tree():
+		return
+
+	party_follow.stop_tracking()
+
+	# Ari bekommt seine normale Kollision
+	# vor dem naechsten Raum zurueck.
+	ari.collision_layer = original_ari_collision_layer
+	ari.collision_mask = original_ari_collision_mask
+
+	print("[SCENE 1] Mother reached final marker.")
+
+	await _show_car_cutscene()
+
 
 
 # ==========================================
 # TEACHER
 # ==========================================
 
+
 func _bring_teacher() -> void:
-	teacher = TEACHER_SCENE.instantiate() as Node2D
+	var spawn := _marker("teacherspawn")
+
+	if spawn == null:
+		return
+
+	teacher = (
+		TEACHER_SCENE.instantiate()
+		as CharacterBody2D
+	)
+
+	if teacher == null:
+		push_error("[SCENE 1] Teacher is not a CharacterBody2D.")
+		return
 
 	room.get_node("Actors").add_child(teacher)
 
-	var visual := Sprite2D.new()
-	visual.name = "Sprite2D"
-	visual.texture = PLACEHOLDER_TEXTURE
-	visual.position = Vector2(0.0, -20.0)
+	teacher.global_position = spawn.global_position
 
-	teacher.add_child(visual)
+	# Waehrend der TV-Cutscene soll sie
+	# nicht an Kindern haengen bleiben.
+	teacher.collision_layer = 0
+	teacher.collision_mask = 0
 
-	var entry_marker := room.get_node(
-		"SpawnPoints/buildinginsidespawn"
-	) as Marker2D
+	# Volle Sprite-Kollision vorbereiten.
+	var visual := teacher.get_node("Sprite2D") as Sprite2D
+	var collision := (
+		teacher.get_node("CollisionShape2D")
+		as CollisionShape2D
+	)
 
-	teacher.global_position = entry_marker.global_position
+	var rectangle := collision.shape as RectangleShape2D
 
+	if visual.texture != null and rectangle != null:
+		rectangle.size = visual.texture.get_size()
+		collision.position = visual.position
+
+	# Die Erzieherin geht RECHTS neben Ari.
 	var target := (
-		tv_markers.global_position
-		+ Vector2(135.0, 100.0)
+		ari.global_position + Vector2(32.0, 0.0)
+	)
+
+	var distance := (
+		teacher.global_position.distance_to(target)
 	)
 
 	var tween := create_tween()
@@ -291,10 +634,16 @@ func _bring_teacher() -> void:
 		teacher,
 		"global_position",
 		target,
-		0.7
+		maxf(distance / TEACHER_SPEED, 0.01)
 	).set_trans(Tween.TRANS_LINEAR)
 
 	await tween.finished
+
+	if not is_inside_tree():
+		return
+
+	print("[SCENE 1] Teacher arrived beside Ari.")
+
 
 
 # ==========================================
@@ -356,41 +705,45 @@ func receive_choice_packet(packet: Dictionary) -> void:
 # SCENE 1 END / CAR DIALOGUE
 # ==========================================
 
-func _run_departure() -> void:
-	# Level-1-Uebergang: Blackscreen statt
-	# aufwendiger Abhol-/Autofahrt-Cutscene.
 
-	var dark_layer := CanvasLayer.new()
-	dark_layer.layer = 100
-	add_child(dark_layer)
+func _show_car_cutscene() -> void:
+	# Der Kindergarten ist bereits schwarz.
+	# Jetzt erscheint die Auto-Grafik.
 
-	var dark_rect := ColorRect.new()
-	dark_rect.color = Color.BLACK
-	dark_rect.modulate.a = 0.0
-	dark_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var car_layer := CanvasLayer.new()
+	car_layer.layer = 101
+	add_child(car_layer)
 
-	dark_layer.add_child(dark_rect)
+	var car_image := TextureRect.new()
+	car_image.name = "CarCutscene"
+	car_image.texture = CAR_TEXTURE
+	car_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	car_image.stretch_mode = TextureRect.STRETCH_SCALE
+	car_image.modulate.a = 0.0
+	car_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	dark_rect.set_anchors_and_offsets_preset(
+	car_layer.add_child(car_image)
+
+	car_image.set_anchors_and_offsets_preset(
 		Control.PRESET_FULL_RECT
 	)
 
-	var fade := create_tween()
+	var reveal := create_tween()
 
-	fade.tween_property(
-		dark_rect,
+	reveal.tween_property(
+		car_image,
 		"modulate:a",
 		1.0,
-		0.7
+		0.6
 	)
 
-	await fade.finished
+	await reveal.finished
 
 	if not is_inside_tree():
 		return
 
 	original_dialogue_layer = dialogue_box.layer
-	dialogue_box.layer = 101
+	dialogue_box.layer = 102
 
 	await _say("scene1_car_intro")
 
@@ -427,7 +780,22 @@ func _run_departure() -> void:
 		)
 
 
+
 func _exit_tree() -> void:
+	
+	if is_instance_valid(player_camera):
+		player_camera.enabled = true
+		player_camera.offset = Vector2.ZERO
+		player_camera.make_current()
+
+	if is_instance_valid(party_follow):
+		if mother_trip_started:
+			party_follow.stop_tracking()
+
+	if is_instance_valid(ari) and mother_trip_started:
+		ari.collision_layer = original_ari_collision_layer
+		ari.collision_mask = original_ari_collision_mask
+
 	if (
 		original_dialogue_layer >= 0
 		and is_instance_valid(dialogue_box)

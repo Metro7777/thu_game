@@ -600,9 +600,30 @@ func run_building_transition() -> void:
 		transition_camera.queue_free()
 		transition_camera = null
 
+	
 	# --------------------------------------
-	# 7. Innenraum einblenden
+	# 7. Ari laeuft waehrend des Fade-outs
+	#    der schwarzen Blende los
 	# --------------------------------------
+
+	var inside_distance: float = (
+		ari.global_position.distance_to(
+			inside_finish.global_position
+		)
+	)
+
+	# Beide Tweens beginnen gleichzeitig.
+	var inside_tween := create_tween()
+
+	inside_tween.tween_property(
+		ari,
+		"global_position",
+		inside_finish.global_position,
+		maxf(
+			inside_distance / maxf(ari_inside_speed, 1.0),
+			0.01
+		)
+	).set_trans(Tween.TRANS_LINEAR)
 
 	var fade_in := create_tween()
 
@@ -617,42 +638,17 @@ func run_building_transition() -> void:
 		Tween.EASE_IN_OUT
 	)
 
-	await fade_in.finished
+	print("[STAGE 4] Ari moving during blackout fade.")
 
-	if not is_inside_tree():
-		return
-
-	# --------------------------------------
-	# 8. Ari laeuft automatisch los
-	# --------------------------------------
-
-	# Eine Sekunde oder beliebiger Tastendruck.
-	await _wait_before_inside_walk()
-
-	if not is_inside_tree():
-		return
-
-	print("[STAGE 4] Ari walking inside.")
-
-	var distance: float = (
-		ari.global_position.distance_to(
-			inside_finish.global_position
-		)
-	)
-
-	var inside_tween := create_tween()
-
-	inside_tween.tween_property(
-		ari,
-		"global_position",
-		inside_finish.global_position,
-		maxf(
-			distance / maxf(ari_inside_speed, 1.0),
-			0.01
-		)
-	).set_trans(Tween.TRANS_LINEAR)
-
+	# Warten, bis Ari den Zielpunkt erreicht.
 	await inside_tween.finished
+
+	if not is_inside_tree():
+		return
+
+	# Bildschirm muss ebenfalls voll sichtbar sein.
+	if fade_in.is_running():
+		await fade_in.finished
 
 	if not is_inside_tree():
 		return
@@ -660,6 +656,7 @@ func run_building_transition() -> void:
 	# --------------------------------------
 	# 9. Steuerung freigeben
 	# --------------------------------------
+
 
 	if is_instance_valid(blackout_layer):
 		blackout_layer.queue_free()

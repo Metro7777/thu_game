@@ -1,3 +1,19 @@
+
 [gd_scene format=3 uid="uid://chcf887y8lbrq"]
 
-[node name="Teacher" type="Node2D" unique_id=476035828]
+[ext_resource type="Texture2D" path="res://textures/sprites/teacher.png" id="1_teacher"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(20, 40)
+
+[node name="Teacher" type="CharacterBody2D" unique_id=476035828]
+collision_layer = 1
+collision_mask = 1
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -20)
+texture = ExtResource("1_teacher")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -20)
+shape = SubResource("RectangleShape2D_body")

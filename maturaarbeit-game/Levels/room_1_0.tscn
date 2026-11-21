@@ -16,6 +16,7 @@
 [ext_resource type="Script" uid="uid://c68wwm8ck76ie" path="res://system/stages/stage_3_director.gd" id="13_gxed2"]
 [ext_resource type="Script" uid="uid://bb0y5kx63mslm" path="res://system/stages/rvlin_search_controller.gd" id="14_cad17"]
 [ext_resource type="Script" uid="uid://ciiyuh8l2rohu" path="res://system/stages/stage_4_director.gd" id="15_px8up"]
+[ext_resource type="Script" uid="uid://4wbgegtk2o5b" path="res://system/stages/scene1_tv_director.gd" id="16_7i8ru"]
 [ext_resource type="Script" uid="uid://dmmxq2m7jvmbo" path="res://system/interaction/interaction_area.gd" id="17_xtusm"]
 [ext_resource type="PackedScene" uid="uid://bsia3olbo8qnm" path="res://objects/furniture/tv.tscn" id="18_c4pc1"]
 
@@ -249,6 +250,9 @@ script = ExtResource("13_gxed2")
 
 [node name="Stage4Director" type="Node2D" parent="." unique_id=72253762]
 script = ExtResource("15_px8up")
+
+[node name="Scene1TVDirector" type="Node2D" parent="." unique_id=1095148176]
+script = ExtResource("16_7i8ru")
 
 [node name="NavigationRegion2D" type="NavigationRegion2D" parent="." unique_id=262902182]
 navigation_polygon = SubResource("NavigationPolygon_l0cr5")

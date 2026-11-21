@@ -443,9 +443,6 @@ const DIALOGUES := {
 		"choices": []
 	},
 
-
-
-
 	"scene1_rvlin_found": {
 		"messages": [
 			"* Rvlin: Oh!/",
@@ -455,8 +452,139 @@ const DIALOGUES := {
 			"* Rvlin: Aber keine Sorge! I-Ich hol dich noch auf!/%"
 		],
 		"choices": []
-	}
+	},
+	
+	
+	"scene1_tv_opening": {
+		"messages": [
+			"* Kind: D-Da! Da kommts!/",
+			"* Kind: Oh mein- Es ist echt!/%"
+		],
+		"speaker_nodes": ["Hider1", "Hider2"],
+		"choices": []
+	},
 
+	"scene1_tv_comment": {
+		"messages": [
+			"* Ari: Revi hatte es doch gesagt!/%"
+		],
+		"choices": []
+	},
+
+	"scene1_tv_silence": {
+		"messages": [
+			"* Rvlin: Ich habs euch doch gesagt!/%"
+		],
+		"speaker_nodes": ["Rvlin_seeker"],
+		"choices": []
+	},
+
+	"scene1_tv_advert": {
+		"messages": [
+			"* TV: Die neue LIMITIERTE Edition von.../",
+			"* TV: Dr. Prime's Ice Tea - Singularity Edition!/",
+			"* Kind: Es sieht so geil aus!/",
+			"* Kind: Wonach schmeckts überhaupt?!/",
+			"* TV: JETZT in allen Dr. Prime's Ice Tea- & Partnerfilialen!/",
+			"* TV: Jetzt zugreifen und geniessen, solange Vorrat reicht!/%"
+		],
+		"speaker_nodes": [
+			"",
+			"",
+			"Hider3",
+			"Hider4",
+			"",
+			""
+		],
+		"choices": []
+	},
+
+	"scene1_tv_reactions": {
+		"messages": [
+			"* Kind: Ich brauche diese Flasche, sofort! Sonst kann ich meine Flaschensammlung nicht vervollständigen!/",
+			"* Kind: Brubs, nehmt das ernst./",
+			"* Kind: Ich war mit meinen Eltern in fünf verschiedenen Läden/",
+			"* Kind: .../",
+			"* Kind: Alles ausverkauft./",
+			"* Kind: Oh- ja! Bei mir auch!/",
+			"* Kind: Die Frau an der Kasse sagte, es gäbe keine mehr/",
+			"* Kind: Waaas?! Das ist ja wirklich limitiert!/",
+			"* Kind: Revi!/",
+			"* Kind: Du hast doch so ein Pack gekauft!/",
+			"* Rvlin: Haha, nein, es wurde mir vor der Nase weggeschnappt./",
+			"* Rvlin: Wenn man es nicht direkt beim ersten Blick kauft, ist es futsch/",
+			"* Kind: Oh... Das tut mir leid/%"
+		],
+		"speaker_nodes": [
+			"Hider4",
+			"Hider3",
+			"Hider3",
+			"Hider3",
+			"Hider3",
+			"Hider4",
+			"Hider4",
+			"Hider1",
+			"Hider2",
+			"Hider2",
+			"Rvlin_seeker",
+			"Rvlin_seeker",
+			"Hider2"
+		],
+		"choices": []
+	},
+
+	"scene1_tv_teacher": {
+		"messages": [
+			"* Erzieherin: Ari, deine Mutter ist da./%"
+		],
+		"speaker_nodes": ["Teacher"],
+		"choices": []
+	},
+
+	"scene1_tv_teacher_repeat": {
+		"messages": [
+			"* Erzieherin: Ari. Deine Mutter./",
+			"* Kind: Öööh, haha, sie hat deine Mut-/%"
+		],
+		"speaker_nodes": ["Teacher", "Hider1"],
+		"choices": []
+	},
+
+	"scene1_tv_teacher_sigh": {
+		"messages": [
+			"* Erzieherin: *Sigh*/%"
+		],
+		"speaker_nodes": ["Teacher"],
+		"choices": []
+	},
+
+	"scene1_car_intro": {
+		"messages": [
+			"* Ari wird beim Eingang von seiner Mutter abgeholt./",
+			"* Ari: Mama, wo fahren wir eigentlich hin?/",
+			"* Mama: Einkaufen. Ich muss das noch schnell machen./",
+			"* Ari: Kaufen wir Spielz-...?/",
+			"* Mama: Nein, nicht heute. Wir machen das wirklich schnell/",
+			"* Mama: Wenn du möchtest, kannst du helfen/%"
+		],
+		"choices": []
+	},
+
+	"scene1_car_refusal": {
+		"messages": [
+			"* Aus irgendeinem Grund zuckte Mutter kurz zusammen./",
+			"* Ihre Hände vergriffen sich am Lenkrad./%"
+		],
+		"choices": []
+	},
+
+		"nothing": {
+		"messages": [
+			"* There is no message./",
+			"* There was never any message./%"
+		],
+		"choices": []
+	}
 
 }
 

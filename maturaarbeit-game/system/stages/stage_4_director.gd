@@ -5,6 +5,8 @@ extends Node
 
 
 signal children_escape_finished
+signal interior_entered
+
 
 
 const MOVEMENT_LOCK: StringName = &"stage4_alarm"
@@ -458,10 +460,14 @@ func run_building_transition() -> void:
 
 	transition_camera.zoom = player_camera.zoom
 
+	
+	# Draussen bleibt die Kamera dort,
+	# wo Ari den Eingang betreten hat.
 	transition_camera.global_position = (
-		inside_finish.global_position
-		+ BUILDING_CAMERA_OFFSET
+		player_camera.get_screen_center_position()
 	)
+
+
 
 
 	transition_camera.make_current()
@@ -570,38 +576,32 @@ func run_building_transition() -> void:
 	print("[STAGE 4] Blackout ending.")
 
 
+	
 	# --------------------------------------
-	# 6. Weltwechsel hinter schwarzem Bild
+	# 6. Ari erscheint im Innenraum
 	# --------------------------------------
 
-	
-	# Ari erscheint am Eingang des Innenraums.
 	ari.global_position = inside_spawn.global_position
 	ari.velocity = Vector2.ZERO
 
-	# Kamera schaut FEST auf den Zielpunkt.
-	transition_camera.global_position = (
-		inside_finish.global_position
-		+ BUILDING_CAMERA_OFFSET
-	)
+	# Bereitet die TV-Gruppe vor, waehrend
+	# der Bildschirm noch schwarz ist.
+	interior_entered.emit()
 
+	# Normale Spieler-Kamera uebernimmt bereits
+	# hinter der Schwarzblende.
+	player_camera.offset = Vector2.ZERO
+	player_camera.enabled = true
+	player_camera.make_current()
+	player_camera.reset_smoothing()
+	player_camera.force_update_scroll()
 
-	transition_camera.offset = Vector2.ZERO
-	transition_camera.position_smoothing_enabled = false
-
-	# Kameraposition sofort uebernehmen.
-	transition_camera.make_current()
-	transition_camera.force_update_scroll()
-
-	print(
-		"[STAGE 4] Interior camera fixed at: ",
-		transition_camera.get_screen_center_position()
-	)
-
-	print("[STAGE 4] Interior camera positioned.")
+	if is_instance_valid(transition_camera):
+		transition_camera.queue_free()
+		transition_camera = null
 
 	# --------------------------------------
-	# 7. Wieder einblenden
+	# 7. Innenraum einblenden
 	# --------------------------------------
 
 	var fade_in := create_tween()
@@ -623,26 +623,18 @@ func run_building_transition() -> void:
 		return
 
 	# --------------------------------------
-	# 8. Ari laeuft durch das Gebaeude
+	# 8. Ari laeuft automatisch los
 	# --------------------------------------
 
-	# Nach der Schwarzblende:
-	# 1 Sekunde warten ODER Tastendruck.
+	# Eine Sekunde oder beliebiger Tastendruck.
 	await _wait_before_inside_walk()
 
 	if not is_inside_tree():
 		return
 
-	# Kamera bleibt weiterhin auf dem Zielpunkt.
-	transition_camera.global_position = (
-		inside_finish.global_position
-	)
-
-	transition_camera.force_update_scroll()
-
 	print("[STAGE 4] Ari walking inside.")
 
-	var inside_distance: float = (
+	var distance: float = (
 		ari.global_position.distance_to(
 			inside_finish.global_position
 		)
@@ -655,7 +647,7 @@ func run_building_transition() -> void:
 		"global_position",
 		inside_finish.global_position,
 		maxf(
-			inside_distance / maxf(ari_inside_speed, 1.0),
+			distance / maxf(ari_inside_speed, 1.0),
 			0.01
 		)
 	).set_trans(Tween.TRANS_LINEAR)
@@ -666,39 +658,8 @@ func run_building_transition() -> void:
 		return
 
 	# --------------------------------------
-	# 9. Kamera an Ari zurueckgeben
+	# 9. Steuerung freigeben
 	# --------------------------------------
-
-	var camera_tween := create_tween()
-
-	camera_tween.tween_property(
-		transition_camera,
-		"global_position",
-		ari.global_position,
-		0.3
-	).set_trans(
-		Tween.TRANS_SINE
-	).set_ease(
-		Tween.EASE_IN_OUT
-	)
-
-	await camera_tween.finished
-
-	if not is_inside_tree():
-		return
-
-	
-	# Ab jetzt wieder normale Kamerafuehrung.
-	player_camera.offset = Vector2.ZERO
-	player_camera.enabled = true
-	player_camera.make_current()
-	player_camera.reset_smoothing()
-	player_camera.force_update_scroll()
-
-
-	if is_instance_valid(transition_camera):
-		transition_camera.queue_free()
-		transition_camera = null
 
 	if is_instance_valid(blackout_layer):
 		blackout_layer.queue_free()
@@ -710,17 +671,6 @@ func run_building_transition() -> void:
 	transition_running = false
 
 	print("[STAGE 4] Interior transition completed!")
-	
-	camera_tween.tween_property(
-		transition_camera,
-		"global_position",
-		ari.global_position + BUILDING_CAMERA_OFFSET,
-		0.3
-	).set_trans(
-		Tween.TRANS_SINE
-	).set_ease(
-		Tween.EASE_IN_OUT
-	)
 
 
 
@@ -827,8 +777,14 @@ func _exit_tree() -> void:
 		original_dialogue_layer = -1
 
 	# Sicherheitsnetz bei einem Room-Reset.
+	
+
 	if is_instance_valid(player_camera):
+		player_camera.enabled = true
+		player_camera.offset = Vector2.ZERO
 		player_camera.make_current()
+
+
 
 	if is_instance_valid(ari):
 		ari.call(

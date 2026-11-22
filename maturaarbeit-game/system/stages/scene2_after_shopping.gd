@@ -32,6 +32,12 @@ var vignette_material: ShaderMaterial
 var focus_camera: Camera2D
 var original_camera: Camera2D
 
+var dev_skip_ice_tea := false
+
+const PRE_BOSS_LOCK: StringName = &"scene2_pre_bossfight"
+
+signal bossfight_requested(accusation: String)
+
 
 func setup(
 	new_room: Node2D,
@@ -73,14 +79,21 @@ func setup(
 		Callable(self, "_on_checkout_wait_reached")
 	)
 
+	pre_bossfight_triggered.connect(
+		_run_pre_bossfight
+	)
 
 
-func start() -> void:
+
+
+func start(skip_ice_tea: bool = false) -> void:
 	if started:
 		return
 
 	started = true
+	dev_skip_ice_tea = skip_ice_tea
 	_run_story()
+
 
 
 func _run_story() -> void:
@@ -193,9 +206,15 @@ func _indifference_moment() -> void:
 
 	await _say("scene2_its_fine")
 
+
 func _on_checkout_wait_reached() -> void:
 	mother_at_checkout = true
 	print("[SCENE 2] Mother waiting at Checkout/3.")
+
+	# Nur beim Dev-Skip die Ice-Tea-Sequenz umgehen.
+	if dev_skip_ice_tea:
+		arm_pre_bossfight()
+
 
 
 # Wird NACH der Ice-Tea-Sequenz aufgerufen.
@@ -437,3 +456,72 @@ func _exit_tree() -> void:
 			CHOICE_ADDRESS,
 			self
 		)
+
+
+func _run_pre_bossfight() -> void:
+	if dialogue_box.active:
+		return
+
+	print("[SCENE 2] Pre-Bossfight dialogue started!")
+
+	ari.request_movement_lock(PRE_BOSS_LOCK)
+
+	await _say("scene2_preboss_intro")
+
+	if not is_inside_tree():
+		return
+
+	var first_answer: int = await _ask(
+		"* Ari:",
+		["Ja, unbedingt!", "..."]
+	)
+
+	if not is_inside_tree():
+		return
+
+	if first_answer == 0:
+		await _say("scene2_preboss_confident")
+		_finish_pre_bossfight("none")
+		return
+
+	await _say("scene2_preboss_hesitation")
+
+	if not is_inside_tree():
+		return
+
+	var second_answer: int = await _ask(
+		"* Ari:",
+		[
+			"J-Ja! Ich brauche es!",
+			"Nein. Ich höre auf meine Mutter."
+		]
+	)
+
+	if not is_inside_tree():
+		return
+
+	if second_answer == 0:
+		await _say("scene2_preboss_rejected")
+		_finish_pre_bossfight("stress")
+		return
+
+	await _say("scene2_preboss_iv")
+	await _say("scene2_preboss_silence")
+
+	_finish_pre_bossfight("suppression")
+
+
+func _finish_pre_bossfight(accusation: String) -> void:
+	if not is_inside_tree():
+		return
+
+	print(
+		"[SCENE 2] Ready for bossfight: %s"
+		% accusation
+	)
+
+	# Noch kein Battle-System angeschlossen.
+	bossfight_requested.emit(accusation)
+
+	# Vorlaeufig Steuerung wieder freigeben.
+	ari.release_movement_lock(PRE_BOSS_LOCK)

@@ -609,6 +609,56 @@ const DIALOGUES := {
 		"choices": []
 	},
 
+	
+	"scene2_preboss_intro": {
+		"messages": [
+			"* Ari: Mama-!/",
+			"* Mama: Nein, nicht vor der Kasse./",
+			"* Ari: Da war das Ding! Ich brauche es, ich brauche es!/",
+			"* Mama: Ari, du hast das Ding doch schon zuhause.../",
+			"* Ari: M-/",
+			"* Mama: Brauchst du es \\T1\\c#FF5050WIRKLICH?\\c0/%"
+		],
+		"choices": []
+	},
+
+	"scene2_preboss_confident": {
+		"messages": [
+			"* Mama: *Sigh*/",
+			"\\T1* Mama: Immer das selbe mit diesen Kindern.../%"
+		],
+		"choices": []
+	},
+
+	"scene2_preboss_hesitation": {
+		"messages": [
+			"* Ari: I-Ich brauche es doch...!/%"
+		],
+		"choices": []
+	},
+
+	"scene2_preboss_rejected": {
+		"messages": [
+			"* Mama: Nein Ari. Du brauchst es \\T1\\c#FF5050NICHT.\\c0/%"
+		],
+		"choices": []
+	},
+
+	"scene2_preboss_iv": {
+		"messages": [
+			"* .../",
+			"\\T5* IV: DANN UNTERDRÜCKST DU DEINEN EIGENEN WILLEN./%"
+		],
+		"choices": []
+	},
+
+	"scene2_preboss_silence": {
+		"messages": [
+			"* Ari: .../%"
+		],
+		"choices": []
+	},
+
 
 		"nothing": {
 		"messages": [

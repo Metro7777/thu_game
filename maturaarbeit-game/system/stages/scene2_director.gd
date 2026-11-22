@@ -895,7 +895,9 @@ func _start_post_shopping() -> void:
 
 	print("[SCENE 2] Shopping skipped. Starting story.")
 
-	after_shopping.start()
+	
+	after_shopping.start(true)
+
 	
 
 func _exit_tree() -> void:

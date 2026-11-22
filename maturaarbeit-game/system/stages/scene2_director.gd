@@ -75,9 +75,15 @@ func _ready() -> void:
 
 
 
+
 func _on_subscene_start_requested(
 	subscene_id: String
 ) -> void:
+	# Alte Director-Instanzen nach einem Room-Reset
+	# duerfen keine Subscenes mehr starten.
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+
 	match subscene_id:
 		"shopping":
 			print("[SCENE 2] Shopping subscene activated!")
@@ -86,6 +92,7 @@ func _on_subscene_start_requested(
 		"post_shopping":
 			print("[SCENE 2] Post-Shopping DEV start!")
 			_start_post_shopping()
+
 
 
 
@@ -889,3 +896,24 @@ func _start_post_shopping() -> void:
 	print("[SCENE 2] Shopping skipped. Starting story.")
 
 	after_shopping.start()
+	
+
+func _exit_tree() -> void:
+	var main_scene := get_tree().current_scene
+
+	if main_scene == null:
+		return
+
+	var callback := Callable(
+		self,
+		"_on_subscene_start_requested"
+	)
+
+	if main_scene.is_connected(
+		"subscene_start_requested",
+		callback
+	):
+		main_scene.disconnect(
+			"subscene_start_requested",
+			callback
+		)

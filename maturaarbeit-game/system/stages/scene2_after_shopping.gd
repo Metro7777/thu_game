@@ -213,6 +213,12 @@ func _check_pre_bossfight_trigger() -> void:
 
 	if not is_instance_valid(mother) or not is_instance_valid(ari):
 		return
+		
+	# Pre-Bossfight nur, wenn Ari RECHTS
+	# von seiner Mutter steht.
+	if ari.global_position.x <= mother.global_position.x:
+		return
+
 
 	# Ari muss wieder seine normale Kamera benutzen.
 	if get_viewport().get_camera_2d() != original_camera:

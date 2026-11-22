@@ -656,10 +656,6 @@ position = Vector2(1480, -270)
 
 [node name="Scene2Director" type="Node2D" parent="." unique_id=1747116093]
 script = ExtResource("6_uccxx")
-mother_speed = null
-normal_pause = null
-shelf_extra_pause = null
-axis_tolerance = null
 
 [node name="Items" type="Node2D" parent="." unique_id=840122712]
 

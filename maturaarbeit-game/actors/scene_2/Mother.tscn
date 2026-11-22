@@ -35,3 +35,6 @@ position = Vector2(20, -40)
 texture = ExtResource("3_3xdd5")
 
 [node name="ItemIcon" type="Sprite2D" parent="ItemBubble" unique_id=1776110508]
+
+[node name="itempos" type="Marker2D" parent="ItemBubble" unique_id=1187192777]
+position = Vector2(20, -40)

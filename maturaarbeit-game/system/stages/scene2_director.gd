@@ -11,9 +11,11 @@ const MOTHER_SCENE: PackedScene = preload(
 const PRELUDE_LOCK: StringName = &"scene2_prelude"
 
 
+@export var prelude_speed := 95.0
 @export var mother_speed := 55.0
-@export var normal_pause := 2.0
+@export var normal_pause := 3.5
 @export var shelf_extra_pause := 1.5
+
 @export var axis_tolerance := 20.0
 
 @onready var room: Node2D = get_parent() as Node2D
@@ -81,7 +83,7 @@ func _walk_prelude(target: Marker2D) -> void:
 	var duration: float = maxf(
 		mother.global_position.distance_to(
 			target.global_position
-		) / mother_speed,
+		) / prelude_speed,
 		0.01
 	)
 
@@ -240,17 +242,22 @@ func _movement_loop() -> void:
 			skip_next_pause = false
 			continue
 
-		# 50/50-Pause aus der GDD.
-		if randf() < 0.75:
-			var duration := normal_pause
+		
+		# Regalpunkte: Mutter bleibt garantiert stehen.
+		# Normale Punkte: weiterhin 75 % Pausenwahrscheinlichkeit.
+		var at_shelf := target.name.ends_with("_s")
 
-			if target.name.ends_with("_s"):
+		if at_shelf or randf() < 0.75:
+			var duration: float = normal_pause
+
+			if at_shelf:
 				duration += shelf_extra_pause
 				print("[SCENE 2] Mother browsing shelf.")
 
 			await get_tree().create_timer(
 				duration
 			).timeout
+
 
 	print("[SCENE 2] Normal mother movement stopped.")
 
@@ -512,6 +519,17 @@ func _start_scene() -> void:
 		return
 
 	mother = MOTHER_SCENE.instantiate() as CharacterBody2D
+	
+	mother.collision_layer = 1
+	mother.collision_mask = 1
+	
+	var bubble := mother.get_node_or_null(
+		"ItemBubble"
+	) as Node2D
+
+	if bubble != null:
+		bubble.hide()
+
 
 	if mother == null:
 		push_error("[SCENE 2] Mother scene invalid.")
@@ -555,11 +573,27 @@ func _start_scene() -> void:
 	if not is_inside_tree():
 		return
 
-	# Party aufloesen: Ari kann wieder selbst laufen.
+	
 	party_follow.stop_tracking()
 
-	ari.collision_layer = original_ari_collision_layer
-	ari.collision_mask = original_ari_collision_mask
+	# Ari.tscn verwendet standardmaessig Layer 1 / Mask 1.
+	# Nicht die eventuell bereits kaputten Werte restaurieren.
+	ari.collision_layer = 1
+	ari.collision_mask = 1
+
+	var ari_shape := (
+		ari.get_node_or_null("CollisionShape2D")
+		as CollisionShape2D
+	)
+
+	if ari_shape != null:
+		ari_shape.set_deferred("disabled", false)
+
+	print(
+		"[SCENE 2] Ari collision restored: layer=%d mask=%d"
+		% [ari.collision_layer, ari.collision_mask]
+	)
+
 
 	party_follow.queue_free()
 	party_follow = null

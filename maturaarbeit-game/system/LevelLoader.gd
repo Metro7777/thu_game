@@ -32,6 +32,22 @@ func load_room(room_scene: PackedScene, spawn_id: StringName = &"") -> void:
 		push_error("[LevelLoader] Room root must inherit Node2D.")
 		instance.queue_free()
 		return
+		
+	
+	# Ari bleibt bei Roomwechseln bestehen.
+	# Seine Standardkollision muss wieder aktiv sein.
+	if is_instance_valid(player):
+		player.collision_layer = 1
+		player.collision_mask = 1
+
+		var player_shape := (
+			player.get_node_or_null("CollisionShape2D")
+			as CollisionShape2D
+		)
+
+		if player_shape != null:
+			player_shape.set_deferred("disabled", false)
+
 
 	current_room = instance as Node2D
 	room_container.add_child(current_room)

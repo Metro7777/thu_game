@@ -2,9 +2,10 @@
 class_name Scene2ItemsController
 extends Node
 
-const BUBBLE_TEXTURE: Texture2D = preload(
-	"res://textures/other/blubble.png"
+const BUBBLE_SCENE: PackedScene = preload(
+	"res://system/bubbles/Bubble.tscn"
 )
+
 
 var room: Node2D
 var mother: CharacterBody2D
@@ -118,84 +119,89 @@ func setup(
 	carried_sprite.hide()
 	ari.add_child(carried_sprite)
 
-	# Gedankenblase bei falschem Item.
+	
+	# Universelle Bubble fuer Ari.
 	ari_bubble = _create_bubble(
 		ari,
-		"WrongItemBubble",
-		Vector2(0, -85)
+		"WrongItemBubble"
 	)
+
+	# Dieselbe Bubble-Szene fuer Mutter.
+	mother_bubble = _create_bubble(
+		mother,
+		"MotherItemBubble"
+	)
+
+	if ari_bubble == null or mother_bubble == null:
+		push_error("[SHOPPING] Bubble setup failed.")
+		return
 
 	ari_bubble_icon = (
 		ari_bubble.get_node("ItemIcon") as Sprite2D
 	)
 
-	# Bereits im Mother-Editor angelegte Blase benutzen.
-	mother_bubble = (
-		mother.get_node_or_null("ItemBubble") as Node2D
+	mother_bubble_icon = (
+		mother_bubble.get_node("ItemIcon") as Sprite2D
 	)
 
-	if mother_bubble != null:
-		mother_bubble_icon = (
-			mother_bubble.get_node_or_null("ItemIcon")
-			as Sprite2D
-		)
-
-	if mother_bubble == null or mother_bubble_icon == null:
-		if mother_bubble != null:
-			mother_bubble.hide()
-
-		mother_bubble = _create_bubble(
-			mother,
-			"RuntimeItemBubble",
-			Vector2(0, -75)
-		)
-
-		mother_bubble_icon = (
-			mother_bubble.get_node("ItemIcon") as Sprite2D
-		)
-
-	
-	var item_position := (
-		mother_bubble.get_node_or_null("itempos")
-		as Marker2D
-	)
-
-	if item_position != null:
-		# Marker und Icon sind beide Kinder von ItemBubble.
-		mother_bubble_icon.position = item_position.position
-	else:
-		push_warning(
-			"[SHOPPING] Mother ItemBubble/itempos missing."
-		)
-
-	mother_bubble.hide()
 
 	print("[SHOPPING] Four item interactions ready.")
 
 
 
+
 func _create_bubble(
-	actor: Node2D,
-	bubble_name: String,
-	bubble_position: Vector2
+	actor: CharacterBody2D,
+	bubble_name: String
 ) -> Node2D:
-	var bubble := Node2D.new()
+	var anchor := (
+		actor.get_node_or_null("BubbleAnchor")
+		as Marker2D
+	)
+
+	if anchor == null:
+		push_error(
+			"[BUBBLE] Missing BubbleAnchor on %s."
+			% actor.name
+		)
+		return null
+
+	var bubble := (
+		BUBBLE_SCENE.instantiate()
+		as Node2D
+	)
+
+	if bubble == null:
+		push_error("[BUBBLE] Could not instantiate Bubble.tscn.")
+		return null
+
 	bubble.name = bubble_name
-	bubble.position = bubble_position
+	anchor.add_child(bubble)
+
+	# Bubble sitzt exakt auf dem Marker.
+	bubble.position = Vector2.ZERO
 	bubble.z_index = 8
-	actor.add_child(bubble)
 
-	var background := Sprite2D.new()
-	background.name = "BubbleSprite"
-	background.texture = BUBBLE_TEXTURE
-	bubble.add_child(background)
+	var icon := (
+		bubble.get_node_or_null("ItemIcon")
+		as Sprite2D
+	)
 
-	var icon := Sprite2D.new()
-	icon.name = "ItemIcon"
-	icon.position = Vector2(0, -4)
-	bubble.add_child(icon)
+	var item_position := (
+		bubble.get_node_or_null("itempos")
+		as Marker2D
+	)
+
+	if icon == null or item_position == null:
+		push_error("[BUBBLE] ItemIcon or itempos missing.")
+		bubble.queue_free()
+		return null
+
+	# Icon-Position aus Bubble.tscn uebernehmen.
+	icon.position = item_position.position
 
 	bubble.hide()
+
 	return bubble
 
 

@@ -577,6 +577,15 @@ const DIALOGUES := {
 		],
 		"choices": []
 	},
+	
+	
+	"scene2_wrong_item": {
+		"messages": [
+			"* Falsches Item./%"
+		],
+		"choices": []
+	},
+
 
 		"nothing": {
 		"messages": [

@@ -33,6 +33,8 @@ var original_ari_collision_layer: int = 1
 var original_ari_collision_mask: int = 1
 
 
+var shopping_items: Scene2ItemsController
+
 var level := 1
 var completed_items := 0
 var level_change_requested := false
@@ -567,6 +569,18 @@ func _start_scene() -> void:
 	# Eigentliche Einkaufsphase beginnt.
 	_build_level_graph(1)
 	current_id = _find_marker_id("1")
+
+	
+	shopping_items = Scene2ItemsController.new()
+	shopping_items.name = "ShoppingItems"
+	room.add_child(shopping_items)
+
+	shopping_items.setup(
+		room,
+		mother,
+		ari,
+		self
+	)
 
 	print("[SCENE 2] Prelude complete. Shopping begins.")
 

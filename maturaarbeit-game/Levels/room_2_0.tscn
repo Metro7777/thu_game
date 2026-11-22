@@ -6,6 +6,11 @@
 [ext_resource type="Texture2D" uid="uid://b2gd2p11g44ow" path="res://textures/objects/furniture/shopping_empty.png" id="3_qirca"]
 [ext_resource type="PackedScene" uid="uid://ch8f80btqjnrn" path="res://system/camera/CameraWall.tscn" id="5_ykj6e"]
 [ext_resource type="Script" uid="uid://5nr2n8lq60fe" path="res://system/stages/scene2_director.gd" id="6_uccxx"]
+[ext_resource type="Texture2D" uid="uid://d1jyb1cj6a4re" path="res://textures/objects/a_blu_boi.png" id="7_p0xn7"]
+[ext_resource type="Script" uid="uid://dmmxq2m7jvmbo" path="res://system/interaction/interaction_area.gd" id="8_ydtwi"]
+[ext_resource type="Texture2D" uid="uid://c6jxgeogpaxj5" path="res://textures/objects/a_fresh_boi.png" id="9_exkin"]
+[ext_resource type="Texture2D" uid="uid://cbn3foecm6yfv" path="res://textures/objects/a_green_boi.png" id="10_dwy5q"]
+[ext_resource type="Texture2D" uid="uid://bnoa3lvci8557" path="res://textures/objects/a_flowery_boi.png" id="11_6p0a8"]
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_qirca"]
 tile_data = PackedInt32Array(0, 2, 5, 1, 2, 5, 2, 2, 5, 3, 2, 5, 4, 2, 5, 5, 2, 5, 6, 2, 5, 7, 2, 5)
@@ -57,6 +62,18 @@ size = Vector2(8, 1720)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_g2lrb"]
 size = Vector2(3460, 18)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_l0cr5"]
+radius = 30.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_61jpx"]
+radius = 30.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_iukgq"]
+radius = 30.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_qpg5j"]
+radius = 30.0
 
 [node name="room_2_0" type="Node2D" unique_id=263131531]
 y_sort_enabled = true
@@ -639,6 +656,64 @@ position = Vector2(1480, -270)
 
 [node name="Scene2Director" type="Node2D" parent="." unique_id=1747116093]
 script = ExtResource("6_uccxx")
+mother_speed = null
+normal_pause = null
+shelf_extra_pause = null
+axis_tolerance = null
+
+[node name="Items" type="Node2D" parent="." unique_id=840122712]
+
+[node name="Item1" type="Node2D" parent="Items" unique_id=1582672156]
+position = Vector2(-630.2372, -276.45483)
+
+[node name="Sprite2D" type="Sprite2D" parent="Items/Item1" unique_id=363126316]
+texture = ExtResource("7_p0xn7")
+
+[node name="InteractionArea" type="Area2D" parent="Items/Item1" unique_id=1111435032]
+collision_layer = 0
+script = ExtResource("8_ydtwi")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Items/Item1/InteractionArea" unique_id=1291721933]
+shape = SubResource("CircleShape2D_l0cr5")
+
+[node name="Item2" type="Node2D" parent="Items" unique_id=92976224]
+position = Vector2(-44.48398, -350.0999)
+
+[node name="Sprite2D" type="Sprite2D" parent="Items/Item2" unique_id=2015449184]
+texture = ExtResource("9_exkin")
+
+[node name="InteractionArea" type="Area2D" parent="Items/Item2" unique_id=1977403692]
+collision_layer = 0
+script = ExtResource("8_ydtwi")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Items/Item2/InteractionArea" unique_id=1853750866]
+shape = SubResource("CircleShape2D_61jpx")
+
+[node name="Item3" type="Node2D" parent="Items" unique_id=1653759245]
+position = Vector2(959.45825, 169.92947)
+
+[node name="Sprite2D" type="Sprite2D" parent="Items/Item3" unique_id=2089497617]
+texture = ExtResource("10_dwy5q")
+
+[node name="InteractionArea" type="Area2D" parent="Items/Item3" unique_id=1930230272]
+collision_layer = 0
+script = ExtResource("8_ydtwi")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Items/Item3/InteractionArea" unique_id=1413935339]
+shape = SubResource("CircleShape2D_iukgq")
+
+[node name="Item4" type="Node2D" parent="Items" unique_id=1806102395]
+position = Vector2(1480.0093, -150.36928)
+
+[node name="Sprite2D" type="Sprite2D" parent="Items/Item4" unique_id=858931149]
+texture = ExtResource("11_6p0a8")
+
+[node name="InteractionArea" type="Area2D" parent="Items/Item4" unique_id=497259978]
+collision_layer = 0
+script = ExtResource("8_ydtwi")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Items/Item4/InteractionArea" unique_id=1643957290]
+shape = SubResource("CircleShape2D_qpg5j")
 
 [editable path="CameraWall"]
 [editable path="CameraWall2"]

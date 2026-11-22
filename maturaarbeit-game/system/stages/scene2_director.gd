@@ -10,8 +10,9 @@ const MOTHER_SCENE: PackedScene = preload(
 
 const PRELUDE_LOCK: StringName = &"scene2_prelude"
 
-@export var mother_speed := 110.0
-@export var normal_pause := 1.5
+
+@export var mother_speed := 55.0
+@export var normal_pause := 2.0
 @export var shelf_extra_pause := 1.5
 @export var axis_tolerance := 20.0
 
@@ -26,6 +27,11 @@ const PRELUDE_LOCK: StringName = &"scene2_prelude"
 )
 
 var mother: CharacterBody2D
+
+var party_follow: PartyFollowController
+var original_ari_collision_layer: int = 1
+var original_ari_collision_mask: int = 1
+
 
 var level := 1
 var completed_items := 0
@@ -68,6 +74,7 @@ func _on_subscene_start_requested(
 
 
 
+
 func _walk_prelude(target: Marker2D) -> void:
 	var duration: float = maxf(
 		mother.global_position.distance_to(
@@ -76,24 +83,16 @@ func _walk_prelude(target: Marker2D) -> void:
 		0.01
 	)
 
-	var mother_tween := create_tween()
-	var ari_tween := create_tween()
+	var tween := create_tween()
 
-	mother_tween.tween_property(
+	tween.tween_property(
 		mother,
 		"global_position",
 		target.global_position,
 		duration
 	).set_trans(Tween.TRANS_LINEAR)
 
-	ari_tween.tween_property(
-		ari,
-		"global_position",
-		target.global_position + Vector2(-30, -20),
-		duration
-	).set_trans(Tween.TRANS_LINEAR)
-
-	await mother_tween.finished
+	await tween.finished
 
 
 func _build_level_graph(new_level: int) -> void:
@@ -240,7 +239,7 @@ func _movement_loop() -> void:
 			continue
 
 		# 50/50-Pause aus der GDD.
-		if randf() < 0.5:
+		if randf() < 0.75:
 			var duration := normal_pause
 
 			if target.name.ends_with("_s"):
@@ -478,6 +477,7 @@ func _advance_level() -> void:
 	print("[SCENE 2] Entered Level %d." % level)
 	
 
+
 func _start_scene() -> void:
 	if started:
 		return
@@ -505,34 +505,69 @@ func _start_scene() -> void:
 		or level_start == null
 		or ari == null
 	):
-		push_error("[SCENE 2] Required start markers missing.")
+		push_error("[SCENE 2] Required markers missing.")
+		started = false
 		return
 
 	mother = MOTHER_SCENE.instantiate() as CharacterBody2D
 
 	if mother == null:
 		push_error("[SCENE 2] Mother scene invalid.")
+		started = false
 		return
 
 	room.add_child(mother)
 	mother.global_position = prelude_start.global_position
 
+	# Aris urspruengliche Kollisionswerte sichern.
+	original_ari_collision_layer = ari.collision_layer
+	original_ari_collision_mask = ari.collision_mask
+
+	# Ari steht hinter der Mutter und wird gesperrt,
+	# solange sie die Party anfuehrt.
 	ari.request_movement_lock(PRELUDE_LOCK)
 	ari.global_position = (
-		prelude_start.global_position + Vector2(-30, -20)
+		prelude_start.global_position + Vector2(0, -32)
 	)
 
+	# Bereits existierendes Party-System verwenden.
+	party_follow = PartyFollowController.new()
+	party_follow.name = "PartyFollowController"
+	room.add_child(party_follow)
+
+	party_follow.start_tracking()
+
+	party_follow.handoff_to(
+		mother,
+		ari.global_position - mother.global_position
+	)
+
+	party_follow.add_follower(ari)
+
+	print("[SCENE 2] Mother leads party. Ari follows.")
+
+	# Prelude: Mutter fuehrt Ari durch den Eingang.
 	await _walk_prelude(prelude_end)
 	await _walk_prelude(level_start)
 
 	if not is_inside_tree():
 		return
 
+	# Party aufloesen: Ari kann wieder selbst laufen.
+	party_follow.stop_tracking()
+
+	ari.collision_layer = original_ari_collision_layer
+	ari.collision_mask = original_ari_collision_mask
+
+	party_follow.queue_free()
+	party_follow = null
+
 	ari.release_movement_lock(PRELUDE_LOCK)
 
+	# Eigentliche Einkaufsphase beginnt.
 	_build_level_graph(1)
 	current_id = _find_marker_id("1")
 
-	print("[SCENE 2] Prelude finished. Level 1 started.")
+	print("[SCENE 2] Prelude complete. Shopping begins.")
 
 	_movement_loop()

@@ -16,8 +16,15 @@ const SUBSCENES_BY_ROOM := {
 			"id": "tv_scene",
 			"name": "TV Scene"
 		}
+	],
+	"room_2_0": [
+		{
+			"id": "shopping",
+			"name": "Shopping"
+		}
 	]
 }
+
 
 
 @onready var ari: CharacterBody2D = $Ari

@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://bl8odguntnop2" path="res://objects/furniture/Shelf.tscn" id="3_8n131"]
 [ext_resource type="Texture2D" uid="uid://b2gd2p11g44ow" path="res://textures/objects/furniture/shopping_empty.png" id="3_qirca"]
 [ext_resource type="PackedScene" uid="uid://ch8f80btqjnrn" path="res://system/camera/CameraWall.tscn" id="5_ykj6e"]
+[ext_resource type="Script" uid="uid://5nr2n8lq60fe" path="res://system/stages/scene2_director.gd" id="6_uccxx"]
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_qirca"]
 tile_data = PackedInt32Array(0, 2, 5, 1, 2, 5, 2, 2, 5, 3, 2, 5, 4, 2, 5, 5, 2, 5, 6, 2, 5, 7, 2, 5)
@@ -68,6 +69,7 @@ tile_set = SubResource("TileSet_uccxx")
 rendering_quadrant_size = 20
 
 [node name="shelves" type="Node2D" parent="." unique_id=678219915]
+y_sort_enabled = true
 position = Vector2(-1000, -340)
 
 [node name="Shelf" parent="shelves" unique_id=1630118158 instance=ExtResource("3_8n131")]
@@ -636,6 +638,7 @@ position = Vector2(1320, -270)
 position = Vector2(1480, -270)
 
 [node name="Scene2Director" type="Node2D" parent="." unique_id=1747116093]
+script = ExtResource("6_uccxx")
 
 [editable path="CameraWall"]
 [editable path="CameraWall2"]

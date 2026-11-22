@@ -16,32 +16,28 @@ func set_interaction_enabled(enabled: bool) -> void:
 	interaction_enabled = enabled
 
 
+
 func _unhandled_input(event: InputEvent) -> void:
-	if not interaction_enabled:
+	if not interaction_enabled or not player_in_range:
 		return
 
-	if not player_in_range:
+	if not event.is_action_pressed("interact"):
 		return
 
-	if event.is_action_pressed("interact"):
-		interacted.emit()
-		get_viewport().set_input_as_handled()
-		
-	
-	if event.is_action_pressed("interact"):
-		var npc := get_parent() as CharacterBody2D
+	var npc := get_parent() as CharacterBody2D
 
-		if npc != null:
-			var box := (
-				get_tree().get_first_node_in_group("dialogue_box")
-				as DialogueBox
-			)
+	if npc != null:
+		var box := (
+			get_tree().get_first_node_in_group("dialogue_box")
+			as DialogueBox
+		)
 
-			if box != null:
-				box.set_interacting_actor(npc)
+		if box != null:
+			box.set_interacting_actor(npc)
 
-		interacted.emit()
-		get_viewport().set_input_as_handled()
+	interacted.emit()
+	get_viewport().set_input_as_handled()
+
 
 
 

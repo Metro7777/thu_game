@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://bpvit44uo1tpg"]
+
+[ext_resource type="Texture2D" uid="uid://cbhm33p0cm5eq" path="res://textures/sprites/mother.png" id="1_mother"]
+[ext_resource type="Script" uid="uid://dmmxq2m7jvmbo" path="res://system/interaction/interaction_area.gd" id="2_interaction"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(16, 8)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_interaction"]
+radius = 48.0
+
+[node name="Mother" type="CharacterBody2D" unique_id=1254603503]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1632310037]
+position = Vector2(0, -20)
+texture = ExtResource("1_mother")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1081806683]
+position = Vector2(0, -4)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="InteractionArea" type="Area2D" parent="." unique_id=509093106]
+collision_layer = 0
+script = ExtResource("2_interaction")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionArea" unique_id=905327555]
+position = Vector2(0, -20)
+shape = SubResource("CircleShape2D_interaction")

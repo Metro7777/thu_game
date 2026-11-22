@@ -586,6 +586,29 @@ const DIALOGUES := {
 		"choices": []
 	},
 
+	
+	"scene2_mother_finished": {
+		"messages": [
+			"* Mama: Ich bin fertig. Wir gehen zum Ausgang./%"
+		],
+		"choices": []
+	},
+
+	"scene2_mother_refuses": {
+		"messages": [
+			"* Mama: Nein. Du hast genug zuhause./%"
+		],
+		"choices": []
+	},
+
+	"scene2_its_fine": {
+		"messages": [
+			"* Ari: Stimmt./",
+			"\\T1* Ari: Ist doch egal./%"
+		],
+		"choices": []
+	},
+
 
 		"nothing": {
 		"messages": [

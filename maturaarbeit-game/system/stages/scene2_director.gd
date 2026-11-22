@@ -4,6 +4,10 @@ extends Node
 signal shopping_level_changed(level: int)
 signal level_four_finished
 
+signal checkout_wait_reached
+signal mother_move_resolved
+
+
 const MOTHER_SCENE: PackedScene = preload(
 	"res://actors/scene_2/Mother.tscn"
 )
@@ -42,6 +46,10 @@ var completed_items := 0
 var level_change_requested := false
 var shopping_done := false
 
+var after_shopping: Scene2AfterShopping
+var active_mother_tween: Tween
+var checkout_started := false
+
 var navigation := AStar2D.new()
 var markers: Dictionary = {}
 var current_id := -1
@@ -66,15 +74,19 @@ func _ready() -> void:
 	)
 
 
+
 func _on_subscene_start_requested(
 	subscene_id: String
 ) -> void:
-	if subscene_id != "shopping":
-		return
+	match subscene_id:
+		"shopping":
+			print("[SCENE 2] Shopping subscene activated!")
+			_start_scene()
 
-	print("[SCENE 2] Shopping subscene activated!")
+		"post_shopping":
+			print("[SCENE 2] Post-Shopping DEV start!")
+			_start_post_shopping()
 
-	_start_scene()
 
 
 
@@ -229,8 +241,10 @@ func _movement_loop() -> void:
 
 		await _move_mother_to(target)
 
-		if not is_inside_tree():
+		
+		if not is_inside_tree() or shopping_done:
 			return
+
 
 		previous_id = current_id
 		current_id = next_id
@@ -356,14 +370,17 @@ func _choose_next_point() -> int:
 	return selected
 
 
+
 func _move_mother_to(target: Marker2D) -> void:
-	var distance: float = (
-		mother.global_position.distance_to(
-			target.global_position
-		)
+	if not is_instance_valid(mother):
+		return
+
+	var distance: float = mother.global_position.distance_to(
+		target.global_position
 	)
 
 	var tween := create_tween()
+	active_mother_tween = tween
 
 	tween.tween_property(
 		mother,
@@ -372,10 +389,33 @@ func _move_mother_to(target: Marker2D) -> void:
 		maxf(distance / mother_speed, 0.01)
 	).set_trans(Tween.TRANS_LINEAR)
 
-	await tween.finished
+	tween.finished.connect(_on_mother_move_finished)
+
+	await mother_move_resolved
+
+	if active_mother_tween == tween:
+		active_mother_tween = null
+
+
+func _on_mother_move_finished() -> void:
+	mother_move_resolved.emit()
+
+
+func _stop_mother_movement() -> void:
+	if active_mother_tween == null:
+		return
+
+	if active_mother_tween.is_running():
+		active_mother_tween.kill()
+		active_mother_tween = null
+
+		# Wartende Bewegungsfunktion freigeben.
+		mother_move_resolved.emit()
+
 
 
 # Wird nach der Abgabe eines Items aufgerufen.
+
 func item_delivered() -> void:
 	if shopping_done or level_change_requested:
 		return
@@ -389,9 +429,13 @@ func item_delivered() -> void:
 
 	if completed_items >= 4:
 		shopping_done = true
+
+		_stop_mother_movement()
+
 		level_four_finished.emit()
 	else:
 		level_change_requested = true
+
 
 
 func _advance_level() -> void:
@@ -616,6 +660,230 @@ func _start_scene() -> void:
 		self
 	)
 
+	
+	after_shopping = Scene2AfterShopping.new()
+	after_shopping.name = "AfterShopping"
+	room.add_child(after_shopping)
+
+	after_shopping.setup(
+		room,
+		mother,
+		ari,
+		self
+	)
+
+	level_four_finished.connect(
+		after_shopping.start
+	)
+
 	print("[SCENE 2] Prelude complete. Shopping begins.")
 
 	_movement_loop()
+
+
+func begin_checkout_route() -> void:
+	if checkout_started:
+		return
+
+	checkout_started = true
+	_run_checkout_route()
+
+
+func _run_checkout_route() -> void:
+	var checkout := room.get_node_or_null("Checkout")
+
+	if checkout == null:
+		push_error("[SCENE 2] Checkout node missing.")
+		checkout_started = false
+		return
+
+	var checkout_1 := (
+		checkout.get_node_or_null("1") as Marker2D
+	)
+
+	var checkout_2 := (
+		checkout.get_node_or_null("2") as Marker2D
+	)
+
+	var checkout_3 := (
+		checkout.get_node_or_null("3") as Marker2D
+	)
+
+	if (
+		checkout_1 == null
+		or checkout_2 == null
+		or checkout_3 == null
+	):
+		push_error("[SCENE 2] Checkout markers 1-3 missing.")
+		checkout_started = false
+		return
+
+	if current_id < 0:
+		push_error("[SCENE 2] Invalid current Level 4 marker.")
+		checkout_started = false
+		return
+
+	# Besten erreichbaren Level-4-Finish-Marker finden.
+	var best_route := PackedInt64Array()
+	var best_distance: float = INF
+
+	for key in markers.keys():
+		var finish_id: int = int(key)
+		var finish: Marker2D = markers[finish_id]
+
+		if not finish.name.ends_with("_f"):
+			continue
+
+		# Finish -> Checkout/1 muss eine gerade
+		# Verbindung in X- oder Y-Richtung haben.
+		var connection := (
+			checkout_1.global_position
+			- finish.global_position
+		)
+
+		if (
+			absf(connection.x) > axis_tolerance
+			and absf(connection.y) > axis_tolerance
+		):
+			continue
+
+		var route: PackedInt64Array = (
+			navigation.get_id_path(current_id, finish_id)
+		)
+
+		if route.is_empty():
+			continue
+
+		var distance: float = (
+			mother.global_position.distance_to(
+				navigation.get_point_position(
+					int(route[0])
+				)
+			)
+		)
+
+		for i in range(1, route.size()):
+			var from_position := (
+				navigation.get_point_position(
+					int(route[i - 1])
+				)
+			)
+
+			var to_position := (
+				navigation.get_point_position(
+					int(route[i])
+				)
+			)
+
+			distance += from_position.distance_to(
+				to_position
+			)
+
+		distance += connection.length()
+
+		if distance < best_distance:
+			best_distance = distance
+			best_route = route
+
+	if best_route.is_empty():
+		push_error(
+			"[SCENE 2] No reachable Level 4 finish."
+		)
+		checkout_started = false
+		return
+
+	print("[SCENE 2] Mother heading to checkout.")
+
+	# Vom aktuellen Level zum Finishpoint.
+	for id in best_route:
+		var marker: Marker2D = markers[int(id)]
+
+		await _move_mother_to(marker)
+
+		if not is_inside_tree():
+			return
+
+	# Feste Route: 1 -> 2 -> 3.
+	await _move_mother_to(checkout_1)
+
+	if not is_inside_tree():
+		return
+
+	await _move_mother_to(checkout_2)
+
+	if not is_inside_tree():
+		return
+
+	await _move_mother_to(checkout_3)
+
+	if not is_inside_tree():
+		return
+
+	# Hier bleibt Mutter in der Kassenschlange stehen.
+	print("[SCENE 2] Mother waiting at Checkout/3.")
+
+	checkout_wait_reached.emit()
+	
+	
+func _start_post_shopping() -> void:
+	if started:
+		return
+
+	# Start direkt am Ende von Level 4.
+	var start_marker := (
+		points.get_node_or_null("Level4/10_f")
+		as Marker2D
+	)
+
+	if start_marker == null or not is_instance_valid(ari):
+		push_error("[SCENE 2] Post-Shopping start missing.")
+		return
+
+	_build_level_graph(4)
+	current_id = _find_marker_id("10_f")
+
+	if current_id < 0:
+		push_error("[SCENE 2] Finish marker not in graph.")
+		return
+
+	mother = MOTHER_SCENE.instantiate() as CharacterBody2D
+
+	if mother == null:
+		push_error("[SCENE 2] Mother scene invalid.")
+		return
+
+	started = true
+	completed_items = 4
+	shopping_done = true
+	level_change_requested = false
+	previous_id = -1
+
+	room.add_child(mother)
+	mother.global_position = start_marker.global_position
+	mother.collision_layer = 1
+	mother.collision_mask = 1
+
+	# Ari steht bereits neben Mutter.
+	ari.global_position = (
+		start_marker.global_position + Vector2(-32, 0)
+	)
+
+	ari.collision_layer = 1
+	ari.collision_mask = 1
+
+	# Kein Prelude und kein Einkaufsloop.
+	# Direkt die Post-Shopping-Story starten.
+	after_shopping = Scene2AfterShopping.new()
+	after_shopping.name = "AfterShopping"
+	room.add_child(after_shopping)
+
+	after_shopping.setup(
+		room,
+		mother,
+		ari,
+		self
+	)
+
+	print("[SCENE 2] Shopping skipped. Starting story.")
+
+	after_shopping.start()

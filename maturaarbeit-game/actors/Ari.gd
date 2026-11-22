@@ -4,6 +4,19 @@ extends CharacterBody2D
 
 var movement_locks: Dictionary = {}
 
+var screen_bounds_enabled := false
+var screen_bounds := Rect2()
+
+
+func set_screen_bounds(area: Rect2) -> void:
+	screen_bounds = area
+	screen_bounds_enabled = true
+
+
+func clear_screen_bounds() -> void:
+	screen_bounds_enabled = false
+
+
 
 func _ready() -> void:
 	add_to_group("player")
@@ -34,3 +47,17 @@ func _physics_process(_delta: float) -> void:
 	velocity = dir * speed
 	move_and_slide()
 	global_position = global_position.round()
+	
+	if screen_bounds_enabled:
+		global_position = Vector2(
+			clampf(
+				global_position.x,
+				screen_bounds.position.x,
+				screen_bounds.end.x
+			),
+			clampf(
+				global_position.y,
+				screen_bounds.position.y,
+				screen_bounds.end.y
+			)
+		).round()

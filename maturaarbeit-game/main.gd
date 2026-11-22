@@ -17,12 +17,18 @@ const SUBSCENES_BY_ROOM := {
 			"name": "TV Scene"
 		}
 	],
+	
 	"room_2_0": [
 		{
 			"id": "shopping",
 			"name": "Shopping"
+		},
+		{
+			"id": "post_shopping",
+			"name": "Post-Shopping"
 		}
 	]
+
 }
 
 

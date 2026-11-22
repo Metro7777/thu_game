@@ -4,6 +4,9 @@ extends Node
 
 signal answer_selected(index: int)
 
+signal pre_bossfight_triggered
+
+
 const CHOICE_ADDRESS := "stage:scene2_aftershopping"
 const WAIT_LOCK: StringName = &"scene2_indifference"
 
@@ -11,6 +14,10 @@ var room: Node2D
 var mother: CharacterBody2D
 var ari: CharacterBody2D
 var director: Node
+
+var mother_at_checkout := false
+var pre_bossfight_armed := false
+var pre_bossfight_started := false
 
 var dialogue_box: DialogueBox
 var choice_manager: ChoiceManager
@@ -60,6 +67,12 @@ func setup(
 		CHOICE_ADDRESS,
 		self
 	)
+	
+	director.connect(
+		"checkout_wait_reached",
+		Callable(self, "_on_checkout_wait_reached")
+	)
+
 
 
 func start() -> void:
@@ -180,8 +193,68 @@ func _indifference_moment() -> void:
 
 	await _say("scene2_its_fine")
 
+func _on_checkout_wait_reached() -> void:
+	mother_at_checkout = true
+	print("[SCENE 2] Mother waiting at Checkout/3.")
+
+
+# Wird NACH der Ice-Tea-Sequenz aufgerufen.
+func arm_pre_bossfight() -> void:
+	pre_bossfight_armed = true
+	_check_pre_bossfight_trigger()
+
+
+func _check_pre_bossfight_trigger() -> void:
+	if pre_bossfight_started:
+		return
+
+	if not pre_bossfight_armed or not mother_at_checkout:
+		return
+
+	if not is_instance_valid(mother) or not is_instance_valid(ari):
+		return
+
+	# Ari muss wieder seine normale Kamera benutzen.
+	if get_viewport().get_camera_2d() != original_camera:
+		return
+
+	# Mutter muss tatsaechlich am Endmarker stehen.
+	var final_marker := (
+		room.get_node_or_null("Checkout/3")
+		as Marker2D
+	)
+
+	if final_marker == null:
+		return
+
+	if mother.global_position.distance_to(
+		final_marker.global_position
+	) > 2.0:
+		return
+
+	# Mutters Bildschirmposition, inklusive Kamera-Transform.
+	var screen_position: Vector2 = (
+		mother.get_global_transform_with_canvas().origin
+	)
+
+	var screen_rect: Rect2 = (
+		get_viewport().get_visible_rect().grow(-16.0)
+	)
+
+	if not screen_rect.has_point(screen_position):
+		return
+
+	pre_bossfight_started = true
+
+	print("[SCENE 2] Pre-Bossfight conditions fulfilled!")
+
+	pre_bossfight_triggered.emit()
+
 
 func _process(_delta: float) -> void:
+	
+	_check_pre_bossfight_trigger()
+
 	if not checking_movement:
 		return
 

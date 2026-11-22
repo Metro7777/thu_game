@@ -871,12 +871,14 @@ func _start_post_shopping() -> void:
 	ari.collision_layer = 1
 	ari.collision_mask = 1
 
-	# Kein Prelude und kein Einkaufsloop.
-	# Direkt die Post-Shopping-Story starten.
+	
 	after_shopping = Scene2AfterShopping.new()
 	after_shopping.name = "AfterShopping"
+
+	# ZUERST in den SceneTree haengen.
 	room.add_child(after_shopping)
 
+	# ERST DANACH setup() aufrufen.
 	after_shopping.setup(
 		room,
 		mother,

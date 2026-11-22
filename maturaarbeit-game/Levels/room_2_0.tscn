@@ -67,381 +67,385 @@ tile_map_data = PackedByteArray("AAD+/+z/AQAAAAEAAAD+/+3/AQAAAAEAAAD+/+7/AQAAAAE
 tile_set = SubResource("TileSet_uccxx")
 rendering_quadrant_size = 20
 
-[node name="Shelf" parent="." unique_id=1630118158 instance=ExtResource("3_8n131")]
-position = Vector2(-120, -120)
+[node name="shelves" type="Node2D" parent="." unique_id=678219915]
+position = Vector2(-1000, -340)
 
-[node name="Shelf100" parent="." unique_id=1908315595 instance=ExtResource("3_8n131")]
-position = Vector2(520, 420)
+[node name="Shelf" parent="shelves" unique_id=1630118158 instance=ExtResource("3_8n131")]
+position = Vector2(880, 220)
 
-[node name="Shelf109" parent="." unique_id=310232597 instance=ExtResource("3_8n131")]
-position = Vector2(640, -620)
+[node name="Shelf100" parent="shelves" unique_id=1908315595 instance=ExtResource("3_8n131")]
+position = Vector2(1520, 760)
 
-[node name="Shelf110" parent="." unique_id=1702330904 instance=ExtResource("3_8n131")]
-position = Vector2(800, -580)
+[node name="Shelf109" parent="shelves" unique_id=310232597 instance=ExtResource("3_8n131")]
+position = Vector2(1640, -280)
 
-[node name="Shelf111" parent="." unique_id=1101926599 instance=ExtResource("3_8n131")]
-position = Vector2(1000, -580)
+[node name="Shelf110" parent="shelves" unique_id=1702330904 instance=ExtResource("3_8n131")]
+position = Vector2(1800, -240)
 
-[node name="Shelf112" parent="." unique_id=1096273533 instance=ExtResource("3_8n131")]
-position = Vector2(1160, -620)
+[node name="Shelf111" parent="shelves" unique_id=1101926599 instance=ExtResource("3_8n131")]
+position = Vector2(2000, -240)
 
-[node name="Shelf113" parent="." unique_id=159286913 instance=ExtResource("3_8n131")]
-position = Vector2(900, -760)
+[node name="Shelf112" parent="shelves" unique_id=1096273533 instance=ExtResource("3_8n131")]
+position = Vector2(2160, -280)
 
-[node name="Shelf114" parent="." unique_id=185247993 instance=ExtResource("3_8n131")]
-position = Vector2(1060, -800)
+[node name="Shelf113" parent="shelves" unique_id=159286913 instance=ExtResource("3_8n131")]
+position = Vector2(1900, -420)
 
-[node name="Shelf115" parent="." unique_id=305849516 instance=ExtResource("3_8n131")]
-position = Vector2(1220, -800)
+[node name="Shelf114" parent="shelves" unique_id=185247993 instance=ExtResource("3_8n131")]
+position = Vector2(2060, -460)
 
-[node name="Shelf116" parent="." unique_id=2136234058 instance=ExtResource("3_8n131")]
-position = Vector2(1480, -800)
+[node name="Shelf115" parent="shelves" unique_id=305849516 instance=ExtResource("3_8n131")]
+position = Vector2(2220, -460)
 
-[node name="Shelf117" parent="." unique_id=315561490 instance=ExtResource("3_8n131")]
-position = Vector2(740, -800)
+[node name="Shelf116" parent="shelves" unique_id=2136234058 instance=ExtResource("3_8n131")]
+position = Vector2(2480, -460)
 
-[node name="Shelf118" parent="." unique_id=1483723540 instance=ExtResource("3_8n131")]
-position = Vector2(580, -800)
+[node name="Shelf117" parent="shelves" unique_id=315561490 instance=ExtResource("3_8n131")]
+position = Vector2(1740, -460)
 
-[node name="Shelf119" parent="." unique_id=7269930 instance=ExtResource("3_8n131")]
-position = Vector2(420, -800)
+[node name="Shelf118" parent="shelves" unique_id=1483723540 instance=ExtResource("3_8n131")]
+position = Vector2(1580, -460)
 
-[node name="Shelf120" parent="." unique_id=850426805 instance=ExtResource("3_8n131")]
-position = Vector2(260, -780)
+[node name="Shelf119" parent="shelves" unique_id=7269930 instance=ExtResource("3_8n131")]
+position = Vector2(1420, -460)
 
-[node name="Shelf122" parent="." unique_id=477528250 instance=ExtResource("3_8n131")]
-position = Vector2(1480, -740)
+[node name="Shelf120" parent="shelves" unique_id=850426805 instance=ExtResource("3_8n131")]
+position = Vector2(1260, -440)
 
-[node name="Shelf123" parent="." unique_id=932211667 instance=ExtResource("3_8n131")]
-position = Vector2(1480, -640)
+[node name="Shelf122" parent="shelves" unique_id=477528250 instance=ExtResource("3_8n131")]
+position = Vector2(2480, -400)
 
-[node name="Shelf124" parent="." unique_id=150765851 instance=ExtResource("3_8n131")]
-position = Vector2(1480, -580)
+[node name="Shelf123" parent="shelves" unique_id=932211667 instance=ExtResource("3_8n131")]
+position = Vector2(2480, -300)
 
-[node name="Shelf121" parent="." unique_id=1815322868 instance=ExtResource("3_8n131")]
-position = Vector2(100, -800)
+[node name="Shelf124" parent="shelves" unique_id=150765851 instance=ExtResource("3_8n131")]
+position = Vector2(2480, -240)
 
-[node name="Shelf107" parent="." unique_id=832700170 instance=ExtResource("3_8n131")]
-position = Vector2(800, -200)
+[node name="Shelf121" parent="shelves" unique_id=1815322868 instance=ExtResource("3_8n131")]
+position = Vector2(1100, -460)
 
-[node name="Shelf108" parent="." unique_id=228742260 instance=ExtResource("3_8n131")]
-position = Vector2(960, -200)
+[node name="Shelf107" parent="shelves" unique_id=832700170 instance=ExtResource("3_8n131")]
+position = Vector2(1800, 140)
 
-[node name="Shelf106" parent="." unique_id=78693265 instance=ExtResource("3_8n131")]
-position = Vector2(1480, 420)
+[node name="Shelf108" parent="shelves" unique_id=228742260 instance=ExtResource("3_8n131")]
+position = Vector2(1960, 140)
 
-[node name="Shelf101" parent="." unique_id=1558607905 instance=ExtResource("3_8n131")]
-position = Vector2(680, 420)
+[node name="Shelf106" parent="shelves" unique_id=78693265 instance=ExtResource("3_8n131")]
+position = Vector2(2480, 760)
 
-[node name="Shelf102" parent="." unique_id=1320356418 instance=ExtResource("3_8n131")]
-position = Vector2(840, 420)
+[node name="Shelf101" parent="shelves" unique_id=1558607905 instance=ExtResource("3_8n131")]
+position = Vector2(1680, 760)
 
-[node name="Shelf103" parent="." unique_id=696273408 instance=ExtResource("3_8n131")]
-position = Vector2(1000, 420)
+[node name="Shelf102" parent="shelves" unique_id=1320356418 instance=ExtResource("3_8n131")]
+position = Vector2(1840, 760)
 
-[node name="Shelf104" parent="." unique_id=1881865996 instance=ExtResource("3_8n131")]
-position = Vector2(1160, 420)
+[node name="Shelf103" parent="shelves" unique_id=696273408 instance=ExtResource("3_8n131")]
+position = Vector2(2000, 760)
 
-[node name="Shelf105" parent="." unique_id=790973457 instance=ExtResource("3_8n131")]
-position = Vector2(1320, 420)
+[node name="Shelf104" parent="shelves" unique_id=1881865996 instance=ExtResource("3_8n131")]
+position = Vector2(2160, 760)
 
-[node name="Shelf98" parent="." unique_id=1719294535 instance=ExtResource("3_8n131")]
-position = Vector2(-940, -80)
+[node name="Shelf105" parent="shelves" unique_id=790973457 instance=ExtResource("3_8n131")]
+position = Vector2(2320, 760)
 
-[node name="Shelf99" parent="." unique_id=821920182 instance=ExtResource("3_8n131")]
-position = Vector2(-940, 100)
+[node name="Shelf98" parent="shelves" unique_id=1719294535 instance=ExtResource("3_8n131")]
+position = Vector2(60, 260)
 
-[node name="Shelf68" parent="." unique_id=1699833317 instance=ExtResource("3_8n131")]
-position = Vector2(800, -260)
+[node name="Shelf99" parent="shelves" unique_id=821920182 instance=ExtResource("3_8n131")]
+position = Vector2(60, 440)
 
-[node name="Shelf69" parent="." unique_id=864345121 instance=ExtResource("3_8n131")]
-position = Vector2(640, -260)
+[node name="Shelf68" parent="shelves" unique_id=1699833317 instance=ExtResource("3_8n131")]
+position = Vector2(1800, 80)
 
-[node name="Shelf70" parent="." unique_id=586364753 instance=ExtResource("3_8n131")]
-position = Vector2(800, -320)
+[node name="Shelf69" parent="shelves" unique_id=864345121 instance=ExtResource("3_8n131")]
+position = Vector2(1640, 80)
 
-[node name="Shelf71" parent="." unique_id=1216104402 instance=ExtResource("3_8n131")]
-position = Vector2(960, -320)
+[node name="Shelf70" parent="shelves" unique_id=586364753 instance=ExtResource("3_8n131")]
+position = Vector2(1800, 20)
 
-[node name="Shelf72" parent="." unique_id=2037416912 instance=ExtResource("3_8n131")]
-position = Vector2(800, -380)
+[node name="Shelf71" parent="shelves" unique_id=1216104402 instance=ExtResource("3_8n131")]
+position = Vector2(1960, 20)
 
-[node name="Shelf73" parent="." unique_id=265607315 instance=ExtResource("3_8n131")]
-position = Vector2(960, -380)
+[node name="Shelf72" parent="shelves" unique_id=2037416912 instance=ExtResource("3_8n131")]
+position = Vector2(1800, -40)
 
-[node name="Shelf74" parent="." unique_id=271699246 instance=ExtResource("3_8n131")]
-position = Vector2(640, -440)
+[node name="Shelf73" parent="shelves" unique_id=265607315 instance=ExtResource("3_8n131")]
+position = Vector2(1960, -40)
 
-[node name="Shelf75" parent="." unique_id=939446103 instance=ExtResource("3_8n131")]
-position = Vector2(800, -440)
+[node name="Shelf74" parent="shelves" unique_id=271699246 instance=ExtResource("3_8n131")]
+position = Vector2(1640, -100)
 
-[node name="Shelf76" parent="." unique_id=1062298426 instance=ExtResource("3_8n131")]
-position = Vector2(960, -440)
+[node name="Shelf75" parent="shelves" unique_id=939446103 instance=ExtResource("3_8n131")]
+position = Vector2(1800, -100)
 
-[node name="Shelf77" parent="." unique_id=520365241 instance=ExtResource("3_8n131")]
-position = Vector2(1120, -440)
+[node name="Shelf76" parent="shelves" unique_id=1062298426 instance=ExtResource("3_8n131")]
+position = Vector2(1960, -100)
 
-[node name="Shelf78" parent="." unique_id=1406752594 instance=ExtResource("3_8n131")]
-position = Vector2(-120, -180)
+[node name="Shelf77" parent="shelves" unique_id=520365241 instance=ExtResource("3_8n131")]
+position = Vector2(2120, -100)
 
-[node name="Shelf79" parent="." unique_id=1142960319 instance=ExtResource("3_8n131")]
-position = Vector2(-120, -320)
+[node name="Shelf78" parent="shelves" unique_id=1406752594 instance=ExtResource("3_8n131")]
+position = Vector2(880, 160)
 
-[node name="Shelf80" parent="." unique_id=29180941 instance=ExtResource("3_8n131")]
-position = Vector2(-780, -400)
+[node name="Shelf79" parent="shelves" unique_id=1142960319 instance=ExtResource("3_8n131")]
+position = Vector2(880, 20)
 
-[node name="Shelf81" parent="." unique_id=1114655594 instance=ExtResource("3_8n131")]
-position = Vector2(-620, -400)
+[node name="Shelf80" parent="shelves" unique_id=29180941 instance=ExtResource("3_8n131")]
+position = Vector2(220, -60)
 
-[node name="Shelf82" parent="." unique_id=1337277343 instance=ExtResource("3_8n131")]
-position = Vector2(-460, -400)
+[node name="Shelf81" parent="shelves" unique_id=1114655594 instance=ExtResource("3_8n131")]
+position = Vector2(380, -60)
 
-[node name="Shelf83" parent="." unique_id=104239857 instance=ExtResource("3_8n131")]
-position = Vector2(-300, -400)
+[node name="Shelf82" parent="shelves" unique_id=1337277343 instance=ExtResource("3_8n131")]
+position = Vector2(540, -60)
 
-[node name="Shelf84" parent="." unique_id=650217349 instance=ExtResource("3_8n131")]
-position = Vector2(-140, -400)
+[node name="Shelf83" parent="shelves" unique_id=104239857 instance=ExtResource("3_8n131")]
+position = Vector2(700, -60)
 
-[node name="Shelf85" parent="." unique_id=411678051 instance=ExtResource("3_8n131")]
-position = Vector2(680, 320)
+[node name="Shelf84" parent="shelves" unique_id=650217349 instance=ExtResource("3_8n131")]
+position = Vector2(860, -60)
 
-[node name="Shelf86" parent="." unique_id=1833039497 instance=ExtResource("3_8n131")]
-position = Vector2(680, 260)
+[node name="Shelf85" parent="shelves" unique_id=411678051 instance=ExtResource("3_8n131")]
+position = Vector2(1680, 660)
 
-[node name="Shelf87" parent="." unique_id=1843513331 instance=ExtResource("3_8n131")]
-position = Vector2(680, 200)
+[node name="Shelf86" parent="shelves" unique_id=1833039497 instance=ExtResource("3_8n131")]
+position = Vector2(1680, 600)
 
-[node name="Shelf88" parent="." unique_id=319200150 instance=ExtResource("3_8n131")]
-position = Vector2(900, 200)
+[node name="Shelf87" parent="shelves" unique_id=1843513331 instance=ExtResource("3_8n131")]
+position = Vector2(1680, 540)
 
-[node name="Shelf89" parent="." unique_id=1812285566 instance=ExtResource("3_8n131")]
-position = Vector2(900, 260)
+[node name="Shelf88" parent="shelves" unique_id=319200150 instance=ExtResource("3_8n131")]
+position = Vector2(1900, 540)
 
-[node name="Shelf90" parent="." unique_id=1986939060 instance=ExtResource("3_8n131")]
-position = Vector2(900, 320)
+[node name="Shelf89" parent="shelves" unique_id=1812285566 instance=ExtResource("3_8n131")]
+position = Vector2(1900, 600)
 
-[node name="Shelf91" parent="." unique_id=71021133 instance=ExtResource("3_8n131")]
-position = Vector2(1160, 320)
+[node name="Shelf90" parent="shelves" unique_id=1986939060 instance=ExtResource("3_8n131")]
+position = Vector2(1900, 660)
 
-[node name="Shelf92" parent="." unique_id=1092334113 instance=ExtResource("3_8n131")]
-position = Vector2(1160, 260)
+[node name="Shelf91" parent="shelves" unique_id=71021133 instance=ExtResource("3_8n131")]
+position = Vector2(2160, 660)
 
-[node name="Shelf93" parent="." unique_id=855197310 instance=ExtResource("3_8n131")]
-position = Vector2(1160, 200)
+[node name="Shelf92" parent="shelves" unique_id=1092334113 instance=ExtResource("3_8n131")]
+position = Vector2(2160, 600)
 
-[node name="Shelf94" parent="." unique_id=795435195 instance=ExtResource("3_8n131")]
-position = Vector2(1480, 220)
+[node name="Shelf93" parent="shelves" unique_id=855197310 instance=ExtResource("3_8n131")]
+position = Vector2(2160, 540)
 
-[node name="Shelf95" parent="." unique_id=1633578936 instance=ExtResource("3_8n131")]
+[node name="Shelf94" parent="shelves" unique_id=795435195 instance=ExtResource("3_8n131")]
+position = Vector2(2480, 560)
+
+[node name="Shelf95" parent="shelves" unique_id=1633578936 instance=ExtResource("3_8n131")]
+position = Vector2(2480, 640)
+
+[node name="Shelf96" parent="shelves" unique_id=1187758103 instance=ExtResource("3_8n131")]
+position = Vector2(2480, 140)
+
+[node name="Shelf97" parent="shelves" unique_id=1080201275 instance=ExtResource("3_8n131")]
+position = Vector2(2480, 60)
+
+[node name="Shelf67" parent="shelves" unique_id=1278713184 instance=ExtResource("3_8n131")]
+position = Vector2(1960, 80)
+
+[node name="Shelf64" parent="shelves" unique_id=65943414 instance=ExtResource("3_8n131")]
+position = Vector2(1020, -240)
+
+[node name="Shelf65" parent="shelves" unique_id=1999218364 instance=ExtResource("3_8n131")]
+position = Vector2(1180, -240)
+
+[node name="Shelf66" parent="shelves" unique_id=1596853657 instance=ExtResource("3_8n131")]
+position = Vector2(1340, -240)
+
+[node name="Shelf62" parent="shelves" unique_id=950678951 instance=ExtResource("3_8n131")]
+position = Vector2(300, 160)
+
+[node name="Shelf63" parent="shelves" unique_id=1860036975 instance=ExtResource("3_8n131")]
+position = Vector2(300, 20)
+
+[node name="Shelf60" parent="shelves" unique_id=1867336467 instance=ExtResource("3_8n131")]
+position = Vector2(300, 540)
+
+[node name="Shelf61" parent="shelves" unique_id=778595621 instance=ExtResource("3_8n131")]
+position = Vector2(300, 680)
+
+[node name="Shelf58" parent="shelves" unique_id=1038721155 instance=ExtResource("3_8n131")]
+position = Vector2(400, 760)
+
+[node name="Shelf59" parent="shelves" unique_id=1453539762 instance=ExtResource("3_8n131")]
+position = Vector2(240, 760)
+
+[node name="Shelf56" parent="shelves" unique_id=1422797307 instance=ExtResource("3_8n131")]
+position = Vector2(500, 280)
+
+[node name="Shelf57" parent="shelves" unique_id=1630189187 instance=ExtResource("3_8n131")]
+position = Vector2(500, 420)
+
+[node name="Shelf41" parent="shelves" unique_id=372266459 instance=ExtResource("3_8n131")]
+position = Vector2(720, 540)
+
+[node name="Shelf42" parent="shelves" unique_id=100146483 instance=ExtResource("3_8n131")]
+position = Vector2(1280, 540)
+
+[node name="Shelf43" parent="shelves" unique_id=1756392739 instance=ExtResource("3_8n131")]
+position = Vector2(1280, 600)
+
+[node name="Shelf44" parent="shelves" unique_id=401585608 instance=ExtResource("3_8n131")]
+position = Vector2(720, 600)
+
+[node name="Shelf45" parent="shelves" unique_id=670398554 instance=ExtResource("3_8n131")]
+position = Vector2(720, 660)
+
+[node name="Shelf46" parent="shelves" unique_id=732145933 instance=ExtResource("3_8n131")]
+position = Vector2(1280, 660)
+
+[node name="Shelf47" parent="shelves" unique_id=317372379 instance=ExtResource("3_8n131")]
+position = Vector2(720, 760)
+
+[node name="Shelf48" parent="shelves" unique_id=825859873 instance=ExtResource("3_8n131")]
+position = Vector2(880, 760)
+
+[node name="Shelf49" parent="shelves" unique_id=19753939 instance=ExtResource("3_8n131")]
+position = Vector2(1040, 760)
+
+[node name="Shelf50" parent="shelves" unique_id=2064176223 instance=ExtResource("3_8n131")]
+position = Vector2(1200, 760)
+
+[node name="Shelf51" parent="shelves" unique_id=1061897418 instance=ExtResource("3_8n131")]
+position = Vector2(1360, 760)
+
+[node name="Shelf52" parent="shelves" unique_id=1695747075 instance=ExtResource("3_8n131")]
+position = Vector2(560, 760)
+
+[node name="Shelf2" parent="shelves" unique_id=1913353542 instance=ExtResource("3_8n131")]
+position = Vector2(720, 220)
+
+[node name="Shelf3" parent="shelves" unique_id=1202686892 instance=ExtResource("3_8n131")]
+position = Vector2(880, 300)
+
+[node name="Shelf4" parent="shelves" unique_id=1014093810 instance=ExtResource("3_8n131")]
+position = Vector2(720, 300)
+
+[node name="Shelf5" parent="shelves" unique_id=997960516 instance=ExtResource("3_8n131")]
+position = Vector2(1120, 300)
+
+[node name="Shelf6" parent="shelves" unique_id=299613697 instance=ExtResource("3_8n131")]
+position = Vector2(1120, 220)
+
+[node name="Shelf7" parent="shelves" unique_id=1006463093 instance=ExtResource("3_8n131")]
+position = Vector2(1280, 220)
+
+[node name="Shelf8" parent="shelves" unique_id=1334532380 instance=ExtResource("3_8n131")]
+position = Vector2(1280, 300)
+
+[node name="Shelf9" parent="shelves" unique_id=135175850 instance=ExtResource("3_8n131")]
+position = Vector2(1120, 400)
+
+[node name="Shelf10" parent="shelves" unique_id=1399862487 instance=ExtResource("3_8n131")]
+position = Vector2(1280, 400)
+
+[node name="Shelf17" parent="shelves" unique_id=1168945947 instance=ExtResource("3_8n131")]
+position = Vector2(1480, 400)
+
+[node name="Shelf18" parent="shelves" unique_id=1728931361 instance=ExtResource("3_8n131")]
+position = Vector2(1480, 480)
+
+[node name="Shelf19" parent="shelves" unique_id=1647332833 instance=ExtResource("3_8n131")]
 position = Vector2(1480, 300)
 
-[node name="Shelf96" parent="." unique_id=1187758103 instance=ExtResource("3_8n131")]
-position = Vector2(1480, -200)
+[node name="Shelf20" parent="shelves" unique_id=1179910526 instance=ExtResource("3_8n131")]
+position = Vector2(1480, 220)
 
-[node name="Shelf97" parent="." unique_id=1080201275 instance=ExtResource("3_8n131")]
-position = Vector2(1480, -280)
+[node name="Shelf21" parent="shelves" unique_id=737345685 instance=ExtResource("3_8n131")]
+position = Vector2(1640, 220)
 
-[node name="Shelf67" parent="." unique_id=1278713184 instance=ExtResource("3_8n131")]
-position = Vector2(960, -260)
+[node name="Shelf22" parent="shelves" unique_id=1859235923 instance=ExtResource("3_8n131")]
+position = Vector2(1800, 220)
 
-[node name="Shelf64" parent="." unique_id=65943414 instance=ExtResource("3_8n131")]
-position = Vector2(20, -580)
+[node name="Shelf23" parent="shelves" unique_id=818414925 instance=ExtResource("3_8n131")]
+position = Vector2(1640, 300)
 
-[node name="Shelf65" parent="." unique_id=1999218364 instance=ExtResource("3_8n131")]
-position = Vector2(180, -580)
+[node name="Shelf24" parent="shelves" unique_id=697581217 instance=ExtResource("3_8n131")]
+position = Vector2(1800, 300)
 
-[node name="Shelf66" parent="." unique_id=1596853657 instance=ExtResource("3_8n131")]
-position = Vector2(340, -580)
+[node name="Shelf25" parent="shelves" unique_id=1733927010 instance=ExtResource("3_8n131")]
+position = Vector2(1640, 400)
 
-[node name="Shelf62" parent="." unique_id=950678951 instance=ExtResource("3_8n131")]
-position = Vector2(-700, -180)
+[node name="Shelf26" parent="shelves" unique_id=1656922286 instance=ExtResource("3_8n131")]
+position = Vector2(1800, 400)
 
-[node name="Shelf63" parent="." unique_id=1860036975 instance=ExtResource("3_8n131")]
-position = Vector2(-700, -320)
+[node name="Shelf27" parent="shelves" unique_id=852151605 instance=ExtResource("3_8n131")]
+position = Vector2(1640, 480)
 
-[node name="Shelf60" parent="." unique_id=1867336467 instance=ExtResource("3_8n131")]
-position = Vector2(-700, 200)
+[node name="Shelf28" parent="shelves" unique_id=675580796 instance=ExtResource("3_8n131")]
+position = Vector2(1800, 480)
 
-[node name="Shelf61" parent="." unique_id=778595621 instance=ExtResource("3_8n131")]
-position = Vector2(-700, 340)
+[node name="Shelf29" parent="shelves" unique_id=1526000252 instance=ExtResource("3_8n131")]
+position = Vector2(1960, 300)
 
-[node name="Shelf58" parent="." unique_id=1038721155 instance=ExtResource("3_8n131")]
-position = Vector2(-600, 420)
+[node name="Shelf30" parent="shelves" unique_id=2077056012 instance=ExtResource("3_8n131")]
+position = Vector2(1960, 220)
 
-[node name="Shelf59" parent="." unique_id=1453539762 instance=ExtResource("3_8n131")]
-position = Vector2(-760, 420)
+[node name="Shelf31" parent="shelves" unique_id=593990310 instance=ExtResource("3_8n131")]
+position = Vector2(1960, 400)
 
-[node name="Shelf56" parent="." unique_id=1422797307 instance=ExtResource("3_8n131")]
-position = Vector2(-500, -60)
+[node name="Shelf32" parent="shelves" unique_id=958377008 instance=ExtResource("3_8n131")]
+position = Vector2(1960, 480)
 
-[node name="Shelf57" parent="." unique_id=1630189187 instance=ExtResource("3_8n131")]
-position = Vector2(-500, 80)
+[node name="Shelf33" parent="shelves" unique_id=654090323 instance=ExtResource("3_8n131")]
+position = Vector2(2160, 480)
 
-[node name="Shelf41" parent="." unique_id=372266459 instance=ExtResource("3_8n131")]
-position = Vector2(-280, 200)
+[node name="Shelf34" parent="shelves" unique_id=1423045900 instance=ExtResource("3_8n131")]
+position = Vector2(2160, 400)
 
-[node name="Shelf42" parent="." unique_id=100146483 instance=ExtResource("3_8n131")]
-position = Vector2(280, 200)
+[node name="Shelf35" parent="shelves" unique_id=1700168900 instance=ExtResource("3_8n131")]
+position = Vector2(2160, 300)
 
-[node name="Shelf43" parent="." unique_id=1756392739 instance=ExtResource("3_8n131")]
-position = Vector2(280, 260)
+[node name="Shelf36" parent="shelves" unique_id=955572904 instance=ExtResource("3_8n131")]
+position = Vector2(2160, 220)
 
-[node name="Shelf44" parent="." unique_id=401585608 instance=ExtResource("3_8n131")]
-position = Vector2(-280, 260)
+[node name="Shelf37" parent="shelves" unique_id=63655021 instance=ExtResource("3_8n131")]
+position = Vector2(2480, 220)
 
-[node name="Shelf45" parent="." unique_id=670398554 instance=ExtResource("3_8n131")]
-position = Vector2(-280, 320)
+[node name="Shelf38" parent="shelves" unique_id=447783461 instance=ExtResource("3_8n131")]
+position = Vector2(2480, 300)
 
-[node name="Shelf46" parent="." unique_id=732145933 instance=ExtResource("3_8n131")]
-position = Vector2(280, 320)
+[node name="Shelf39" parent="shelves" unique_id=496026169 instance=ExtResource("3_8n131")]
+position = Vector2(2480, 400)
 
-[node name="Shelf47" parent="." unique_id=317372379 instance=ExtResource("3_8n131")]
-position = Vector2(-280, 420)
+[node name="Shelf40" parent="shelves" unique_id=1291134883 instance=ExtResource("3_8n131")]
+position = Vector2(2480, 480)
 
-[node name="Shelf48" parent="." unique_id=825859873 instance=ExtResource("3_8n131")]
-position = Vector2(-120, 420)
+[node name="Shelf11" parent="shelves" unique_id=735804432 instance=ExtResource("3_8n131")]
+position = Vector2(1120, 480)
 
-[node name="Shelf49" parent="." unique_id=19753939 instance=ExtResource("3_8n131")]
-position = Vector2(40, 420)
+[node name="Shelf12" parent="shelves" unique_id=350596035 instance=ExtResource("3_8n131")]
+position = Vector2(1280, 480)
 
-[node name="Shelf50" parent="." unique_id=2064176223 instance=ExtResource("3_8n131")]
-position = Vector2(200, 420)
+[node name="Shelf13" parent="shelves" unique_id=1250487192 instance=ExtResource("3_8n131")]
+position = Vector2(880, 480)
 
-[node name="Shelf51" parent="." unique_id=1061897418 instance=ExtResource("3_8n131")]
-position = Vector2(360, 420)
+[node name="Shelf14" parent="shelves" unique_id=1429052839 instance=ExtResource("3_8n131")]
+position = Vector2(720, 480)
 
-[node name="Shelf52" parent="." unique_id=1695747075 instance=ExtResource("3_8n131")]
-position = Vector2(-440, 420)
+[node name="Shelf15" parent="shelves" unique_id=2057106518 instance=ExtResource("3_8n131")]
+position = Vector2(880, 400)
 
-[node name="Shelf2" parent="." unique_id=1913353542 instance=ExtResource("3_8n131")]
-position = Vector2(-280, -120)
+[node name="Shelf16" parent="shelves" unique_id=731092709 instance=ExtResource("3_8n131")]
+position = Vector2(720, 400)
 
-[node name="Shelf3" parent="." unique_id=1202686892 instance=ExtResource("3_8n131")]
-position = Vector2(-120, -40)
+[node name="Shelf53" parent="shelves" unique_id=1719218542 instance=ExtResource("3_8n131")]
+position = Vector2(1480, 540)
 
-[node name="Shelf4" parent="." unique_id=1014093810 instance=ExtResource("3_8n131")]
-position = Vector2(-280, -40)
+[node name="Shelf54" parent="shelves" unique_id=646968794 instance=ExtResource("3_8n131")]
+position = Vector2(1480, 600)
 
-[node name="Shelf5" parent="." unique_id=997960516 instance=ExtResource("3_8n131")]
-position = Vector2(120, -40)
-
-[node name="Shelf6" parent="." unique_id=299613697 instance=ExtResource("3_8n131")]
-position = Vector2(120, -120)
-
-[node name="Shelf7" parent="." unique_id=1006463093 instance=ExtResource("3_8n131")]
-position = Vector2(280, -120)
-
-[node name="Shelf8" parent="." unique_id=1334532380 instance=ExtResource("3_8n131")]
-position = Vector2(280, -40)
-
-[node name="Shelf9" parent="." unique_id=135175850 instance=ExtResource("3_8n131")]
-position = Vector2(120, 60)
-
-[node name="Shelf10" parent="." unique_id=1399862487 instance=ExtResource("3_8n131")]
-position = Vector2(280, 60)
-
-[node name="Shelf17" parent="." unique_id=1168945947 instance=ExtResource("3_8n131")]
-position = Vector2(480, 60)
-
-[node name="Shelf18" parent="." unique_id=1728931361 instance=ExtResource("3_8n131")]
-position = Vector2(480, 140)
-
-[node name="Shelf19" parent="." unique_id=1647332833 instance=ExtResource("3_8n131")]
-position = Vector2(480, -40)
-
-[node name="Shelf20" parent="." unique_id=1179910526 instance=ExtResource("3_8n131")]
-position = Vector2(480, -120)
-
-[node name="Shelf21" parent="." unique_id=737345685 instance=ExtResource("3_8n131")]
-position = Vector2(640, -120)
-
-[node name="Shelf22" parent="." unique_id=1859235923 instance=ExtResource("3_8n131")]
-position = Vector2(800, -120)
-
-[node name="Shelf23" parent="." unique_id=818414925 instance=ExtResource("3_8n131")]
-position = Vector2(640, -40)
-
-[node name="Shelf24" parent="." unique_id=697581217 instance=ExtResource("3_8n131")]
-position = Vector2(800, -40)
-
-[node name="Shelf25" parent="." unique_id=1733927010 instance=ExtResource("3_8n131")]
-position = Vector2(640, 60)
-
-[node name="Shelf26" parent="." unique_id=1656922286 instance=ExtResource("3_8n131")]
-position = Vector2(800, 60)
-
-[node name="Shelf27" parent="." unique_id=852151605 instance=ExtResource("3_8n131")]
-position = Vector2(640, 140)
-
-[node name="Shelf28" parent="." unique_id=675580796 instance=ExtResource("3_8n131")]
-position = Vector2(800, 140)
-
-[node name="Shelf29" parent="." unique_id=1526000252 instance=ExtResource("3_8n131")]
-position = Vector2(960, -40)
-
-[node name="Shelf30" parent="." unique_id=2077056012 instance=ExtResource("3_8n131")]
-position = Vector2(960, -120)
-
-[node name="Shelf31" parent="." unique_id=593990310 instance=ExtResource("3_8n131")]
-position = Vector2(960, 60)
-
-[node name="Shelf32" parent="." unique_id=958377008 instance=ExtResource("3_8n131")]
-position = Vector2(960, 140)
-
-[node name="Shelf33" parent="." unique_id=654090323 instance=ExtResource("3_8n131")]
-position = Vector2(1160, 140)
-
-[node name="Shelf34" parent="." unique_id=1423045900 instance=ExtResource("3_8n131")]
-position = Vector2(1160, 60)
-
-[node name="Shelf35" parent="." unique_id=1700168900 instance=ExtResource("3_8n131")]
-position = Vector2(1160, -40)
-
-[node name="Shelf36" parent="." unique_id=955572904 instance=ExtResource("3_8n131")]
-position = Vector2(1160, -120)
-
-[node name="Shelf37" parent="." unique_id=63655021 instance=ExtResource("3_8n131")]
-position = Vector2(1480, -120)
-
-[node name="Shelf38" parent="." unique_id=447783461 instance=ExtResource("3_8n131")]
-position = Vector2(1480, -40)
-
-[node name="Shelf39" parent="." unique_id=496026169 instance=ExtResource("3_8n131")]
-position = Vector2(1480, 60)
-
-[node name="Shelf40" parent="." unique_id=1291134883 instance=ExtResource("3_8n131")]
-position = Vector2(1480, 140)
-
-[node name="Shelf11" parent="." unique_id=735804432 instance=ExtResource("3_8n131")]
-position = Vector2(120, 140)
-
-[node name="Shelf12" parent="." unique_id=350596035 instance=ExtResource("3_8n131")]
-position = Vector2(280, 140)
-
-[node name="Shelf13" parent="." unique_id=1250487192 instance=ExtResource("3_8n131")]
-position = Vector2(-120, 140)
-
-[node name="Shelf14" parent="." unique_id=1429052839 instance=ExtResource("3_8n131")]
-position = Vector2(-280, 140)
-
-[node name="Shelf15" parent="." unique_id=2057106518 instance=ExtResource("3_8n131")]
-position = Vector2(-120, 60)
-
-[node name="Shelf16" parent="." unique_id=731092709 instance=ExtResource("3_8n131")]
-position = Vector2(-280, 60)
-
-[node name="Shelf53" parent="." unique_id=1719218542 instance=ExtResource("3_8n131")]
-position = Vector2(480, 200)
-
-[node name="Shelf54" parent="." unique_id=646968794 instance=ExtResource("3_8n131")]
-position = Vector2(480, 260)
-
-[node name="Shelf55" parent="." unique_id=2038016305 instance=ExtResource("3_8n131")]
-position = Vector2(480, 320)
+[node name="Shelf55" parent="shelves" unique_id=2038016305 instance=ExtResource("3_8n131")]
+position = Vector2(1480, 660)
 
 [node name="SpawnPoints" type="Node2D" parent="." unique_id=219016357]
 
 [node name="default" type="Marker2D" parent="SpawnPoints" unique_id=1905099759]
+position = Vector2(-1000, -340)
 
 [node name="Markers" type="Node2D" parent="." unique_id=2030427112]
 
@@ -476,10 +480,162 @@ position = Vector2(1580, -200)
 shape = SubResource("RectangleShape2D_e33ow")
 
 [node name="CameraWall5" parent="." unique_id=600096386 instance=ExtResource("5_ykj6e")]
+position = Vector2(-750, 0)
 
 [node name="WallShape" parent="CameraWall5" index="0" unique_id=624585936]
 position = Vector2(470, 420)
 shape = SubResource("RectangleShape2D_g2lrb")
+
+[node name="HaltPoints" type="Node2D" parent="." unique_id=624758284]
+
+[node name="Prelude" type="Node2D" parent="HaltPoints" unique_id=1574086945]
+
+[node name="1" type="Marker2D" parent="HaltPoints/Prelude" unique_id=65934496]
+position = Vector2(-1080, -340)
+
+[node name="2" type="Marker2D" parent="HaltPoints/Prelude" unique_id=972683987]
+position = Vector2(-1080, 0)
+
+[node name="Level1" type="Node2D" parent="HaltPoints" unique_id=1305029467]
+
+[node name="1" type="Marker2D" parent="HaltPoints/Level1" unique_id=1221342518]
+position = Vector2(-700, 0)
+
+[node name="2" type="Marker2D" parent="HaltPoints/Level1" unique_id=1083500823]
+position = Vector2(-600, 0)
+
+[node name="3_s" type="Marker2D" parent="HaltPoints/Level1" unique_id=1237414168]
+position = Vector2(-700, -170)
+
+[node name="4" type="Marker2D" parent="HaltPoints/Level1" unique_id=648043869]
+position = Vector2(-390, -170)
+
+[node name="5_f" type="Marker2D" parent="HaltPoints/Level1" unique_id=398226546]
+position = Vector2(-390, 0)
+
+[node name="6" type="Marker2D" parent="HaltPoints/Level1" unique_id=912666271]
+position = Vector2(-390, 90)
+
+[node name="7_s" type="Marker2D" parent="HaltPoints/Level1" unique_id=533112367]
+position = Vector2(-500, 90)
+
+[node name="8" type="Marker2D" parent="HaltPoints/Level1" unique_id=1546793824]
+position = Vector2(-600, 90)
+
+[node name="9" type="Marker2D" parent="HaltPoints/Level1" unique_id=1447242658]
+position = Vector2(-600, 210)
+
+[node name="10_s" type="Marker2D" parent="HaltPoints/Level1" unique_id=1176433987]
+position = Vector2(-700, 210)
+
+[node name="11" type="Marker2D" parent="HaltPoints/Level1" unique_id=1199757114]
+position = Vector2(-600, 380)
+
+[node name="12" type="Marker2D" parent="HaltPoints/Level1" unique_id=470701842]
+position = Vector2(-500, 380)
+
+[node name="13" type="Marker2D" parent="HaltPoints/Level1" unique_id=2041291646]
+position = Vector2(-390, 390)
+
+[node name="Level2" type="Node2D" parent="HaltPoints" unique_id=796370227]
+
+[node name="1" type="Marker2D" parent="HaltPoints/Level2" unique_id=1790569774]
+position = Vector2(-199.87994, -0.49487305)
+
+[node name="2" type="Marker2D" parent="HaltPoints/Level2" unique_id=2142847332]
+
+[node name="3" type="Marker2D" parent="HaltPoints/Level2" unique_id=1978255828]
+position = Vector2(0.19158936, -108.83429)
+
+[node name="4" type="Marker2D" parent="HaltPoints/Level2" unique_id=476984992]
+position = Vector2(0, 90)
+
+[node name="5" type="Marker2D" parent="HaltPoints/Level2" unique_id=231436071]
+position = Vector2(120, 0)
+
+[node name="6_s" type="Marker2D" parent="HaltPoints/Level2" unique_id=1641956247]
+position = Vector2(120, -30)
+
+[node name="7" type="Marker2D" parent="HaltPoints/Level2" unique_id=1284305439]
+position = Vector2(120, 90)
+
+[node name="8" type="Marker2D" parent="HaltPoints/Level2" unique_id=3178156]
+position = Vector2(380, 90)
+
+[node name="9_f" type="Marker2D" parent="HaltPoints/Level2" unique_id=1461722260]
+position = Vector2(380, 0)
+
+[node name="10" type="Marker2D" parent="HaltPoints/Level2" unique_id=1139657445]
+position = Vector2(380, -90)
+
+[node name="Level3" type="Node2D" parent="HaltPoints" unique_id=1213787076]
+
+[node name="1" type="Marker2D" parent="HaltPoints/Level3" unique_id=1949524215]
+position = Vector2(479.61255, 0.69366455)
+
+[node name="2_s" type="Marker2D" parent="HaltPoints/Level3" unique_id=1968080353]
+position = Vector2(480, -30)
+
+[node name="3_s" type="Marker2D" parent="HaltPoints/Level3" unique_id=935790369]
+position = Vector2(640, -30)
+
+[node name="4_s" type="Marker2D" parent="HaltPoints/Level3" unique_id=149807675]
+position = Vector2(800, -30)
+
+[node name="5" type="Marker2D" parent="HaltPoints/Level3" unique_id=1476305112]
+position = Vector2(800, 20)
+
+[node name="6" type="Marker2D" parent="HaltPoints/Level3" unique_id=1825013205]
+position = Vector2(720, 20)
+
+[node name="7" type="Marker2D" parent="HaltPoints/Level3" unique_id=341756784]
+position = Vector2(560, 20)
+
+[node name="8" type="Marker2D" parent="HaltPoints/Level3" unique_id=2030022941]
+position = Vector2(480, 20)
+
+[node name="9_f" type="Marker2D" parent="HaltPoints/Level3" unique_id=660748334]
+position = Vector2(1060, 20)
+
+[node name="10_f" type="Marker2D" parent="HaltPoints/Level3" unique_id=1427291820]
+position = Vector2(1060, -30)
+
+[node name="Level4" type="Node2D" parent="HaltPoints" unique_id=576171007]
+
+[node name="1" type="Marker2D" parent="HaltPoints/Level4" unique_id=1509045669]
+position = Vector2(1061.0073, -108.57239)
+
+[node name="2_s" type="Marker2D" parent="HaltPoints/Level4" unique_id=2049625547]
+position = Vector2(1160, -110)
+
+[node name="3_s" type="Marker2D" parent="HaltPoints/Level4" unique_id=1829042015]
+position = Vector2(960, -110)
+
+[node name="4" type="Marker2D" parent="HaltPoints/Level4" unique_id=1948091415]
+position = Vector2(1060, -190)
+
+[node name="5" type="Marker2D" parent="HaltPoints/Level4" unique_id=1971999983]
+position = Vector2(1060, -270)
+
+[node name="6" type="Marker2D" parent="HaltPoints/Level4" unique_id=159777670]
+position = Vector2(1200, -270)
+
+[node name="7" type="Marker2D" parent="HaltPoints/Level4" unique_id=252141215]
+position = Vector2(1200, -190)
+
+[node name="8_s" type="Marker2D" parent="HaltPoints/Level4" unique_id=1486061410]
+position = Vector2(1480, -190)
+
+[node name="9_f" type="Marker2D" parent="HaltPoints/Level4" unique_id=510652269]
+position = Vector2(1320, -190)
+
+[node name="10_f" type="Marker2D" parent="HaltPoints/Level4" unique_id=796345916]
+position = Vector2(1320, -270)
+
+[node name="11_s" type="Marker2D" parent="HaltPoints/Level4" unique_id=187099885]
+position = Vector2(1480, -270)
+
+[node name="Scene2Director" type="Node2D" parent="." unique_id=1747116093]
 
 [editable path="CameraWall"]
 [editable path="CameraWall2"]

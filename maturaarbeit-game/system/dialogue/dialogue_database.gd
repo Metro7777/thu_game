@@ -614,9 +614,9 @@ const DIALOGUES := {
 		"messages": [
 			"* Ari: Mama-!/",
 			"* Mama: Nein, nicht vor der Kasse./",
-			"* Ari: Da war das Ding! Ich brauche es, ich brauche es!/",
-			"* Mama: Ari, du hast das Ding doch schon zuhause.../",
-			"* Ari: M-/",
+			"* Ari: Da ist der Eistee! Ich brauche ihn, ich brauche ihn!/",
+			"* Mama: Ari, wir haben genug Eistee zuhause.../",
+			"* Ari: M- Aber- Er ist limitiert! Singularity Edition!/",
 			"* Mama: Brauchst du es \\T1\\c#FF5050WIRKLICH?\\c0/%"
 		],
 		"choices": []
@@ -647,7 +647,7 @@ const DIALOGUES := {
 	"scene2_preboss_iv": {
 		"messages": [
 			"* .../",
-			"\\T5* IV: DANN UNTERDRÜCKST DU DEINEN EIGENEN WILLEN./%"
+			"\\T5* ???: DANN UNTERDRÜCKST DU DEINEN EIGENEN WILLEN./%"
 		],
 		"choices": []
 	},

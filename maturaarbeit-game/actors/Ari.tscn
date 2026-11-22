@@ -22,3 +22,6 @@ shape = SubResource("RectangleShape2D_ari")
 position = Vector2(0, -20)
 process_callback = 0
 script = ExtResource("3_ymj2v")
+
+[node name="BubbleAnchor" type="Marker2D" parent="." unique_id=1552267374]
+position = Vector2(20, -40)

@@ -113,7 +113,7 @@ func setup(
 	# Getragenes Item wird direkt Kind von Ari.
 	carried_sprite = Sprite2D.new()
 	carried_sprite.name = "CarriedShoppingItem"
-	carried_sprite.position = Vector2(0, -48)
+	carried_sprite.position = Vector2(0, -42)
 	carried_sprite.z_index = 5
 	carried_sprite.hide()
 	ari.add_child(carried_sprite)
@@ -154,9 +154,24 @@ func setup(
 			mother_bubble.get_node("ItemIcon") as Sprite2D
 		)
 
+	
+	var item_position := (
+		mother_bubble.get_node_or_null("itempos")
+		as Marker2D
+	)
+
+	if item_position != null:
+		# Marker und Icon sind beide Kinder von ItemBubble.
+		mother_bubble_icon.position = item_position.position
+	else:
+		push_warning(
+			"[SHOPPING] Mother ItemBubble/itempos missing."
+		)
+
 	mother_bubble.hide()
 
 	print("[SHOPPING] Four item interactions ready.")
+
 
 
 func _create_bubble(
@@ -173,10 +188,6 @@ func _create_bubble(
 	var background := Sprite2D.new()
 	background.name = "BubbleSprite"
 	background.texture = BUBBLE_TEXTURE
-	background.scale = Vector2(
-		70.0 / maxf(BUBBLE_TEXTURE.get_width(), 1.0),
-		50.0 / maxf(BUBBLE_TEXTURE.get_height(), 1.0)
-	)
 	bubble.add_child(background)
 
 	var icon := Sprite2D.new()
@@ -188,22 +199,13 @@ func _create_bubble(
 	return bubble
 
 
+
 func _set_icon(
 	sprite: Sprite2D,
 	texture: Texture2D
 ) -> void:
 	sprite.texture = texture
 
-	if texture == null:
-		return
-
-	var size := texture.get_size()
-	var factor: float = minf(
-		24.0 / maxf(size.x, 1.0),
-		24.0 / maxf(size.y, 1.0)
-	)
-
-	sprite.scale = Vector2.ONE * factor
 
 
 func _on_item_interacted(index: int) -> void:
@@ -295,16 +297,23 @@ func _on_mother_interacted() -> void:
 	_show_mother_request()
 
 
-func _show_mother_request() -> void:
+
+func _show_mother_request(item_index: int = -1) -> void:
+	if item_index == -1:
+		item_index = current_level - 1
+
+	if item_index < 0 or item_index >= item_textures.size():
+		return
+
 	_set_icon(
 		mother_bubble_icon,
-		item_textures[current_level - 1]
+		item_textures[item_index]
 	)
 
 	mother_bubble.show()
 	request_sequence += 1
 
-	var this_request := request_sequence
+	var this_request: int = request_sequence
 
 	await get_tree().create_timer(3.0).timeout
 
@@ -315,7 +324,14 @@ func _show_mother_request() -> void:
 		mother_bubble.hide()
 
 
+
+
 func _deliver_item() -> void:
+	# current_level ist 1-basiert.
+	# Als Array-Index verweist es bereits
+	# auf das Item des naechsten Levels.
+	var next_item_index: int = current_level
+
 	carried_sprite.hide()
 	carried_index = -1
 
@@ -330,6 +346,15 @@ func _deliver_item() -> void:
 	)
 
 	director.call("item_delivered")
+
+	# Sofort naechstes Item ankuendigen.
+	# Nach Item 4 gibt es keinen weiteren Auftrag.
+	if (
+		not shopping_finished
+		and next_item_index < item_textures.size()
+	):
+		_show_mother_request(next_item_index)
+
 
 
 func _on_level_changed(next_level: int) -> void:

@@ -2,7 +2,6 @@
 
 [ext_resource type="Texture2D" uid="uid://cbhm33p0cm5eq" path="res://textures/sprites/mother.png" id="1_mother"]
 [ext_resource type="Script" uid="uid://dmmxq2m7jvmbo" path="res://system/interaction/interaction_area.gd" id="2_interaction"]
-[ext_resource type="Texture2D" uid="uid://scgltvgqdnwp" path="res://textures/other/blubble.png" id="3_3xdd5"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(16, 8)
@@ -28,13 +27,5 @@ script = ExtResource("2_interaction")
 position = Vector2(0, -20)
 shape = SubResource("CircleShape2D_interaction")
 
-[node name="ItemBubble" type="Node2D" parent="." unique_id=2029725165]
-
-[node name="BubbleSprite" type="Sprite2D" parent="ItemBubble" unique_id=1148649214]
-position = Vector2(20, -40)
-texture = ExtResource("3_3xdd5")
-
-[node name="ItemIcon" type="Sprite2D" parent="ItemBubble" unique_id=1776110508]
-
-[node name="itempos" type="Marker2D" parent="ItemBubble" unique_id=1187192777]
+[node name="BubbleAnchor" type="Marker2D" parent="." unique_id=243829721]
 position = Vector2(20, -40)

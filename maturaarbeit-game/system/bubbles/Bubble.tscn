@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://dr0ht0i6q7ls7"]
+
+[ext_resource type="Texture2D" uid="uid://scgltvgqdnwp" path="res://textures/other/blubble.png" id="1_eyi0y"]
+
+[node name="Bubble" type="Node2D" unique_id=1298531870]
+
+[node name="BubbleSprite" type="Sprite2D" parent="." unique_id=1044221429]
+texture = ExtResource("1_eyi0y")
+
+[node name="ItemIcon" type="Sprite2D" parent="." unique_id=1358484892]
+
+[node name="itempos" type="Marker2D" parent="." unique_id=366907992]

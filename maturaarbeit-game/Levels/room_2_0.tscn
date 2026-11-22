@@ -658,9 +658,10 @@ position = Vector2(1480, -270)
 script = ExtResource("6_uccxx")
 
 [node name="Items" type="Node2D" parent="." unique_id=840122712]
+y_sort_enabled = true
 
 [node name="Item1" type="Node2D" parent="Items" unique_id=1582672156]
-position = Vector2(-630.2372, -276.45483)
+position = Vector2(-620, 170)
 
 [node name="Sprite2D" type="Sprite2D" parent="Items/Item1" unique_id=363126316]
 texture = ExtResource("7_p0xn7")
@@ -673,7 +674,7 @@ script = ExtResource("8_ydtwi")
 shape = SubResource("CircleShape2D_l0cr5")
 
 [node name="Item2" type="Node2D" parent="Items" unique_id=92976224]
-position = Vector2(-44.48398, -350.0999)
+position = Vector2(200, -180)
 
 [node name="Sprite2D" type="Sprite2D" parent="Items/Item2" unique_id=2015449184]
 texture = ExtResource("9_exkin")
@@ -710,6 +711,20 @@ script = ExtResource("8_ydtwi")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Items/Item4/InteractionArea" unique_id=1643957290]
 shape = SubResource("CircleShape2D_qpg5j")
+
+[node name="Checkout" type="Node2D" parent="." unique_id=1653810511]
+
+[node name="1" type="Marker2D" parent="Checkout" unique_id=1980203556]
+position = Vector2(1320, -710)
+
+[node name="2" type="Marker2D" parent="Checkout" unique_id=301493792]
+position = Vector2(900, -710)
+
+[node name="3" type="Marker2D" parent="Checkout" unique_id=1954301517]
+position = Vector2(110, -710)
+
+[node name="cameracenter" type="Marker2D" parent="Checkout" unique_id=1842175473]
+position = Vector2(260, -720)
 
 [editable path="CameraWall"]
 [editable path="CameraWall2"]

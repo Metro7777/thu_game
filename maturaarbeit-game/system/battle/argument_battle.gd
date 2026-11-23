@@ -746,14 +746,27 @@ func _open_intermission() -> void:
 	_show_intermission_message()
 
 
+
 func _end_battle(player_won: bool, reason: String) -> void:
 	phase = "ended"
 	counter_timer_started = false
 
-	var outcome := "YOU WIN! " if player_won else "YOU LOSE! "
+	if player_won:
+		_show_message("YOU WIN! " + reason)
+	else:
+		_show_message(
+			"Despite your arguments,&" +
+			"you weren't able to convince&" +
+			"%s otherwise and thus&" % _enemy_name() +
+			"\\c#FF3030YOU LOSE\\c0"
+		)
 
-	_show_message(outcome + reason)
+		# Vier Zeilen sauber in der Dialogbox.
+		writer.position = Vector2(29, 165)
+		writer.vspace = 15.0
+
 	queue_redraw()
+
 
 
 # ==================================================

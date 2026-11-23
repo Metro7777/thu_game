@@ -112,12 +112,6 @@ func start(
 
 	_load_message()
 
-
-func _reject_unavailable_tab() -> void:
-	rejected_tab = active_tab
-	rejection_left = 0.48
-	_refresh_tabs()
-
 func _process(delta: float) -> void:
 	effects.process(delta)
 

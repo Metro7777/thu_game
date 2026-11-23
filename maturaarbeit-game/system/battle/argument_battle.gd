@@ -914,15 +914,14 @@ func _switch_battle_tab(next_tab: int) -> void:
 # TAB VISUALS
 # ==================================================
 
+
 func _refresh_tabs() -> void:
 	if tab_panels.size() != 3:
 		return
 
-	# 3 px Ueberlappung zwischen den Reitern.
-	
+	# Drei gleich breite Tabs mit 3 px Überlappung.
 	var positions := [16.0, 111.0, 206.0]
 	var widths := [98.0, 98.0, 98.0]
-
 
 	var original_style := (
 		battle_panel.get_theme_stylebox("panel")
@@ -931,21 +930,20 @@ func _refresh_tabs() -> void:
 
 	for i in range(3):
 		var is_open := i == active_tab
-		
-	var warning_active := (
-		is_open
-		and rejected_tab == i
-		and rejection_left > 0.0
-	)
 
-	var warning_red := (
-		warning_active
-		and int(rejection_left / 0.08) % 2 == 0
-	)
+		var warning_active := (
+			is_open
+			and rejected_tab == i
+			and rejection_left > 0.0
+		)
 
+		var warning_red := (
+			warning_active
+			and int(rejection_left / 0.08) % 2 == 0
+		)
 
-		# Aktive Tabs UNVERAENDERT.
-		# Inaktive Tabs genau 1 px hoeher.
+		# Aktive Tabs bleiben auf ihrer Höhe.
+		# Inaktive Tabs sind 1 px höher.
 		var top := 133.0 if is_open else 140.0
 		var width: float = widths[i]
 		var height := 164.0 - top
@@ -965,24 +963,21 @@ func _refresh_tabs() -> void:
 			tab_style.corner_radius_bottom_left = 0
 			tab_style.corner_radius_bottom_right = 0
 
-		# Nur FOKUS ist gelb.
-		# Offen ohne Fokus bleibt weiss.
-		
+		# Normaler Fokus gelb, Warnung rot.
 		if is_open and tab_focused:
 			tab_style.border_color = (
 				Color(1.0, 0.1, 0.1)
 				if warning_red else YELLOW
 			)
 
-
 		tab_panel.add_theme_stylebox_override(
 			"panel",
 			tab_style
 		)
 
+		# Nur die Beschriftung zittert.
 		tab_label.position = Vector2(3, 3)
-		
-		# Nur der Text zittert, NICHT das Panel.
+
 		if warning_active:
 			tab_label.position.x += float(
 				int(rejection_left / 0.045) % 3 - 1
@@ -993,7 +988,6 @@ func _refresh_tabs() -> void:
 			height - 6.0
 		)
 
-		
 		var label_color := WHITE
 
 		if is_open and tab_focused:
@@ -1002,16 +996,20 @@ func _refresh_tabs() -> void:
 				if warning_red else YELLOW
 			)
 
+		tab_label.add_theme_color_override(
+			"font_color",
+			label_color
+		)
 
-	# Aktiven Reiter zuletzt zeichnen:
-	# gemeinsame Trennwand statt doppeltem Rahmen.
+	# Aktiver Tab wird zuletzt gezeichnet.
 	move_child(
 		tab_panels[active_tab],
 		get_child_count() - 1
 	)
-	
+
 	writer.choice_highlight_enabled = not tab_focused
 	writer.queue_redraw()
+
 
 
 # ==================================================

@@ -19,9 +19,6 @@ const WHITE := Color(0.95, 0.95, 0.95)
 const GOLD := Color(1.0, 0.78, 0.34)
 const YELLOW := Color.YELLOW
 
-const PASSIVE_INTERVAL := 5.0
-const PASSIVE_DAMAGE := 1.0
-
 var opponent: Dictionary = {}
 
 var rejected_tab := -1
@@ -41,7 +38,6 @@ var offered_argument_indices: Array[int] = []
 
 var player_conviction := 100.0
 var enemy_conviction := 100.0
-var conviction_clock := 0.0
 
 var round_number := 0
 var exchanges := 0
@@ -175,7 +171,6 @@ func start(opponent_id: String) -> void:
 
 	player_conviction = 100.0
 	enemy_conviction = 100.0
-	conviction_clock = 0.0
 	round_number = 0
 	
 	observation_detail_index = -1
@@ -921,7 +916,8 @@ func _refresh_tabs() -> void:
 
 	# Drei gleich breite Tabs mit 3 px Überlappung.
 	var positions := [16.0, 111.0, 206.0]
-	var widths := [98.0, 98.0, 98.0]
+	var widths := [98.0, 98.0, 99.0]
+
 
 	var original_style := (
 		battle_panel.get_theme_stylebox("panel")
@@ -1017,54 +1013,10 @@ func _refresh_tabs() -> void:
 # ==================================================
 
 func _process(delta: float) -> void:
-	
-	if phase != "" and phase != "ended":
-		conviction_clock += delta
-
-		while conviction_clock >= PASSIVE_INTERVAL:
-			conviction_clock -= PASSIVE_INTERVAL
-
-			player_conviction = maxf(
-				0.0,
-				player_conviction - PASSIVE_DAMAGE
-			)
-
-			enemy_conviction = maxf(
-				0.0,
-				enemy_conviction - PASSIVE_DAMAGE
-			)
-
-			if (
-				player_conviction <= 0.0
-				and enemy_conviction <= 0.0
-			):
-				phase = "ended"
-				counter_timer_started = false
-				_show_message(
-					"DRAW! Both lost their conviction!"
-				)
-				break
-
-			if player_conviction <= 0.0:
-				_end_battle(
-					false,
-					"Ari lost his conviction!"
-				)
-				break
-
-			if enemy_conviction <= 0.0:
-				_end_battle(
-					true,
-					"%s lost its conviction!" % _enemy_name()
-				)
-				break
-
 	if phase == "ended":
 		_update_response_bar()
 		queue_redraw()
 		return
-
-
 
 	match phase:
 		

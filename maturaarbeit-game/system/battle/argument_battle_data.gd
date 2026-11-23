@@ -4,8 +4,9 @@ extends RefCounted
 const HOLLOW: Dictionary = {
 	"name": "HOLLOW",
 	"sprite": preload("res://textures/sprites/hollow_npc.png"),
-	"thinking_min": 0.5,
-	"thinking_max": 2.0,
+	"thinking_min": 1.0,
+	"thinking_max": 4.0,
+
 
 
 	

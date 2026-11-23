@@ -113,6 +113,11 @@ func start(
 	_load_message()
 
 
+func _reject_unavailable_tab() -> void:
+	rejected_tab = active_tab
+	rejection_left = 0.48
+	_refresh_tabs()
+
 func _process(delta: float) -> void:
 	effects.process(delta)
 
@@ -185,13 +190,23 @@ func _add_battle_observation_choice_character(
 		text_color = Color(0.5, 0.5, 0.5)
 
 	
-	var font_size := FONT_SIZE
-	var letter_spacing := DEFAULT_HSPACE
+		
+	var font_size: int = FONT_SIZE
 	var row_spacing := 19.0
+
+	var option_text: String = dialogue_choice.options[option_index]
+
+	# Originale 16-px-Font, aber bei langen
+	# Einträgen etwas engerer Zeichenabstand.
+	var letter_spacing := minf(
+		DEFAULT_HSPACE,
+		276.0 / maxf(1.0, float(option_text.length()))
+	)
+
 
 
 	var baseline := Vector2(
-		8.0 + float(character_index) * letter_spacing,
+		4.0 + float(character_index) * letter_spacing,
 		float(option_index) * row_spacing
 		+ DIALOGUE_FONT.get_ascent(font_size)
 	)
@@ -904,8 +919,15 @@ func _start_choice(option_count: int) -> bool:
 
 	if not dialogue_choice.start(options):
 		return false
+	
 	if battle_observation_choices:
 		dialogue_choice.command.columns = 1
+
+		# Wenn alle Observations gesperrt sind,
+		# existiert noch keine gültige Auswahl.
+		if battle_observation_locked_indices.size() == options.size():
+			dialogue_choice.command.selected_index = -1
+
 
 
 	choice_typing = true

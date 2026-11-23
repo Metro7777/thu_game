@@ -19,10 +19,14 @@ const WHITE := Color(0.95, 0.95, 0.95)
 const GOLD := Color(1.0, 0.78, 0.34)
 const YELLOW := Color.YELLOW
 
-const PASSIVE_INTERVAL := 2.5
+const PASSIVE_INTERVAL := 5.0
 const PASSIVE_DAMAGE := 1.0
 
 var opponent: Dictionary = {}
+
+var rejected_tab := -1
+var rejection_left := 0.0
+var damage_side := ""
 
 var thinking_dot_elapsed := 0.0
 
@@ -79,6 +83,11 @@ func _ready() -> void:
 
 	_create_dialogue_ui()
 
+
+func _reject_unavailable_tab() -> void:
+	rejected_tab = active_tab
+	rejection_left = 0.48
+	_refresh_tabs()
 
 func _create_dialogue_ui() -> void:
 	# Wiederverwendung der ORIGINALEN Dialogbox.
@@ -597,10 +606,27 @@ func _trait_active(trait_name: String) -> bool:
 	return false
 
 
+func _rally_bar_color(
+	side: String,
+	normal_color: Color
+) -> Color:
+	if phase != "result_pause" or damage_side != side:
+		return normal_color
+
+	var blink_on := (
+		int(Time.get_ticks_msec() / 140) % 2 == 0
+	)
+
+	if blink_on:
+		return Color(1.0, 0.08, 0.08)
+
+	return Color(0.18, 0.02, 0.02)
+
 
 func _fail(side: String, reason: String) -> void:
 	if phase == "ended":
 		return
+	damage_side = side
 
 	var damage := ceilf(
 		6.0 * pow(1.55, float(maxi(0, exchanges - 1)))
@@ -760,13 +786,16 @@ func _show_observe() -> void:
 		):
 			options.append("[???]")
 			locked_indices.append(i)
-		
 		else:
 			var trait_data: Dictionary = traits[i]
 
 			options.append(
-				String(trait_data.get("name", "UNKNOWN"))
+				("%s: %s" % [
+					String(trait_data.get("name", "UNKNOWN")),
+					String(trait_data.get("description", ""))
+				]).to_upper()
 			)
+
 
 
 
@@ -780,7 +809,7 @@ func _show_observe() -> void:
 			"options": options
 		}
 	]
-
+	writer.position = Vector2(19, 170)
 	writer.start(messages, choice_sets)
 
 
@@ -902,6 +931,18 @@ func _refresh_tabs() -> void:
 
 	for i in range(3):
 		var is_open := i == active_tab
+		
+	var warning_active := (
+		is_open
+		and rejected_tab == i
+		and rejection_left > 0.0
+	)
+
+	var warning_red := (
+		warning_active
+		and int(rejection_left / 0.08) % 2 == 0
+	)
+
 
 		# Aktive Tabs UNVERAENDERT.
 		# Inaktive Tabs genau 1 px hoeher.
@@ -926,8 +967,13 @@ func _refresh_tabs() -> void:
 
 		# Nur FOKUS ist gelb.
 		# Offen ohne Fokus bleibt weiss.
+		
 		if is_open and tab_focused:
-			tab_style.border_color = YELLOW
+			tab_style.border_color = (
+				Color(1.0, 0.1, 0.1)
+				if warning_red else YELLOW
+			)
+
 
 		tab_panel.add_theme_stylebox_override(
 			"panel",
@@ -935,20 +981,27 @@ func _refresh_tabs() -> void:
 		)
 
 		tab_label.position = Vector2(3, 3)
+		
+		# Nur der Text zittert, NICHT das Panel.
+		if warning_active:
+			tab_label.position.x += float(
+				int(rejection_left / 0.045) % 3 - 1
+			)
+
 		tab_label.size = Vector2(
 			width - 6.0,
 			height - 6.0
 		)
 
+		
 		var label_color := WHITE
 
 		if is_open and tab_focused:
-			label_color = YELLOW
+			label_color = (
+				Color(1.0, 0.1, 0.1)
+				if warning_red else YELLOW
+			)
 
-		tab_label.add_theme_color_override(
-			"font_color",
-			label_color
-		)
 
 	# Aktiven Reiter zuletzt zeichnen:
 	# gemeinsame Trennwand statt doppeltem Rahmen.
@@ -1074,6 +1127,17 @@ func _process(delta: float) -> void:
 			pass
 
 
+	
+	if rejection_left > 0.0:
+		rejection_left = maxf(
+			0.0,
+			rejection_left - delta
+		)
+
+		if rejection_left <= 0.0:
+			rejected_tab = -1
+
+		_refresh_tabs()
 
 	_update_response_bar()
 	queue_redraw()
@@ -1194,7 +1258,6 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-
 	# Fokus auf der Tab-Leiste.
 	if tab_focused:
 		if event.is_action_pressed("move_right"):
@@ -1207,14 +1270,40 @@ func _input(event: InputEvent) -> void:
 			event.is_action_pressed("move_down")
 			or event.is_action_pressed("interact")
 		):
-			tab_focused = false
-			_refresh_tabs()
+			# OBSERVE noch vollständig gesperrt.
+			if active_tab == 1 and not _observation_available(0):
+				_reject_unavailable_tab()
+
+			# ITEMS ist derzeit noch leer.
+			elif active_tab == 2:
+				_reject_unavailable_tab()
+
+			else:
+				tab_focused = false
+				_refresh_tabs()
 
 		else:
 			return
 
 		get_viewport().set_input_as_handled()
 		return
+
+
+	# OBSERVE: Nie auf eine gesperrte Zeile bewegen.
+	if (
+		active_tab == 1
+		and observation_detail_index == -1
+		and writer.dialogue_choice.active
+		and event.is_action_pressed("move_down")
+	):
+		var current_index := (
+			writer.dialogue_choice.get_selected_index()
+		)
+
+		if not _observation_available(current_index + 1):
+			_reject_unavailable_tab()
+			get_viewport().set_input_as_handled()
+			return
 
 	
 	if event.is_action_pressed("move_up"):
@@ -1257,17 +1346,25 @@ func _draw() -> void:
 
 	_draw_enemy()
 
+	
 	_draw_hp_bar(
 		7,
 		player_conviction,
-		Color(0.35, 0.85, 0.55)
+		_rally_bar_color(
+			"player",
+			Color(0.35, 0.85, 0.55)
+		)
 	)
 
 	_draw_hp_bar(
 		304,
 		enemy_conviction,
-		Color(0.95, 0.38, 0.42)
+		_rally_bar_color(
+			"enemy",
+			Color(0.95, 0.38, 0.42)
+		)
 	)
+
 
 	var player_percent := "%d%%" % roundi(player_conviction)
 	var enemy_percent := "%d%%" % roundi(enemy_conviction)

@@ -26,6 +26,10 @@ var opponent: Dictionary = {}
 
 var thinking_dot_elapsed := 0.0
 
+var observation_detail_index := -1
+var observation_notice_pending := false
+var battle_end_after_result := ""
+
 
 var player_arguments: Array = []
 var enemy_arguments: Array = []
@@ -164,6 +168,10 @@ func start(opponent_id: String) -> void:
 	enemy_conviction = 100.0
 	conviction_clock = 0.0
 	round_number = 0
+	
+	observation_detail_index = -1
+	observation_notice_pending = false
+	battle_end_after_result = ""
 
 	_start_turn("player")
 
@@ -189,6 +197,7 @@ func _reset_writer_layout() -> void:
 	writer.position = Vector2(29, 170)
 	writer.charline = DialogueWriter.DEFAULT_CHARLINE
 	writer.hspace = DialogueWriter.DEFAULT_HSPACE
+	writer.battle_observation_choices = false
 
 
 func _show_message(value: String) -> void:
@@ -332,20 +341,35 @@ func _start_enemy_argument() -> void:
 
 
 
+
 func _on_choice_selected(
 	_choice_set: int,
 	option_index: int,
 	_option: String
 ) -> void:
-	# Einzelchoice im Zwischenrundenmenü.
+	# OBSERVE-Auswahl, sowohl vor dem Angriff
+	# als auch in der Zwischenrundenpause.
+	if (
+		active_tab == 1
+		and phase in ["argument", "intermission"]
+	):
+		if _observation_available(option_index):
+			observation_detail_index = option_index
+			call_deferred(
+				"_show_observation_detail",
+				option_index
+			)
+		else:
+			call_deferred("_show_observe")
+
+		return
+
+	# Bestehende Proceed-Einzelchoice.
 	if phase == "intermission":
 		if active_tab != 0 or option_index != 0:
 			return
 
 		phase = "resolving"
-
-		# Erst nachdem der Writer seine Choice
-		# abgeschlossen hat, neue Runde starten.
 		call_deferred("_start_turn", next_turn)
 		return
 
@@ -361,6 +385,7 @@ func _on_choice_selected(
 		previous_phase,
 		option_index
 	)
+
 
 
 
@@ -521,6 +546,7 @@ func _open_counter(
 	_show_choices(prompt, counter_options)
 
 
+
 func _choose_counter(index: int) -> void:
 	if index < 0 or index >= counter_options.size():
 		_fail("player", "Invalid counter!")
@@ -536,9 +562,19 @@ func _choose_counter(index: int) -> void:
 	exchanges += 1
 	chain_step += 1
 
-	# Korrekte Antwort: Ball zurueck zum Gegner.
-	# Keine unnoetige Wiederholung von Aris Text.
+	var chain: Array = current_argument.get("chain", [])
+
+	# Ari hat alle vorhandenen Gegenargumente
+	# erfolgreich entkräftet.
+	if chain_step >= chain.size():
+		_fail(
+			"enemy",
+			"%s ran out of counterarguments!" % _enemy_name()
+		)
+		return
+
 	_begin_enemy_thinking()
+
 
 
 # ==================================================
@@ -560,55 +596,90 @@ func _trait_active(trait_name: String) -> bool:
 	return false
 
 
+
 func _fail(side: String, reason: String) -> void:
-	# Zunehmend eskalierender Rallye-Schaden.
+	if phase == "ended":
+		return
+
 	var damage := ceilf(
 		6.0 * pow(1.55, float(maxi(0, exchanges - 1)))
 	)
 
+	var loser_name := "ARI"
+	var actual_damage := 0.0
+
 	if side == "player":
+		var before := player_conviction
+
 		player_conviction = maxf(
 			0.0,
 			player_conviction - damage
 		)
+
+		actual_damage = before - player_conviction
 		next_turn = "enemy"
+
 	else:
+		loser_name = _enemy_name()
+
 		if _trait_active("AUTHORITY"):
 			damage = ceilf(damage * 0.85)
 
 		if _trait_active("ANNOYED"):
 			damage = ceilf(damage * 0.75)
 
+		var before := enemy_conviction
+
 		enemy_conviction = maxf(
 			0.0,
 			enemy_conviction - damage
 		)
+
+		actual_damage = before - enemy_conviction
 		next_turn = "player"
 
-	if player_conviction < 15.0:
-		_end_battle(false, "Ari lost his conviction!")
-		return
+	# Endergebnis erst NACH der Schadensmeldung zeigen.
+	battle_end_after_result = ""
 
-	if enemy_conviction < 15.0:
-		_end_battle(true, "Enemy lost its conviction!")
-		return
+	if player_conviction <= 0.0:
+		battle_end_after_result = "player"
+	elif enemy_conviction <= 0.0:
+		battle_end_after_result = "enemy"
 
-	# Zuerst Schadensmeldung, DANN echte Rundenpause.
+	# Auch Argumentmangel verhindert die nächste Runde.
+	if battle_end_after_result.is_empty():
+		if next_turn == "player" and player_arguments.is_empty():
+			battle_end_after_result = "player"
+		elif next_turn == "enemy" and enemy_arguments.is_empty():
+			battle_end_after_result = "enemy"
+
+	# Neue Eigenschaft für die kommende Runde?
+	observation_notice_pending = false
+
+	if battle_end_after_result.is_empty():
+		var traits: Array = opponent.get("traits", [])
+
+		for trait_variant in traits:
+			var trait_data: Dictionary = trait_variant
+
+			if int(trait_data.get("round", -1)) == round_number + 1:
+				observation_notice_pending = true
+				break
+
 	phase = "result_pause"
-	pause_left = 1.5
-
-		
-	var loser_name := "ARI"
-
-	if side == "enemy":
-		loser_name = _enemy_name()
+	counter_timer_started = false
+	pause_left = 1.0
 
 	_show_message(
-		"%s lost the rally!&-%d%% Conviction." % [
+		"%s lost the rally!&%s took %d%% damage." % [
 			loser_name,
-			int(damage)
+			loser_name,
+			roundi(actual_damage)
 		]
 	)
+
+	print("[BATTLE] ", reason, " | Damage: ", actual_damage)
+
 
 
 
@@ -635,48 +706,116 @@ func _end_battle(player_won: bool, reason: String) -> void:
 # OBSERVE / ITEMS
 # ==================================================
 
+
 func _show_observe() -> void:
+	observation_detail_index = -1
+
 	_stop_writer()
 	_reset_writer_layout()
 
-	var lines: Array[String] = []
+	writer.single_choice_bottom_right = false
+	writer.battle_observation_choices = true
+
 	var traits: Array = opponent.get("traits", [])
+	var options: Array[String] = []
+	var locked_indices: Array[int] = []
 
 	for i in range(3):
-		if i >= traits.size():
-			lines.append("\\c#808080[???]\\c0")
-			continue
-
-		var trait_data: Dictionary = traits[i]
-
-		if round_number < int(trait_data.get("round", 999)):
-			lines.append("\\c#808080[???]\\c0")
+		if (
+			i >= traits.size()
+			or not _observation_available(i)
+		):
+			options.append("[???]")
+			locked_indices.append(i)
 		else:
-			lines.append(
-				"\\c#FFD166%s: %s\\c0" % [
-					String(trait_data.get("name", "")),
-					String(trait_data.get("description", ""))
-				]
+			var trait_data: Dictionary = traits[i]
+			options.append(
+				String(trait_data.get("name", "UNKNOWN"))
 			)
 
-	writer.position = Vector2(22, 170)
-	writer.charline = 40
+	writer.battle_observation_locked_indices = locked_indices
 
-	var messages: Array[String] = [
-		"&".join(lines) + "/%"
+	var messages: Array[String] = ["\\C3"]
+
+	var choice_sets: Array = [
+		{
+			"id": "battle_observe",
+			"options": options
+		}
 	]
 
+	writer.start(messages, choice_sets)
+
+
+func _observation_available(index: int) -> bool:
+	var traits: Array = opponent.get("traits", [])
+
+	if index < 0 or index >= traits.size():
+		return false
+
+	var trait_data: Dictionary = traits[index]
+	var available_round := round_number
+
+	# Neue Eigenschaft wird am Ende der
+	# vorherigen Runde bereits sichtbar.
+	if phase == "intermission":
+		available_round += 1
+
+	return available_round >= int(
+		trait_data.get("round", 999)
+	)
+
+
+func _show_observation_detail(index: int) -> void:
+	var traits: Array = opponent.get("traits", [])
+
+	if not _observation_available(index):
+		_show_observe()
+		return
+
+	observation_detail_index = index
+
+	var trait_data: Dictionary = traits[index]
+	var effect_lines: Array = trait_data.get(
+		"effect_lines",
+		[]
+	)
+
+	var line_one := ""
+	var line_two := ""
+
+	if effect_lines.size() >= 1:
+		line_one = String(effect_lines[0])
+
+	if effect_lines.size() >= 2:
+		line_two = String(effect_lines[1])
+
+	_stop_writer()
+	_reset_writer_layout()
+
+	writer.battle_observation_choices = false
+	writer.single_choice_bottom_right = false
+
+	var message := "\\c#FFD166%s\\c0&%s&%s/%%" % [
+		String(trait_data.get("name", "UNKNOWN")),
+		line_one,
+		line_two
+	]
+
+	var messages: Array[String] = [message]
 	writer.start(messages)
-	writer.hspace = 7.0
 
 
 func _show_items() -> void:
 	_show_message("No items available yet.")
 
 
+
 func _switch_battle_tab(next_tab: int) -> void:
 	tab_focused = true
 	active_tab = clampi(next_tab, 0, 2)
+
+	observation_detail_index = -1
 
 	match active_tab:
 		0:
@@ -692,6 +831,7 @@ func _switch_battle_tab(next_tab: int) -> void:
 			_show_items()
 
 	_refresh_tabs()
+
 
 
 # ==================================================
@@ -776,51 +916,53 @@ func _refresh_tabs() -> void:
 # ==================================================
 
 func _process(delta: float) -> void:
+	
 	if phase != "" and phase != "ended":
-		# Alle 2 Sekunden verliert Ari
-		# 2 Prozentpunkte Ueberzeugung.
 		conviction_clock += delta
 
-		
-	while conviction_clock >= PASSIVE_INTERVAL:
-		conviction_clock -= PASSIVE_INTERVAL
+		while conviction_clock >= PASSIVE_INTERVAL:
+			conviction_clock -= PASSIVE_INTERVAL
 
-		# Beide Seiten verlieren gleichzeitig Überzeugung.
-		player_conviction = maxf(
-			0.0,
-			player_conviction - PASSIVE_DAMAGE
-		)
-
-		enemy_conviction = maxf(
-			0.0,
-			enemy_conviction - PASSIVE_DAMAGE
-		)
-
-		# Falls beide gleichzeitig unter 15 % fallen.
-		if (
-			player_conviction < 15.0
-			and enemy_conviction < 15.0
-		):
-			phase = "ended"
-			counter_timer_started = false
-			_show_message(
-				"DRAW! Both lost their conviction!"
+			player_conviction = maxf(
+				0.0,
+				player_conviction - PASSIVE_DAMAGE
 			)
-			break
 
-		if player_conviction < 15.0:
-			_end_battle(
-				false,
-				"Ari lost his conviction!"
+			enemy_conviction = maxf(
+				0.0,
+				enemy_conviction - PASSIVE_DAMAGE
 			)
-			break
 
-		if enemy_conviction < 15.0:
-			_end_battle(
-				true,
-				"Enemy lost its conviction!"
-			)
-			break
+			if (
+				player_conviction <= 0.0
+				and enemy_conviction <= 0.0
+			):
+				phase = "ended"
+				counter_timer_started = false
+				_show_message(
+					"DRAW! Both lost their conviction!"
+				)
+				break
+
+			if player_conviction <= 0.0:
+				_end_battle(
+					false,
+					"Ari lost his conviction!"
+				)
+				break
+
+			if enemy_conviction <= 0.0:
+				_end_battle(
+					true,
+					"%s lost its conviction!" % _enemy_name()
+				)
+				break
+
+	if phase == "ended":
+		_update_response_bar()
+		queue_redraw()
+		return
+
 
 
 	match phase:
@@ -871,11 +1013,46 @@ func _process(delta: float) -> void:
 						"%s: Too slow!" % _enemy_name()
 					)
 
+		
 		"result_pause":
-			pause_left -= delta
+			# Schadensmeldung erst vollständig schreiben.
+			if writer.halted:
+				pause_left -= delta
 
-			if pause_left <= 0.0:
-				_open_intermission()
+				if pause_left <= 0.0:
+					if battle_end_after_result == "player":
+						_end_battle(
+							false,
+							"Ari can no longer continue!"
+						)
+
+					elif battle_end_after_result == "enemy":
+						_end_battle(
+							true,
+							"%s can no longer continue!" % _enemy_name()
+						)
+
+					elif observation_notice_pending:
+						observation_notice_pending = false
+						phase = "observation_notice"
+						pause_left = 1.2
+
+						_show_message(
+							"New Observation made!&Check out \\c#FF9F1COBSERVE\\c0."
+						)
+
+					else:
+						_open_intermission()
+
+		"observation_notice":
+			# Auch die Freischaltungsmeldung
+			# vollständig anzeigen und kurz stehenlassen.
+			if writer.halted:
+				pause_left -= delta
+
+				if pause_left <= 0.0:
+					_open_intermission()
+
 
 	_update_response_bar()
 	queue_redraw()
@@ -964,6 +1141,18 @@ func _input(event: InputEvent) -> void:
 		_switch_battle_tab((active_tab + 1) % 3)
 		get_viewport().set_input_as_handled()
 		return
+	
+	# Aus der OBSERVE-Detailansicht zurück zur Liste.
+	if (
+		active_tab == 1
+		and observation_detail_index >= 0
+		and event.is_action_pressed("dialog_advance")
+	):
+		tab_focused = false
+		_show_observe()
+		_refresh_tabs()
+		get_viewport().set_input_as_handled()
+		return
 
 	# Fokus auf der Tab-Leiste.
 	if tab_focused:
@@ -986,9 +1175,18 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	# Mit UP aus der Choice-Auswahl
-	# auf den aktiven Reiter springen.
+	
 	if event.is_action_pressed("move_up"):
+		# Innerhalb der OBSERVE-Liste muss W
+		# zunächst die vorherige Eigenschaft anwählen.
+		if (
+			active_tab == 1
+			and observation_detail_index == -1
+			and writer.dialogue_choice.active
+			and writer.dialogue_choice.get_selected_index() > 0
+		):
+			return
+
 		if active_tab != 0 or phase == "intermission":
 			tab_focused = true
 			_refresh_tabs()
@@ -997,13 +1195,13 @@ func _input(event: InputEvent) -> void:
 
 		if (
 			writer.dialogue_choice.active
-			and not writer.choice_typing
 			and writer.dialogue_choice.get_selected_index() < 2
 		):
 			tab_focused = true
 			_refresh_tabs()
 			get_viewport().set_input_as_handled()
 			return
+
 
 	# Nur in ARGUE kann die naechste Runde
 	# manuell begonnen werden.
@@ -1156,22 +1354,20 @@ func _begin_enemy_shake() -> void:
 	
 
 
-func _enemy_reply() -> void:
-	# Keine zufällige Fehlerchance mehr!
-	# Der Gegner scheitert durch sein Zeitlimit.
 
+func _enemy_reply() -> void:
 	var chain: Array = current_argument.get("chain", [])
 
-	if chain.is_empty():
+	# Bereits verwendete Gegenargumente
+	# dürfen nicht erneut ausgegeben werden.
+	if chain_step >= chain.size():
 		_fail(
 			"enemy",
-			"%s has no counter!" % _enemy_name()
+			"%s ran out of counterarguments!" % _enemy_name()
 		)
 		return
 
-	var step: Dictionary = chain[
-		chain_step % chain.size()
-	]
+	var step: Dictionary = chain[chain_step]
 
 	exchanges += 1
 
@@ -1182,6 +1378,7 @@ func _enemy_reply() -> void:
 			String(step.get("reply", ""))
 		]
 	)
+
 
 
 func _show_intermission_message() -> void:

@@ -55,6 +55,9 @@ var choice_typing_multiplier := 1
 var compact_choice_font_size := 12
 
 
+var battle_observation_choices := false
+var battle_observation_locked_indices: Array[int] = []
+
 
 var default_text_sound: AudioStream
 var current_text_type := "0"
@@ -163,20 +166,60 @@ func _process_next_choice_character() -> void:
 
 	choice_character_index += 1
 	
-	
+
+func _add_battle_observation_choice_character(
+	character: String,
+	option_index: int,
+	character_index: int
+) -> void:
+	var locked := (
+		option_index in battle_observation_locked_indices
+	)
+
+	var text_color := (
+		Color(0.5, 0.5, 0.5)
+		if locked
+		else current_color
+	)
+
+	var baseline := Vector2(
+		8.0 + float(character_index) * DEFAULT_HSPACE,
+		float(option_index) * 19.0
+		+ DIALOGUE_FONT.get_ascent(FONT_SIZE)
+	)
+
+	visible_characters.append({
+		"character": character,
+		"position": baseline,
+		"color": text_color,
+		"shake": shake,
+		"special": special,
+		"choice_index": option_index,
+		"battle_observation_locked": locked
+	})
+
+	effects.register_character(shake, special)
+
+	if _should_play_text_sound(character):
+		_play_text_sound()
+
+	queue_redraw()
+
 func _add_choice_character(
 	character: String,
 	option_index: int,
 	character_index: int
 ) -> void:
 	
-	if compact_choices:
-		_add_compact_choice_character(
+	
+	if battle_observation_choices:
+		_add_battle_observation_choice_character(
 			character,
 			option_index,
 			character_index
 		)
 		return
+
 
 	var option_count: int = dialogue_choice.options.size()
 
@@ -470,11 +513,16 @@ func _draw() -> void:
 		):
 			draw_entry = entry.duplicate()
 
+			
 			if (
 				int(entry["choice_index"])
 				== dialogue_choice.get_selected_index()
+				and not bool(
+					entry.get("battle_observation_locked", false)
+				)
 			):
 				draw_entry["color"] = CHOICE_SELECTED_COLOR
+
 
 		# Standardtext bleibt IMMER 16 px.
 		var glyph_size: int = FONT_SIZE
@@ -830,6 +878,9 @@ func _start_choice(option_count: int) -> bool:
 
 	if not dialogue_choice.start(options):
 		return false
+	if battle_observation_choices:
+		dialogue_choice.command.columns = 1
+
 
 	choice_typing = true
 	choice_option_index = 0

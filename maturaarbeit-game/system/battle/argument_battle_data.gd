@@ -8,23 +8,37 @@ const HOLLOW: Dictionary = {
 	"thinking_max": 2.0,
 
 
+	
 	"traits": [
 		{
 			"round": 2,
 			"name": "AUTHORITY",
-			"description": "Arguing might be useless"
+			"description": "Arguing might be useless",
+			"effect_lines": [
+				"HOLLOW takes 15% less damage",
+				"when losing a rally."
+			]
 		},
 		{
 			"round": 5,
 			"name": "ANNOYED",
-			"description": "Your arguments are weaker"
+			"description": "Your arguments are weaker",
+			"effect_lines": [
+				"HOLLOW takes 25% less damage",
+				"when losing a rally."
+			]
 		},
 		{
 			"round": 7,
 			"name": "FURIOUS",
-			"description": "Enemy has less time to counter"
+			"description": "Enemy has less time to counter",
+			"effect_lines": [
+				"HOLLOW has 25% less time",
+				"to find a counter."
+			]
 		}
 	],
+
 
 	"player_arguments": [
 		{

@@ -666,17 +666,22 @@ func _fail(side: String, reason: String) -> void:
 				observation_notice_pending = true
 				break
 
+	
 	phase = "result_pause"
 	counter_timer_started = false
-	pause_left = 1.0
+
+	# 2.5 Sekunden NACH Abschluss der Schreibanimation.
+	pause_left = 2.5
 
 	_show_message(
-		"%s lost the rally!&%s took %d%% damage." % [
+		"%s&%s lost the rally!&%s took %d%% damage." % [
+			reason,
 			loser_name,
 			loser_name,
 			roundi(actual_damage)
 		]
 	)
+
 
 	print("[BATTLE] ", reason, " | Damage: ", actual_damage)
 

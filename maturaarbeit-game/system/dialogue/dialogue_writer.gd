@@ -44,6 +44,11 @@ var charline := DEFAULT_CHARLINE
 var default_color := Color.WHITE
 var current_color := Color.WHITE
 
+# Nur für Battle-Instanzen einschalten.
+# Normale Story-Dialoge bleiben unverändert.
+var compact_choices := false
+
+
 var default_text_sound: AudioStream
 var current_text_type := "0"
 
@@ -152,6 +157,15 @@ func _add_choice_character(
 	option_index: int,
 	character_index: int
 ) -> void:
+	
+	if compact_choices:
+		_add_compact_choice_character(
+			character,
+			option_index,
+			character_index
+		)
+		return
+
 	var option_count: int = dialogue_choice.options.size()
 
 	var grid_column: int = option_index % 2
@@ -226,6 +240,98 @@ func _add_choice_character(
 	queue_redraw()
 
 
+func _add_compact_choice_character(
+	character: String,
+	option_index: int,
+	character_index: int
+) -> void:
+	const MAX_CHARS := 30
+	const MINI_SPACING := 4.0
+	const MINI_LINE_HEIGHT := 10.0
+
+	var option: String = dialogue_choice.options[option_index]
+
+	# Möglichst an einem Leerzeichen umbrechen.
+	var split_at := -1
+
+	if option.length() > MAX_CHARS:
+		split_at = MAX_CHARS
+
+		for j in range(MAX_CHARS, 8, -1):
+			if option.substr(j, 1) == " ":
+				split_at = j
+				break
+
+	var second_start := split_at
+
+	if (
+		split_at >= 0
+		and option.substr(split_at, 1) == " "
+	):
+		if character_index == split_at:
+			return
+
+		second_start = split_at + 1
+
+	var mini_line := 0
+	var local_index := character_index
+
+	if split_at >= 0 and character_index >= second_start:
+		mini_line = 1
+		local_index = character_index - second_start
+
+	# Maximal zwei Zeilen.
+	if local_index >= MAX_CHARS:
+		return
+
+	var displayed_character := character
+
+	# Bei extrem langen Einträgen Ellipse anzeigen.
+	if (
+		mini_line == 1
+		and option.length() - second_start > MAX_CHARS
+		and local_index >= MAX_CHARS - 3
+	):
+		displayed_character = "."
+
+	var column := option_index % 2
+	var row_offset := 0.0
+
+	if dialogue_choice.options.size() == 2:
+		row_offset = 36.0
+	else:
+		row_offset = (
+			float(floori(float(option_index) / 2.0))
+			* 36.0
+		)
+
+	var x_offset := 4.0 if column == 0 else 140.0
+	var mini_font_size := int(FONT_SIZE * 0.5)
+
+	var baseline := Vector2(
+		x_offset + float(local_index) * MINI_SPACING,
+		row_offset
+		+ float(mini_line) * MINI_LINE_HEIGHT
+		+ DIALOGUE_FONT.get_ascent(mini_font_size)
+	)
+
+	visible_characters.append({
+		"character": displayed_character,
+		"position": baseline,
+		"color": current_color,
+		"shake": shake,
+		"special": special,
+		"choice_index": option_index,
+		"compact_choice": true
+	})
+
+	effects.register_character(shake, special)
+
+	if _should_play_text_sound(displayed_character):
+		_play_text_sound()
+
+	queue_redraw()
+
 func _on_choice_selection_changed(
 	_index: int
 ) -> void:
@@ -277,6 +383,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+
 func _draw() -> void:
 	for entry in visible_characters:
 		if entry.get("line_break", false):
@@ -284,6 +391,7 @@ func _draw() -> void:
 
 		var draw_entry: Dictionary = entry
 
+		# Bestehende gelbe Choice-Markierung.
 		if (
 			dialogue_choice.active
 			and entry.has("choice_index")
@@ -296,12 +404,23 @@ func _draw() -> void:
 			):
 				draw_entry["color"] = CHOICE_SELECTED_COLOR
 
+		# Standardtext bleibt IMMER 16 px.
+		var glyph_size: int = FONT_SIZE
+
+		# Nur speziell markierte Battle-Choices: 8 px.
+		if bool(entry.get("compact_choice", false)):
+			glyph_size = int(FONT_SIZE * 0.5)
+
+		# MUSS innerhalb der for-Schleife stehen,
+		# aber ausserhalb der Choice-Bedingung!
 		effects.draw_character(
 			self,
 			DIALOGUE_FONT,
-			FONT_SIZE,
+			glyph_size,
 			draw_entry
 		)
+
+
 
 
 func _load_message() -> void:

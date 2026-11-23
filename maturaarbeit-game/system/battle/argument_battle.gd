@@ -198,6 +198,7 @@ func _reset_writer_layout() -> void:
 	writer.charline = DialogueWriter.DEFAULT_CHARLINE
 	writer.hspace = DialogueWriter.DEFAULT_HSPACE
 	writer.battle_observation_choices = false
+	writer.vspace = DialogueWriter.DEFAULT_VSPACE
 
 
 func _show_message(value: String) -> void:
@@ -673,25 +674,52 @@ func _fail(side: String, reason: String) -> void:
 	# 2.5 Sekunden NACH Abschluss der Schreibanimation.
 	pause_left = 2.5
 
+	
 	_show_message(
-		"%s&%s lost the rally!&%s took %d%% damage." % [
+		"%s&%s took %d%% damage." % [
 			reason,
-			loser_name,
 			loser_name,
 			roundi(actual_damage)
 		]
 	)
 
 
+
 	print("[BATTLE] ", reason, " | Damage: ", actual_damage)
 
 
+
+func _advance_from_result_pause() -> void:
+	if battle_end_after_result == "player":
+		_end_battle(
+			false,
+			"Ari can no longer continue!"
+		)
+		return
+
+	if battle_end_after_result == "enemy":
+		_end_battle(
+			true,
+			"%s can no longer continue!" % _enemy_name()
+		)
+		return
+
+	if observation_notice_pending:
+		observation_notice_pending = false
+		phase = "observation_notice"
+
+		_show_message(
+			"New Observation made!&Check out \\c#FF9F1COBSERVE\\c0."
+		)
+		return
+
+	_open_intermission()
 
 
 func _open_intermission() -> void:
 	phase = "intermission"
 	active_tab = 0
-	tab_focused = false
+	tab_focused = true
 
 	_refresh_tabs()
 	_show_intermission_message()
@@ -732,15 +760,14 @@ func _show_observe() -> void:
 		):
 			options.append("[???]")
 			locked_indices.append(i)
+		
 		else:
 			var trait_data: Dictionary = traits[i]
-			
+
 			options.append(
-				"%s: %s" % [
-					String(trait_data.get("name", "UNKNOWN")),
-					String(trait_data.get("description", ""))
-				]
+				String(trait_data.get("name", "UNKNOWN"))
 			)
+
 
 
 	writer.battle_observation_locked_indices = locked_indices
@@ -929,6 +956,9 @@ func _refresh_tabs() -> void:
 		tab_panels[active_tab],
 		get_child_count() - 1
 	)
+	
+	writer.choice_highlight_enabled = not tab_focused
+	writer.queue_redraw()
 
 
 # ==================================================
@@ -1036,44 +1066,13 @@ func _process(delta: float) -> void:
 					)
 
 		
+		
 		"result_pause":
-			# Schadensmeldung erst vollständig schreiben.
-			if writer.halted:
-				pause_left -= delta
-
-				if pause_left <= 0.0:
-					if battle_end_after_result == "player":
-						_end_battle(
-							false,
-							"Ari can no longer continue!"
-						)
-
-					elif battle_end_after_result == "enemy":
-						_end_battle(
-							true,
-							"%s can no longer continue!" % _enemy_name()
-						)
-
-					elif observation_notice_pending:
-						observation_notice_pending = false
-						phase = "observation_notice"
-						pause_left = 1.2
-
-						_show_message(
-							"New Observation made!&Check out \\c#FF9F1COBSERVE\\c0."
-						)
-
-					else:
-						_open_intermission()
+			pass
 
 		"observation_notice":
-			# Auch die Freischaltungsmeldung
-			# vollständig anzeigen und kurz stehenlassen.
-			if writer.halted:
-				pause_left -= delta
+			pass
 
-				if pause_left <= 0.0:
-					_open_intermission()
 
 
 	_update_response_bar()
@@ -1147,11 +1146,28 @@ func _input(event: InputEvent) -> void:
 
 	if phase == "ended":
 		if (
-			event.is_action_pressed("dialog_advance")
+			event.is_action_pressed("interact")
 			and writer.halted
 		):
 			get_viewport().set_input_as_handled()
 			finished.emit()
+		return
+	
+	
+	# Ergebnis- und Observation-Meldungen
+	# werden ausschliesslich mit Interact bestätigt.
+	if phase in ["result_pause", "observation_notice"]:
+		if (
+			event.is_action_pressed("interact")
+			and writer.halted
+		):
+			get_viewport().set_input_as_handled()
+
+			if phase == "result_pause":
+				_advance_from_result_pause()
+			else:
+				_open_intermission()
+
 		return
 
 	# Tabs nur bei eigener Argumentauswahl
@@ -1164,17 +1180,20 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	
+
 	# Aus der OBSERVE-Detailansicht zurück zur Liste.
 	if (
 		active_tab == 1
 		and observation_detail_index >= 0
-		and event.is_action_pressed("dialog_advance")
+		and event.is_action_pressed("interact")
+		and writer.halted
 	):
 		tab_focused = false
 		_show_observe()
 		_refresh_tabs()
 		get_viewport().set_input_as_handled()
 		return
+
 
 	# Fokus auf der Tab-Leiste.
 	if tab_focused:
@@ -1186,7 +1205,7 @@ func _input(event: InputEvent) -> void:
 
 		elif (
 			event.is_action_pressed("move_down")
-			or event.is_action_pressed("dialog_advance")
+			or event.is_action_pressed("interact")
 		):
 			tab_focused = false
 			_refresh_tabs()

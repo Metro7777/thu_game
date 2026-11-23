@@ -29,6 +29,8 @@ var single_choice_bottom_right := false
 var choice_sets: Array = []
 var choice_set_no := 0
 
+var choice_highlight_enabled := true
+
 var choice_typing := false
 var choice_option_index := 0
 var choice_character_index := 0
@@ -182,9 +184,11 @@ func _add_battle_observation_choice_character(
 	if locked:
 		text_color = Color(0.5, 0.5, 0.5)
 
-	var font_size := compact_choice_font_size
-	var letter_spacing := 6.0
+	
+	var font_size := FONT_SIZE
+	var letter_spacing := DEFAULT_HSPACE
 	var row_spacing := 19.0
+
 
 	var baseline := Vector2(
 		8.0 + float(character_index) * letter_spacing,
@@ -200,7 +204,7 @@ func _add_battle_observation_choice_character(
 		"special": special,
 		"choice_index": option_index,
 		"battle_observation_locked": locked,
-		"compact_choice": true
+		"compact_choice": false
 	})
 
 	effects.register_character(shake, special)
@@ -496,7 +500,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		
-	if event.is_action_pressed("dialog_advance"):
+	if event.is_action_pressed("interact"):
 		if halted:
 			if ending:
 				_finish()
@@ -525,10 +529,14 @@ func _draw() -> void:
 		var draw_entry: Dictionary = entry
 
 		# Bestehende gelbe Choice-Markierung.
+		
 		if (
 			dialogue_choice.active
+			and choice_highlight_enabled
 			and entry.has("choice_index")
 		):
+
+
 			draw_entry = entry.duplicate()
 
 			

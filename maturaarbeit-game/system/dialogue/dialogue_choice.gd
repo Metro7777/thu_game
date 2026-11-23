@@ -76,7 +76,7 @@ func handle_input(event: InputEvent) -> bool:
 		command.move_down()
 		return true
 
-	if event.is_action_pressed("dialog_advance"):
+	if event.is_action_pressed("interact"):
 		command.confirm()
 		return true
 

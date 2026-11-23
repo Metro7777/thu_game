@@ -661,7 +661,7 @@ script = ExtResource("6_uccxx")
 y_sort_enabled = true
 
 [node name="Item1" type="Node2D" parent="Items" unique_id=1582672156]
-position = Vector2(-620, 170)
+position = Vector2(-361, -142)
 
 [node name="Sprite2D" type="Sprite2D" parent="Items/Item1" unique_id=363126316]
 texture = ExtResource("7_p0xn7")
@@ -674,7 +674,7 @@ script = ExtResource("8_ydtwi")
 shape = SubResource("CircleShape2D_l0cr5")
 
 [node name="Item2" type="Node2D" parent="Items" unique_id=92976224]
-position = Vector2(200, -180)
+position = Vector2(207, 81)
 
 [node name="Sprite2D" type="Sprite2D" parent="Items/Item2" unique_id=2015449184]
 texture = ExtResource("9_exkin")
@@ -687,7 +687,7 @@ script = ExtResource("8_ydtwi")
 shape = SubResource("CircleShape2D_61jpx")
 
 [node name="Item3" type="Node2D" parent="Items" unique_id=1653759245]
-position = Vector2(959.45825, 169.92947)
+position = Vector2(978, 172)
 
 [node name="Sprite2D" type="Sprite2D" parent="Items/Item3" unique_id=2089497617]
 texture = ExtResource("10_dwy5q")
@@ -700,7 +700,7 @@ script = ExtResource("8_ydtwi")
 shape = SubResource("CircleShape2D_iukgq")
 
 [node name="Item4" type="Node2D" parent="Items" unique_id=1806102395]
-position = Vector2(1480.0093, -150.36928)
+position = Vector2(1009, -180)
 
 [node name="Sprite2D" type="Sprite2D" parent="Items/Item4" unique_id=858931149]
 texture = ExtResource("11_6p0a8")

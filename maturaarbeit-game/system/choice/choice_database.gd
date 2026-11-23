@@ -70,7 +70,19 @@ const CHOICES := {
 					"dialogue_id": "dev_room_selection"
 				}
 			}
+		],
+		
+		2: [
+			{
+				"from": "choice:dev_shortcut",
+				"to": "dev",
+				"action": "start_argument_battle",
+				"payload": {
+					"opponent_id": "hollow"
+				}
+			}
 		]
+
 	},
 
 	"dev_room_selection": {

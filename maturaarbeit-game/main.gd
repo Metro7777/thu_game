@@ -5,6 +5,13 @@ signal subscene_terminated(subscene_id: String)
 
 const DEV_ADDRESS := "dev"
 
+const ArgumentBattleScript = preload(
+	"res://system/battle/argument_battle.gd"
+)
+
+const BATTLE_LOCK: StringName = &"argument_battle"
+
+
 # Maximal drei Subscenes pro Room.
 const SUBSCENES_BY_ROOM := {
 	"room_1_0": [
@@ -42,6 +49,9 @@ const SUBSCENES_BY_ROOM := {
 var active_subscene_id := ""
 var subscene_transitioning := false
 
+var argument_battle_layer: CanvasLayer = null
+
+
 
 func _ready() -> void:
 	manager.register_receiver(DEV_ADDRESS, self)
@@ -67,6 +77,10 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not GameConfig.dev_mode:
 		return
+	
+	if is_instance_valid(argument_battle_layer):
+		return
+
 
 	if not event is InputEventKey:
 		return
@@ -409,12 +423,25 @@ func receive_choice_packet(packet: Dictionary) -> void:
 				action,
 				subscene_id
 			)
+			
+		"start_argument_battle":
+			var payload: Dictionary = packet.get("payload", {})
+
+			call_deferred(
+				"_dev_start_argument_battle",
+				String(payload.get("opponent_id", "hollow"))
+			)
 
 		_:
 			push_warning(
 				"[DEV] Unknown action: %s"
 				% action
 			)
+			
+		
+
+		
+
 
 
 func _dev_handle_subscene_action(
@@ -486,3 +513,41 @@ func _exit_tree() -> void:
 			DEV_ADDRESS,
 			self
 		)
+
+
+func _dev_start_argument_battle(opponent_id: String) -> void:
+	if is_instance_valid(argument_battle_layer):
+		return
+
+	if dialogue_box.active:
+		return
+
+	argument_battle_layer = CanvasLayer.new()
+	argument_battle_layer.name = "ArgumentBattleLayer"
+	argument_battle_layer.layer = 100
+	add_child(argument_battle_layer)
+
+	var battle = ArgumentBattleScript.new()
+	argument_battle_layer.add_child(battle)
+
+	ari.request_movement_lock(BATTLE_LOCK)
+
+	battle.connect(
+		"finished",
+		Callable(self, "_dev_end_argument_battle")
+	)
+
+	battle.call("start", opponent_id)
+
+	print("[BATTLE] Started: ", opponent_id)
+
+
+func _dev_end_argument_battle() -> void:
+	ari.release_movement_lock(BATTLE_LOCK)
+
+	if is_instance_valid(argument_battle_layer):
+		argument_battle_layer.queue_free()
+
+	argument_battle_layer = null
+
+	print("[BATTLE] Returned to game.")

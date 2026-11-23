@@ -729,9 +729,14 @@ func _show_observe() -> void:
 			locked_indices.append(i)
 		else:
 			var trait_data: Dictionary = traits[i]
+			
 			options.append(
-				String(trait_data.get("name", "UNKNOWN"))
+				"%s: %s" % [
+					String(trait_data.get("name", "UNKNOWN")),
+					String(trait_data.get("description", ""))
+				]
 			)
+
 
 	writer.battle_observation_locked_indices = locked_indices
 
@@ -766,6 +771,7 @@ func _observation_available(index: int) -> bool:
 	)
 
 
+
 func _show_observation_detail(index: int) -> void:
 	var traits: Array = opponent.get("traits", [])
 
@@ -793,17 +799,26 @@ func _show_observation_detail(index: int) -> void:
 	_stop_writer()
 	_reset_writer_layout()
 
-	writer.battle_observation_choices = false
 	writer.single_choice_bottom_right = false
 
-	var message := "\\c#FFD166%s\\c0&%s&%s/%%" % [
+	# Vier Zeilen passen mit etwas engerem Abstand
+	# in die bestehende Dialogbox.
+	writer.position = Vector2(29, 165)
+
+	var message := "\\c#FFD166%s\\c0&%s&%s&%s/%%" % [
 		String(trait_data.get("name", "UNKNOWN")),
+		String(trait_data.get("description", "")),
 		line_one,
 		line_two
 	]
 
 	var messages: Array[String] = [message]
 	writer.start(messages)
+
+	# Nach start(), weil der Writer beim Start
+	# den normalen Zeilenabstand wiederherstellt.
+	writer.vspace = 15.0
+
 
 
 func _show_items() -> void:
@@ -1202,18 +1217,6 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 
-
-	# Nur in ARGUE kann die naechste Runde
-	# manuell begonnen werden.
-	if (
-		phase == "intermission"
-		and active_tab == 0
-		and event.is_action_pressed("dialog_advance")
-		and writer.halted
-	):
-		get_viewport().set_input_as_handled()
-		_start_turn(next_turn)
-		return
 
 	# Alle uebrigen Choice-Eingaben verarbeitet
 	# weiterhin der originale DialogueWriter.

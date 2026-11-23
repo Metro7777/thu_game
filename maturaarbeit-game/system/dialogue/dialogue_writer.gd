@@ -167,6 +167,7 @@ func _process_next_choice_character() -> void:
 	choice_character_index += 1
 	
 
+
 func _add_battle_observation_choice_character(
 	character: String,
 	option_index: int,
@@ -176,16 +177,19 @@ func _add_battle_observation_choice_character(
 		option_index in battle_observation_locked_indices
 	)
 
-	var text_color := (
-		Color(0.5, 0.5, 0.5)
-		if locked
-		else current_color
-	)
+	var text_color := Color.WHITE
+
+	if locked:
+		text_color = Color(0.5, 0.5, 0.5)
+
+	var font_size := compact_choice_font_size
+	var letter_spacing := 6.0
+	var row_spacing := 19.0
 
 	var baseline := Vector2(
-		8.0 + float(character_index) * DEFAULT_HSPACE,
-		float(option_index) * 19.0
-		+ DIALOGUE_FONT.get_ascent(FONT_SIZE)
+		8.0 + float(character_index) * letter_spacing,
+		float(option_index) * row_spacing
+		+ DIALOGUE_FONT.get_ascent(font_size)
 	)
 
 	visible_characters.append({
@@ -195,7 +199,8 @@ func _add_battle_observation_choice_character(
 		"shake": shake,
 		"special": special,
 		"choice_index": option_index,
-		"battle_observation_locked": locked
+		"battle_observation_locked": locked,
+		"compact_choice": true
 	})
 
 	effects.register_character(shake, special)
@@ -214,6 +219,15 @@ func _add_choice_character(
 	
 	if battle_observation_choices:
 		_add_battle_observation_choice_character(
+			character,
+			option_index,
+			character_index
+		)
+		return
+		
+	
+	if compact_choices:
+		_add_compact_choice_character(
 			character,
 			option_index,
 			character_index
@@ -503,6 +517,10 @@ func _draw() -> void:
 	for entry in visible_characters:
 		if entry.get("line_break", false):
 			continue
+			
+		if String(entry.get("character", "")).is_empty():
+			continue
+
 
 		var draw_entry: Dictionary = entry
 

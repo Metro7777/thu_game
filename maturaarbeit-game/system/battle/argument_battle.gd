@@ -997,10 +997,12 @@ func _process(delta: float) -> void:
 			if time_left <= 0.0:
 				time_left = 0.0
 
+				
 				_fail(
 					"enemy",
-					"%s: Too slow!" % _enemy_name()
+					"%s ran out of time!" % _enemy_name()
 				)
+
 
 			# Antwort rechtzeitig gefunden.
 			elif thinking_left <= 0.0:
@@ -1369,10 +1371,12 @@ func _enemy_reply() -> void:
 	# Bereits verwendete Gegenargumente
 	# dürfen nicht erneut ausgegeben werden.
 	if chain_step >= chain.size():
+		
 		_fail(
 			"enemy",
-			"%s ran out of counterarguments!" % _enemy_name()
+			"%s had no counterargument!" % _enemy_name()
 		)
+
 		return
 
 	var step: Dictionary = chain[chain_step]

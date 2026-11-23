@@ -279,8 +279,9 @@ func _start_turn(side: String) -> void:
 			return
 	else:
 		if enemy_arguments.is_empty():
-			_end_battle(true, "Enemy has no arguments left!")
+			_end_battle_draw()
 			return
+
 
 	round_number += 1
 
@@ -660,20 +661,23 @@ func _fail(side: String, reason: String) -> void:
 		actual_damage = before - enemy_conviction
 		next_turn = "player"
 
+	
 	# Endergebnis erst NACH der Schadensmeldung zeigen.
 	battle_end_after_result = ""
 
 	if player_conviction <= 0.0:
 		battle_end_after_result = "player"
+
 	elif enemy_conviction <= 0.0:
 		battle_end_after_result = "enemy"
 
-	# Auch Argumentmangel verhindert die nächste Runde.
-	if battle_end_after_result.is_empty():
-		if next_turn == "player" and player_arguments.is_empty():
-			battle_end_after_result = "player"
-		elif next_turn == "enemy" and enemy_arguments.is_empty():
-			battle_end_after_result = "enemy"
+	elif enemy_arguments.is_empty():
+		# Keine Argumente mehr, aber noch Überzeugung.
+		battle_end_after_result = "draw"
+
+	elif next_turn == "player" and player_arguments.is_empty():
+		battle_end_after_result = "player"
+
 
 	# Neue Eigenschaft für die kommende Runde?
 	observation_notice_pending = false
@@ -725,6 +729,10 @@ func _advance_from_result_pause() -> void:
 		)
 		return
 
+	if battle_end_after_result == "draw":
+		_end_battle_draw()
+		return
+
 	if observation_notice_pending:
 		observation_notice_pending = false
 		phase = "observation_notice"
@@ -747,25 +755,58 @@ func _open_intermission() -> void:
 
 
 
-func _end_battle(player_won: bool, reason: String) -> void:
+
+func _end_battle(player_won: bool, _reason: String) -> void:
+	var pages: Array[String] = []
+
+	if player_won:
+		pages = [
+			"* Your arguments proved to be&" +
+			"convincing! You managed to/",
+
+			"\\s0* change %s's opinion and thus&" % _enemy_name() +
+			"^3\\c#50FF75\\T3YOU WIN\\T0\\c0/%"
+		]
+	else:
+		pages = [
+			"* Despite your arguments,&" +
+			"you weren't able to convince/",
+
+			"\\s0* %s otherwise and thus&" % _enemy_name() +
+			"^3\\c#FF3030\\T5YOU LOSE\\T0\\c0/%"
+		]
+
+	_show_battle_ending_pages(pages)
+
+
+func _end_battle_draw() -> void:
+	var pages: Array[String] = [
+		"* Despite not being able to&" +
+		"defend their own opinion,&" +
+		"%s remains stubborn/" % _enemy_name(),
+
+		"\\s0* and unconvinced of your&" +
+		"shenanigans and thus it's&" +
+		"^3\\c#FF9F1C\\T2A DRAW\\T0\\c0/%"
+	]
+
+	_show_battle_ending_pages(pages)
+
+
+func _show_battle_ending_pages(
+	pages: Array[String]
+) -> void:
 	phase = "ended"
 	counter_timer_started = false
 
-	if player_won:
-		_show_message("YOU WIN! " + reason)
-	else:
-		_show_message(
-			"Despite your arguments,&" +
-			"you weren't able to convince&" +
-			"%s otherwise and thus&" % _enemy_name() +
-			"\\c#FF3030YOU LOSE\\c0"
-		)
+	_stop_writer()
+	_reset_writer_layout()
 
-		# Vier Zeilen sauber in der Dialogbox.
-		writer.position = Vector2(29, 165)
-		writer.vspace = 15.0
+	writer.single_choice_bottom_right = false
+	writer.start(pages)
 
 	queue_redraw()
+
 
 
 
@@ -1175,10 +1216,13 @@ func _input(event: InputEvent) -> void:
 		if (
 			event.is_action_pressed("interact")
 			and writer.halted
+			and writer.ending
 		):
 			get_viewport().set_input_as_handled()
 			finished.emit()
+
 		return
+
 	
 	
 	# Ergebnis- und Observation-Meldungen

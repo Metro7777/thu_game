@@ -11,54 +11,61 @@ const DIALOGUE_SCENE: PackedScene = preload(
 	"res://system/dialogue/DialogueBox.tscn"
 )
 
-
 const FONT: Font = DialogueWriter.DIALOGUE_FONT
 const FONT_SIZE: int = DialogueWriter.FONT_SIZE
-
-
 
 const BG := Color(0.055, 0.055, 0.065)
 const WHITE := Color(0.95, 0.95, 0.95)
 const GOLD := Color(1.0, 0.78, 0.34)
+const YELLOW := Color.YELLOW
+
+const PASSIVE_INTERVAL := 2.5
+const PASSIVE_DAMAGE := 1.0
 
 var opponent: Dictionary = {}
 
+var thinking_dot_elapsed := 0.0
+
+
 var player_arguments: Array = []
 var enemy_arguments: Array = []
+var offered_argument_indices: Array[int] = []
 
 var player_conviction := 100.0
 var enemy_conviction := 100.0
+var conviction_clock := 0.0
 
 var round_number := 0
 var exchanges := 0
 var chain_step := 0
-
-
-var tab_panels: Array[Panel] = []
-var tab_labels: Array[Label] = []
-var offered_argument_indices: Array[int] = []
-var tab_focused := false
-
 
 var current_argument: Dictionary = {}
 var counter_options: Array = []
 var correct_counter := 0
 
 var phase := ""
+var next_turn := ""
+
 var active_tab := 0
+var tab_focused := false
 
 var time_left := 0.0
 var time_total := 1.0
 var counter_timer_started := false
 
+var thinking_left := 0.0
+var thinking_total := 1.0
+var shake_left := 0.0
 var pause_left := 0.0
-var pause_action := ""
-var next_turn := ""
 
 var writer: DialogueWriter
 var battle_panel: Panel
-var seam_mask: ColorRect
 
+var tab_panels: Array[Panel] = []
+var tab_labels: Array[Label] = []
+
+var timer_background: ColorRect
+var timer_fill: ColorRect
 
 
 func _ready() -> void:
@@ -69,9 +76,8 @@ func _ready() -> void:
 	_create_dialogue_ui()
 
 
-
-
 func _create_dialogue_ui() -> void:
+	# Wiederverwendung der ORIGINALEN Dialogbox.
 	var template := DIALOGUE_SCENE.instantiate()
 
 	battle_panel = template.get_node("Panel") as Panel
@@ -84,15 +90,15 @@ func _create_dialogue_ui() -> void:
 	battle_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(battle_panel)
 
-	# Echte Panels mit demselben Style wie die Dialogbox.
-	for name in ["ARGUE", "OBSERVE"]:
+	# Originale StyleBox fuer alle drei Tabs.
+	for tab_name in ["ARGUE", "OBSERVE", "ITEMS"]:
 		var tab_panel := Panel.new()
 		tab_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(tab_panel)
 		tab_panels.append(tab_panel)
 
 		var tab_label := Label.new()
-		tab_label.text = name
+		tab_label.text = tab_name
 		tab_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tab_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		tab_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -106,16 +112,36 @@ func _create_dialogue_ui() -> void:
 		tab_panel.add_child(tab_label)
 		tab_labels.append(tab_label)
 
-	# Bestehender DialogueWriter, keine zweite Engine.
+	# Bestehender Writer und bestehendes Choice-System.
 	add_child(writer)
+	writer.compact_choices = true
+	
+	writer.choices_interactive_during_typing = true
+	writer.choice_typing_multiplier = 3
+
+	writer.compact_choice_font_size = 12
 	writer.choice_selected.connect(_on_choice_selected)
 
-	# Nur innerhalb dieses Battles Compact-Choices.
-	writer.compact_choices = true
+	# Zeitbalken als Control UEBER dem Dialogpanel.
+	# So wird er nicht vom Panel ueberzeichnet.
+	timer_background = ColorRect.new()
+	timer_background.position = Vector2(29, 230)
+	timer_background.size = Vector2(262, 3)
+	timer_background.color = Color(0.25, 0.25, 0.25)
+	timer_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(timer_background)
 
-	_refresh_tab_seam()
+	timer_fill = ColorRect.new()
+	timer_fill.position = Vector2(29, 230)
+	timer_fill.size = Vector2(262, 3)
+	timer_fill.color = GOLD
+	timer_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(timer_fill)
 
+	timer_background.hide()
+	timer_fill.hide()
 
+	_refresh_tabs()
 
 
 func start(opponent_id: String) -> void:
@@ -136,14 +162,21 @@ func start(opponent_id: String) -> void:
 
 	player_conviction = 100.0
 	enemy_conviction = 100.0
+	conviction_clock = 0.0
 	round_number = 0
 
 	_start_turn("player")
 
 
+func _enemy_name() -> String:
+	return String(opponent.get("name", "ENEMY"))
+
+
+# ==================================================
+# ORIGINAL DIALOGUE WRITER
+# ==================================================
+
 func _stop_writer() -> void:
-	# Wichtig bei Tab-Wechsel und Zeitablauf:
-	# Keine alten Choices im Writer zurücklassen.
 	writer.dialogue_choice.stop()
 	writer.choice_typing = false
 	writer.set_process(false)
@@ -152,8 +185,69 @@ func _stop_writer() -> void:
 	writer.queue_redraw()
 
 
+func _reset_writer_layout() -> void:
+	writer.position = Vector2(29, 170)
+	writer.charline = DialogueWriter.DEFAULT_CHARLINE
+	writer.hspace = DialogueWriter.DEFAULT_HSPACE
 
 
+func _show_message(value: String) -> void:
+	_stop_writer()
+	_reset_writer_layout()
+	writer.single_choice_bottom_right = false
+
+	var messages: Array[String] = [
+		"* " + value + "/%"
+	]
+
+	writer.start(messages)
+
+
+func _show_choices(prompt: String, options: Array) -> void:
+	_stop_writer()
+	_reset_writer_layout()
+	writer.single_choice_bottom_right = false
+
+	var display_options: Array[String] = []
+
+	for option in options:
+		display_options.append(String(option))
+
+	# Der bestehende Writer braucht mindestens 2 Choices.
+	if display_options.size() == 1:
+		display_options.append("[No other option]")
+
+	if display_options.size() < 2:
+		return
+
+	var messages: Array[String] = []
+
+	if phase == "argument" and display_options.size() == 2:
+		# Prompt und 2 Argumente auf derselben Seite.
+		messages.append(
+			"* " + prompt + "\\C2"
+		)
+	else:
+		# Fuer 3/4 Konter erst den gegnerischen
+		# Text und danach die Choice-Seite.
+		messages.append("* " + prompt + "/")
+		messages.append(
+			"\\C%d" % display_options.size()
+		)
+
+	var choice_sets: Array = [
+		{
+			"id": "battle",
+			"options": display_options
+		}
+	]
+
+	writer.start(messages, choice_sets)
+
+
+# ==================================================
+# ROUND START / ARGUMENT POOL
+# ==================================================
 
 func _start_turn(side: String) -> void:
 	exchanges = 0
@@ -162,51 +256,39 @@ func _start_turn(side: String) -> void:
 
 	active_tab = 0
 	tab_focused = false
-	_refresh_tab_seam()
+	_refresh_tabs()
 
+	# Keine Argumente mehr = sofortige Niederlage.
 	if side == "player":
 		if player_arguments.is_empty():
 			_end_battle(false, "Ari has no arguments left!")
 			return
 	else:
 		if enemy_arguments.is_empty():
-			_end_battle(true, "HOLLOW has no arguments left!")
+			_end_battle(true, "Enemy has no arguments left!")
 			return
 
 	round_number += 1
 
-	
 	if side == "player":
-		tab_focused = false
 		_roll_argument_offer()
-		phase = "argument"
-		_refresh_tab_seam()
 		_show_argument_menu()
-
 	else:
-		var index := randi_range(
-			0,
-			enemy_arguments.size() - 1
-		)
+		_start_enemy_argument()
 
-		current_argument = enemy_arguments[index]
-		enemy_arguments.remove_at(index)
 
-		var chain: Array = current_argument.get("chain", [])
+func _roll_argument_offer() -> void:
+	offered_argument_indices.clear()
 
-		if chain.is_empty():
-			_fail("enemy", "HOLLOW has no counter.")
-			return
+	var indices: Array[int] = []
 
-		phase = "counter"
+	for i in range(player_arguments.size()):
+		indices.append(i)
 
-		_open_counter(
-			chain[0],
-			"HOLLOW: " + String(current_argument.get("text", ""))
-		)
+	indices.shuffle()
 
-	queue_redraw()
-
+	for i in range(mini(2, indices.size())):
+		offered_argument_indices.append(indices[i])
 
 
 func _show_argument_menu() -> void:
@@ -222,12 +304,31 @@ func _show_argument_menu() -> void:
 		var entry: Dictionary = player_arguments[pool_index]
 		options.append(String(entry.get("text", "")))
 
-	# Nur falls genau ein Argument im Pool verbleibt.
-	# Der bestehende Writer benötigt mindestens 2 Choices.
-	if options.size() == 1:
-		options.append("[No other argument]")
-
 	_show_choices("Choose an argument.", options)
+
+
+func _start_enemy_argument() -> void:
+	var index := randi_range(
+		0,
+		enemy_arguments.size() - 1
+	)
+
+	current_argument = enemy_arguments[index]
+	enemy_arguments.remove_at(index)
+
+	var chain: Array = current_argument.get("chain", [])
+
+	if chain.is_empty():
+		_fail("enemy", "Enemy has no counter!")
+		return
+
+	_open_counter(
+		chain[0],
+		"%s: %s" % [
+			_enemy_name(),
+			String(current_argument.get("text", ""))
+		]
+	)
 
 
 
@@ -236,6 +337,18 @@ func _on_choice_selected(
 	option_index: int,
 	_option: String
 ) -> void:
+	# Einzelchoice im Zwischenrundenmenü.
+	if phase == "intermission":
+		if active_tab != 0 or option_index != 0:
+			return
+
+		phase = "resolving"
+
+		# Erst nachdem der Writer seine Choice
+		# abgeschlossen hat, neue Runde starten.
+		call_deferred("_start_turn", next_turn)
+		return
+
 	if phase != "argument" and phase != "counter":
 		return
 
@@ -243,8 +356,6 @@ func _on_choice_selected(
 	phase = "resolving"
 	counter_timer_started = false
 
-	# Erst nach dem internen Abschluss der Writer-Choice
-	# die nächste Battle-Aktion ausführen.
 	call_deferred(
 		"_resolve_selection",
 		previous_phase,
@@ -271,8 +382,6 @@ func _resolve_selection(
 		_choose_counter(index)
 
 
-
-
 func _choose_argument(index: int) -> void:
 	var pool_index: int = offered_argument_indices[index]
 
@@ -284,45 +393,101 @@ func _choose_argument(index: int) -> void:
 	exchanges = 0
 	chain_step = 0
 
-	phase = "pause"
-	pause_left = 1.5
-	pause_action = "enemy_reply"
+	# Aris Argument NICHT nochmals wiederholen.
+	_begin_enemy_thinking()
 
-	_show_message(
-		"ARI: " + String(current_argument.get("text", ""))
+
+# ==================================================
+# ENEMY THINKING / SHAKE / RESPONSE
+# ==================================================
+
+
+func _begin_enemy_thinking() -> void:
+	phase = "enemy_thinking"
+	counter_timer_started = false
+
+	# Wie lange der Gegner tatsächlich überlegen möchte.
+	var minimum := maxf(
+		0.1,
+		float(opponent.get("thinking_min", 0.5))
 	)
 
-
-func _enemy_reply() -> void:
-	var success_chance := clampf(
-		0.88 - 0.055 * float(exchanges),
-		0.3,
-		0.95
+	var maximum := maxf(
+		minimum,
+		float(opponent.get("thinking_max", 2.0))
 	)
 
+	thinking_total = randf_range(minimum, maximum)
+	thinking_left = thinking_total
+
+	# Das tatsächliche Zeitlimit.
+	# Gleiche Formel wie bei Aris Konter-Countdown.
+	time_total = maxf(
+		1.2,
+		6.0 * pow(0.80, float(exchanges) / 2.0)
+	)
+	
 	if _trait_active("FURIOUS"):
-		success_chance -= 0.2
+		time_total = maxf(0.8, time_total * 0.75)
 
-	if randf() > success_chance:
-		_fail("enemy", "HOLLOW fails to counter!")
-		return
+	time_left = time_total
 
-	var chain: Array = current_argument.get("chain", [])
+	thinking_dot_elapsed = 0.0
 
-	if chain.is_empty():
-		_fail("enemy", "HOLLOW has no counter.")
-		return
+	_show_thinking_dots()
 
-	var step: Dictionary = chain[
-		chain_step % chain.size()
-	]
 
-	exchanges += 1
+func _show_thinking_dots() -> void:
+	_stop_writer()
+	_reset_writer_layout()
 
-	_open_counter(
-		step,
-		"HOLLOW: " + String(step.get("reply", ""))
+	# Originaler DialogueWriter.
+	# Nur die drei Punkte, kein weiterer Text.
+	var messages: Array[String] = [".../%"]
+	writer.start(messages)
+
+	# Punkte sofort bereitstellen.
+	# Die folgende Animation blendet sie nacheinander ein.
+	writer._reveal_until_halt()
+
+	var first_dot := maxi(
+		0,
+		writer.visible_characters.size() - 3
 	)
+
+	for i in range(first_dot, writer.visible_characters.size()):
+		var entry: Dictionary = writer.visible_characters[i]
+		entry["battle_thinking_dot"] = true
+		writer.visible_characters[i] = entry
+
+	_animate_thinking_dots(0.0)
+
+
+func _animate_thinking_dots(delta: float) -> void:
+	thinking_dot_elapsed += delta
+
+	# Alle 0,25 Sekunden ein weiterer Punkt.
+	var visible_count := (
+		int(thinking_dot_elapsed / 0.25) % 3
+	) + 1
+
+	var dot_index := 0
+
+	for i in range(writer.visible_characters.size()):
+		var entry: Dictionary = writer.visible_characters[i]
+
+		if not bool(entry.get("battle_thinking_dot", false)):
+			continue
+
+		if dot_index < visible_count:
+			entry["character"] = "."
+		else:
+			entry["character"] = ""
+
+		writer.visible_characters[i] = entry
+		dot_index += 1
+
+	writer.queue_redraw()
 
 
 func _open_counter(
@@ -339,42 +504,46 @@ func _open_counter(
 		_fail("enemy", "No counter available.")
 		return
 
-	active_tab = 0
-	tab_focused = false
-	_refresh_tab_seam()
-
 	phase = "counter"
 	counter_timer_started = false
+
+	active_tab = 0
+	tab_focused = false
+	_refresh_tabs()
 
 	time_total = maxf(
 		1.2,
 		6.0 * pow(0.80, float(exchanges) / 2.0)
 	)
+
 	time_left = time_total
 
 	_show_choices(prompt, counter_options)
 
 
 func _choose_counter(index: int) -> void:
-	if index >= counter_options.size():
+	if index < 0 or index >= counter_options.size():
 		_fail("player", "Invalid counter!")
 		return
 
 	if index != correct_counter:
-		_fail("player", "HOLLOW: That makes no sense!")
+		_fail(
+			"player",
+			"%s: That makes no sense!" % _enemy_name()
+		)
 		return
-
-	var answer := String(counter_options[index])
 
 	exchanges += 1
 	chain_step += 1
 
-	phase = "pause"
-	pause_left = 1.2
-	pause_action = "enemy_reply"
+	# Korrekte Antwort: Ball zurueck zum Gegner.
+	# Keine unnoetige Wiederholung von Aris Text.
+	_begin_enemy_thinking()
 
-	_show_message("ARI: " + answer)
 
+# ==================================================
+# DAMAGE / ROUND BREAK / BATTLE END
+# ==================================================
 
 func _trait_active(trait_name: String) -> bool:
 	var traits: Array = opponent.get("traits", [])
@@ -392,7 +561,7 @@ func _trait_active(trait_name: String) -> bool:
 
 
 func _fail(side: String, reason: String) -> void:
-	# Exponentiell ansteigender Rallye-Schaden.
+	# Zunehmend eskalierender Rallye-Schaden.
 	var damage := ceilf(
 		6.0 * pow(1.55, float(maxi(0, exchanges - 1)))
 	)
@@ -421,63 +590,347 @@ func _fail(side: String, reason: String) -> void:
 		return
 
 	if enemy_conviction < 15.0:
-		_end_battle(true, "HOLLOW lost its conviction!")
+		_end_battle(true, "Enemy lost its conviction!")
 		return
 
-	phase = "pause"
-	counter_timer_started = false
-	pause_left = 1.8
-	pause_action = "next_turn"
+	# Zuerst Schadensmeldung, DANN echte Rundenpause.
+	phase = "result_pause"
+	pause_left = 1.5
+
+		
+	var loser_name := "ARI"
+
+	if side == "enemy":
+		loser_name = _enemy_name()
 
 	_show_message(
-		"%s (-%d%%)" % [reason, int(damage)]
+		"%s lost the rally!&-%d%% Conviction." % [
+			loser_name,
+			int(damage)
+		]
 	)
 
-	queue_redraw()
+
+
+func _open_intermission() -> void:
+	phase = "intermission"
+	active_tab = 0
+	tab_focused = false
+
+	_refresh_tabs()
+	_show_intermission_message()
 
 
 func _end_battle(player_won: bool, reason: String) -> void:
 	phase = "ended"
 	counter_timer_started = false
 
-	if player_won:
-		_show_message("YOU WIN! " + reason)
-	else:
-		_show_message("YOU LOSE! " + reason)
+	var outcome := "YOU WIN! " if player_won else "YOU LOSE! "
 
+	_show_message(outcome + reason)
 	queue_redraw()
 
+
+# ==================================================
+# OBSERVE / ITEMS
+# ==================================================
+
+func _show_observe() -> void:
+	_stop_writer()
+	_reset_writer_layout()
+
+	var lines: Array[String] = []
+	var traits: Array = opponent.get("traits", [])
+
+	for i in range(3):
+		if i >= traits.size():
+			lines.append("\\c#808080[???]\\c0")
+			continue
+
+		var trait_data: Dictionary = traits[i]
+
+		if round_number < int(trait_data.get("round", 999)):
+			lines.append("\\c#808080[???]\\c0")
+		else:
+			lines.append(
+				"\\c#FFD166%s: %s\\c0" % [
+					String(trait_data.get("name", "")),
+					String(trait_data.get("description", ""))
+				]
+			)
+
+	writer.position = Vector2(22, 170)
+	writer.charline = 40
+
+	var messages: Array[String] = [
+		"&".join(lines) + "/%"
+	]
+
+	writer.start(messages)
+	writer.hspace = 7.0
+
+
+func _show_items() -> void:
+	_show_message("No items available yet.")
+
+
+func _switch_battle_tab(next_tab: int) -> void:
+	tab_focused = true
+	active_tab = clampi(next_tab, 0, 2)
+
+	match active_tab:
+		0:
+			if phase == "argument":
+				_show_argument_menu()
+			else:
+				_show_intermission_message()
+
+		1:
+			_show_observe()
+
+		2:
+			_show_items()
+
+	_refresh_tabs()
+
+
+# ==================================================
+# TAB VISUALS
+# ==================================================
+
+func _refresh_tabs() -> void:
+	if tab_panels.size() != 3:
+		return
+
+	# 3 px Ueberlappung zwischen den Reitern.
+	
+	var positions := [16.0, 111.0, 206.0]
+	var widths := [98.0, 98.0, 98.0]
+
+
+	var original_style := (
+		battle_panel.get_theme_stylebox("panel")
+		as StyleBoxFlat
+	)
+
+	for i in range(3):
+		var is_open := i == active_tab
+
+		# Aktive Tabs UNVERAENDERT.
+		# Inaktive Tabs genau 1 px hoeher.
+		var top := 133.0 if is_open else 140.0
+		var width: float = widths[i]
+		var height := 164.0 - top
+
+		var tab_panel := tab_panels[i]
+		var tab_label := tab_labels[i]
+
+		tab_panel.position = Vector2(positions[i], top)
+		tab_panel.size = Vector2(width, height)
+
+		var tab_style := (
+			original_style.duplicate() as StyleBoxFlat
+		)
+
+		if is_open:
+			tab_style.border_width_bottom = 0
+			tab_style.corner_radius_bottom_left = 0
+			tab_style.corner_radius_bottom_right = 0
+
+		# Nur FOKUS ist gelb.
+		# Offen ohne Fokus bleibt weiss.
+		if is_open and tab_focused:
+			tab_style.border_color = YELLOW
+
+		tab_panel.add_theme_stylebox_override(
+			"panel",
+			tab_style
+		)
+
+		tab_label.position = Vector2(3, 3)
+		tab_label.size = Vector2(
+			width - 6.0,
+			height - 6.0
+		)
+
+		var label_color := WHITE
+
+		if is_open and tab_focused:
+			label_color = YELLOW
+
+		tab_label.add_theme_color_override(
+			"font_color",
+			label_color
+		)
+
+	# Aktiven Reiter zuletzt zeichnen:
+	# gemeinsame Trennwand statt doppeltem Rahmen.
+	move_child(
+		tab_panels[active_tab],
+		get_child_count() - 1
+	)
+
+
+# ==================================================
+# PROCESS / TIMERS
+# ==================================================
 
 func _process(delta: float) -> void:
-	if phase == "counter":
-		# Die Zeit beginnt erst, wenn die Choices
-		# vollständig getippt und anwählbar sind.
-		if not counter_timer_started:
-			if (
-				writer.dialogue_choice.active
-				and not writer.choice_typing
-			):
-				counter_timer_started = true
-		else:
+	if phase != "" and phase != "ended":
+		# Alle 2 Sekunden verliert Ari
+		# 2 Prozentpunkte Ueberzeugung.
+		conviction_clock += delta
+
+		
+	while conviction_clock >= PASSIVE_INTERVAL:
+		conviction_clock -= PASSIVE_INTERVAL
+
+		# Beide Seiten verlieren gleichzeitig Überzeugung.
+		player_conviction = maxf(
+			0.0,
+			player_conviction - PASSIVE_DAMAGE
+		)
+
+		enemy_conviction = maxf(
+			0.0,
+			enemy_conviction - PASSIVE_DAMAGE
+		)
+
+		# Falls beide gleichzeitig unter 15 % fallen.
+		if (
+			player_conviction < 15.0
+			and enemy_conviction < 15.0
+		):
+			phase = "ended"
+			counter_timer_started = false
+			_show_message(
+				"DRAW! Both lost their conviction!"
+			)
+			break
+
+		if player_conviction < 15.0:
+			_end_battle(
+				false,
+				"Ari lost his conviction!"
+			)
+			break
+
+		if enemy_conviction < 15.0:
+			_end_battle(
+				true,
+				"Enemy lost its conviction!"
+			)
+			break
+
+
+	match phase:
+		
+		"enemy_thinking":
+			thinking_left -= delta
 			time_left -= delta
 
+			_animate_thinking_dots(delta)
+
+			# Eigenes Zeitlimit überschritten.
 			if time_left <= 0.0:
 				time_left = 0.0
-				_fail("player", "HOLLOW: Too slow!")
 
-	elif phase == "pause":
-		pause_left -= delta
+				_fail(
+					"enemy",
+					"%s: Too slow!" % _enemy_name()
+				)
 
-		if pause_left <= 0.0:
-			if pause_action == "enemy_reply":
+			# Antwort rechtzeitig gefunden.
+			elif thinking_left <= 0.0:
+				thinking_left = 0.0
+				_begin_enemy_shake()
+
+
+		"enemy_shaking":
+			shake_left -= delta
+
+			if shake_left <= 0.0:
 				_enemy_reply()
-			elif pause_action == "next_turn":
-				_start_turn(next_turn)
 
+		"counter":
+			# Spielerzeit erst nach vollstaendiger
+			# Anzeige aller Choices starten.
+			if not counter_timer_started:
+				if (
+					writer.dialogue_choice.active
+					and not writer.choice_typing
+				):
+					counter_timer_started = true
+			else:
+				time_left -= delta
+
+				if time_left <= 0.0:
+					time_left = 0.0
+					_fail(
+						"player",
+						"%s: Too slow!" % _enemy_name()
+					)
+
+		"result_pause":
+			pause_left -= delta
+
+			if pause_left <= 0.0:
+				_open_intermission()
+
+	_update_response_bar()
 	queue_redraw()
 
 
 
+func _update_response_bar() -> void:
+	var fraction := 0.0
+	var bar_visible := false
+
+	if phase == "enemy_thinking":
+		bar_visible = true
+		fraction = clampf(
+			time_left / time_total,
+			0.0,
+			1.0
+		)
+
+	elif phase == "counter" and counter_timer_started:
+		bar_visible = true
+		fraction = clampf(
+			time_left / time_total,
+			0.0,
+			1.0
+		)
+
+	timer_background.visible = bar_visible
+	timer_fill.visible = bar_visible
+
+	if not bar_visible:
+		return
+
+	timer_fill.size = Vector2(
+		262.0 * fraction,
+		3.0
+	)
+
+	# Unter 20 % beginnt der Countdown rot zu blinken.
+	if fraction < 0.20:
+		var blink_on := (
+			int(Time.get_ticks_msec() / 160.0) % 2 == 0
+		)
+
+		if blink_on:
+			timer_fill.color = Color(1.0, 0.12, 0.12)
+		else:
+			timer_fill.color = Color(0.45, 0.04, 0.04)
+	else:
+		timer_fill.color = GOLD
+
+
+
+# ==================================================
+# INPUT
+# ==================================================
 
 func _input(event: InputEvent) -> void:
 	if not event is InputEventKey:
@@ -494,39 +947,38 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if phase == "ended":
-		if event.is_action_pressed("dialog_advance"):
+		if (
+			event.is_action_pressed("dialog_advance")
+			and writer.halted
+		):
 			get_viewport().set_input_as_handled()
 			finished.emit()
 		return
 
-	if phase != "argument":
+	# Tabs nur bei eigener Argumentauswahl
+	# oder waehrend der Rundenpause bedienen.
+	if phase != "argument" and phase != "intermission":
 		return
 
-	# TAB bleibt als Shortcut.
 	if key.keycode == KEY_TAB:
-		_switch_battle_tab(1 - active_tab)
+		_switch_battle_tab((active_tab + 1) % 3)
 		get_viewport().set_input_as_handled()
 		return
 
-	# Navigation, während ein Reiter fokussiert ist.
+	# Fokus auf der Tab-Leiste.
 	if tab_focused:
 		if event.is_action_pressed("move_right"):
-			_switch_battle_tab(1)
+			_switch_battle_tab(mini(active_tab + 1, 2))
 
 		elif event.is_action_pressed("move_left"):
-			_switch_battle_tab(0)
+			_switch_battle_tab(maxi(active_tab - 1, 0))
 
 		elif (
 			event.is_action_pressed("move_down")
 			or event.is_action_pressed("dialog_advance")
 		):
-			# Aus OBSERVE zurück zu ARGUE.
-			if active_tab == 1:
-				_switch_battle_tab(0)
-
-			# Jetzt befinden wir uns im Inhalt.
 			tab_focused = false
-			_refresh_tab_seam()
+			_refresh_tabs()
 
 		else:
 			return
@@ -534,212 +986,44 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	# Vom oberen Argument mit W/Pfeil hoch
-	# auf den ARGUE-Reiter wechseln.
+	# Mit UP aus der Choice-Auswahl
+	# auf den aktiven Reiter springen.
+	if event.is_action_pressed("move_up"):
+		if active_tab != 0 or phase == "intermission":
+			tab_focused = true
+			_refresh_tabs()
+			get_viewport().set_input_as_handled()
+			return
+
+		if (
+			writer.dialogue_choice.active
+			and not writer.choice_typing
+			and writer.dialogue_choice.get_selected_index() < 2
+		):
+			tab_focused = true
+			_refresh_tabs()
+			get_viewport().set_input_as_handled()
+			return
+
+	# Nur in ARGUE kann die naechste Runde
+	# manuell begonnen werden.
 	if (
-		active_tab == 0
-		and event.is_action_pressed("move_up")
-		and writer.dialogue_choice.active
-		and not writer.choice_typing
-		and writer.dialogue_choice.get_selected_index() < 2
+		phase == "intermission"
+		and active_tab == 0
+		and event.is_action_pressed("dialog_advance")
+		and writer.halted
 	):
-		tab_focused = true
-		_refresh_tab_seam()
-
 		get_viewport().set_input_as_handled()
+		_start_turn(next_turn)
 		return
 
-	# Alle anderen Eingaben verarbeitet
-	# weiterhin DialogueWriter.
+	# Alle uebrigen Choice-Eingaben verarbeitet
+	# weiterhin der originale DialogueWriter.
 
 
-
-func _switch_battle_tab(next_tab: int) -> void:
-	tab_focused = true
-
-	if next_tab != active_tab:
-		active_tab = next_tab
-
-		if active_tab == 1:
-			_show_observe()
-		else:
-			_show_argument_menu()
-
-	_refresh_tab_seam()
-
-
-
-func _show_observe() -> void:
-	_stop_writer()
-
-	var lines: Array[String] = []
-	var traits: Array = opponent.get("traits", [])
-
-	for i in range(3):
-		if i >= traits.size():
-			lines.append("[???]")
-			continue
-
-		var trait_data: Dictionary = traits[i]
-
-		if round_number < int(trait_data.get("round", 999)):
-			lines.append("[???]")
-		else:
-			lines.append(
-				"\\c#FFD166%s: %s\\c0" % [
-					String(trait_data.get("name", "")),
-					String(trait_data.get("description", ""))
-				]
-			)
-
-	# Die Beschreibungen sind länger als
-	# die normalen 33 Zeichen pro Zeile.
-	writer.position = Vector2(22, 170)
-	writer.charline = 40
-
-	var messages: Array[String] = [
-		"&".join(lines) + "/%"
-	]
-
-	writer.start(messages)
-
-	# Gleiche 16-px-Font, aber für OBSERVE
-	# etwas engerer Zeichenabstand.
-	writer.hspace = 7.0
-
-
-
-
-func _draw_tabs() -> void:
-	var names := ["ARGUE", "OBSERVE"]
-	var positions := [16.0, 107.0]
-	var widths := [91.0, 100.0]
-
-	var style: StyleBox = (
-		battle_panel.get_theme_stylebox("panel")
-	)
-
-	for i in range(2):
-		var is_active := active_tab == i
-
-		var x: float = positions[i]
-		var w: float = widths[i]
-
-		# Beide Tabs inklusive Text exakt +1 px Y.
-		var top := 133.0 if is_active else 141.0
-
-		draw_style_box(
-			style,
-			Rect2(
-				x,
-				top,
-				w,
-				164.0 - top
-			)
-		)
-
-		# Gleiches Zeichenraster wie der DialogueWriter.
-		var text_width: float = (
-			float(names[i].length())
-			* DialogueWriter.DEFAULT_HSPACE
-		)
-
-		var text_x: float = roundf(
-			x + (w - text_width) / 2.0
-		)
-
-		_print(
-			names[i],
-			Vector2(text_x, top + 19.0),
-			GOLD if is_active else WHITE,
-			FONT_SIZE
-		)
-
-
-
-
-
-
-
-func _refresh_tab_seam() -> void:
-	if tab_panels.size() != 2:
-		return
-
-	# 3 px seitliche Überlappung.
-	# ARGUE: 16 bis 109
-	# OBSERVE: 106 bis 206
-	var positions := [16.0, 106.0]
-	var widths := [93.0, 100.0]
-
-	var original_style := (
-		battle_panel.get_theme_stylebox("panel")
-		as StyleBoxFlat
-	)
-
-	for i in range(2):
-		var is_open := i == active_tab
-		var top := 133.0 if is_open else 141.0
-		var height := 164.0 - top
-		var width: float = widths[i]
-
-		var tab_panel := tab_panels[i]
-		var tab_label := tab_labels[i]
-
-		tab_panel.position = Vector2(positions[i], top)
-		tab_panel.size = Vector2(width, height)
-
-		var tab_style := (
-			original_style.duplicate()
-			as StyleBoxFlat
-		)
-
-		if is_open:
-			# Aktiver Tab ist unten offen.
-			# Sein Hintergrund verdeckt die obere
-			# Dialogbox-Rahmenlinie.
-			tab_style.border_width_bottom = 0
-			tab_style.corner_radius_bottom_left = 0
-			tab_style.corner_radius_bottom_right = 0
-
-			if tab_focused:
-				tab_style.border_color = Color.YELLOW
-
-		tab_panel.add_theme_stylebox_override(
-			"panel",
-			tab_style
-		)
-
-		# Horizontal UND vertikal mittig,
-		# mit Abstand zu den Rahmenlinien.
-		tab_label.position = Vector2(3, 3)
-		tab_label.size = Vector2(
-			width - 6.0,
-			height - 6.0
-		)
-
-		var label_color := WHITE
-
-		if is_open:
-			if tab_focused:
-				label_color = Color.YELLOW
-			else:
-				label_color = GOLD
-
-		tab_label.add_theme_color_override(
-			"font_color",
-			label_color
-		)
-
-	# Inaktiven Reiter zuerst, aktiven zuletzt zeichnen.
-	# Dadurch bleibt die gemeinsame Trennwand 3 px dick.
-	move_child(
-		tab_panels[active_tab],
-		get_child_count() - 1
-	)
-
-
-
-
+# ==================================================
+# BATTLE GRAPHICS
+# ==================================================
 
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 320, 240), BG)
@@ -758,31 +1042,26 @@ func _draw() -> void:
 		Color(0.95, 0.38, 0.42)
 	)
 
-	
-	
-	
+	var player_percent := "%d%%" % roundi(player_conviction)
+	var enemy_percent := "%d%%" % roundi(enemy_conviction)
+
 	_print(
-		"%d%%" % roundi(player_conviction),
+		player_percent,
 		Vector2(2, 21),
-		WHITE,
-		FONT_SIZE
+		WHITE
 	)
 
 	_print(
 		"ARI",
 		Vector2(43, 21),
-		WHITE,
-		FONT_SIZE
+		_name_color("player")
 	)
 
 	_print(
-		"HOLLOW",
+		_enemy_name(),
 		Vector2(212, 21),
-		WHITE,
-		FONT_SIZE
+		_name_color("enemy")
 	)
-
-	var enemy_percent := "%d%%" % roundi(enemy_conviction)
 
 	_print(
 		enemy_percent,
@@ -790,43 +1069,21 @@ func _draw() -> void:
 			318.0 - enemy_percent.length() * 8.0,
 			21
 		),
-		WHITE,
-		FONT_SIZE
+		WHITE
 	)
 
 
-	if phase == "counter" and counter_timer_started:
-		var fraction := clampf(
-			time_left / time_total,
-			0.0,
-			1.0
+func _name_color(side: String) -> Color:
+	if phase == "intermission" and next_turn == side:
+		var blink_step := int(
+			Time.get_ticks_msec() / 260
 		)
 
-		draw_rect(
-			Rect2(29, 235, 262, 3),
-			Color(0.25, 0.25, 0.25)
-		)
+		if blink_step % 2 == 0:
+			return GOLD
 
-		draw_rect(
-			Rect2(29, 235, 262.0 * fraction, 3),
-			Color(0.95, 0.56, 0.27)
-		)
+	return WHITE
 
-
-func _roll_argument_offer() -> void:
-	offered_argument_indices.clear()
-
-	var available_indices: Array[int] = []
-
-	for i in range(player_arguments.size()):
-		available_indices.append(i)
-
-	available_indices.shuffle()
-
-	for i in range(mini(2, available_indices.size())):
-		offered_argument_indices.append(
-			available_indices[i]
-		)
 
 func _draw_enemy() -> void:
 	var texture: Texture2D = (
@@ -836,16 +1093,22 @@ func _draw_enemy() -> void:
 	if texture == null:
 		return
 
-	# Sanfte, unendliche Bewegung.
-	# Pixelpositionen bleiben ganzzahlig.
 	var t := float(Time.get_ticks_msec()) / 1000.0
 
+	# Normales, leichtes Schweben.
 	var bob := Vector2(
 		roundf(sin(t * 1.25) * 1.0),
 		roundf(sin(t * 1.85) * 2.0)
 	)
 
-	# Exakt 3x, ohne automatisches Resize.
+	# Nach der Denkzeit deutlich staerkeres Rütteln.
+	if phase == "enemy_shaking":
+		bob += Vector2(
+			roundf(sin(t * 105.0) * 5.0),
+			roundf(cos(t * 91.0) * 4.0)
+		)
+
+	# Hollow bleibt exakt 3x skaliert.
 	var image_size := texture.get_size() * 3.0
 
 	var image_position := (
@@ -859,7 +1122,6 @@ func _draw_enemy() -> void:
 		Rect2(image_position, image_size),
 		false
 	)
-
 
 
 func _draw_hp_bar(
@@ -887,100 +1149,79 @@ func _draw_hp_bar(
 	)
 
 
-
-func _reset_writer_layout() -> void:
-	writer.position = Vector2(29, 170)
-	writer.charline = DialogueWriter.DEFAULT_CHARLINE
-	writer.hspace = DialogueWriter.DEFAULT_HSPACE
-
-
-
-func _show_message(value: String) -> void:
-	_stop_writer()
-	_reset_writer_layout()
-
-	var messages: Array[String] = [
-		"* " + value + "/%"
-	]
-
-	writer.start(messages)
+func _begin_enemy_shake() -> void:
+	phase = "enemy_shaking"
+	shake_left = 0.42
+	queue_redraw()
+	
 
 
+func _enemy_reply() -> void:
+	# Keine zufällige Fehlerchance mehr!
+	# Der Gegner scheitert durch sein Zeitlimit.
 
+	var chain: Array = current_argument.get("chain", [])
 
-func _show_choices(prompt: String, options: Array) -> void:
-	_stop_writer()
-	_reset_writer_layout()
-
-	var display_options: Array[String] = []
-
-	for option in options:
-		display_options.append(String(option))
-
-	if display_options.size() == 1:
-		display_options.append("...")
-
-	if display_options.size() < 2:
+	if chain.is_empty():
+		_fail(
+			"enemy",
+			"%s has no counter!" % _enemy_name()
+		)
 		return
 
-	var messages: Array[String] = []
+	var step: Dictionary = chain[
+		chain_step % chain.size()
+	]
 
-	if (
-		phase == "argument"
-		and display_options.size() == 2
-	):
-		# Prompt und zwei Choices auf derselben Seite.
-		# Die originale Choice-Routine setzt die
-		# Optionen unter den Text.
-		messages.append(
-			"* " + prompt + "\\C2"
-		)
-	else:
-		# Bei 3/4 Optionen bleibt der normale
-		# DialogueWriter-Ablauf erhalten.
-		messages.append("* " + prompt + "/")
-		messages.append(
-			"\\C%d" % display_options.size()
-		)
+	exchanges += 1
+
+	_open_counter(
+		step,
+		"%s: %s" % [
+			_enemy_name(),
+			String(step.get("reply", ""))
+		]
+	)
+
+
+func _show_intermission_message() -> void:
+	_stop_writer()
+	_reset_writer_layout()
+
+	var starter := "ARI"
+
+	if next_turn == "enemy":
+		starter = _enemy_name()
+
+	writer.single_choice_bottom_right = true
+
+	var messages: Array[String] = [
+		"* %s begins next turn.&Observe, pick item or proceed.\\C1" % starter
+	]
 
 	var choice_sets: Array = [
 		{
-			"id": "battle",
-			"options": display_options
+			"id": "battle_proceed",
+			"options": ["Proceed"]
 		}
 	]
 
 	writer.start(messages, choice_sets)
 
 
-
-
-
 func _print(
 	value: String,
 	pos: Vector2,
-	color: Color,
-	_font_size: int
+	color: Color
 ) -> void:
 	for i in range(value.length()):
-		var character := value.substr(i, 1)
-
 		draw_char(
 			FONT,
 			Vector2(
 				pos.x + float(i) * DialogueWriter.DEFAULT_HSPACE,
 				pos.y
 			),
-			character,
+			value.substr(i, 1),
 			FONT_SIZE,
 			color
 		)
-
-
-
-
-func _shorten(value: String, maximum: int) -> String:
-	if value.length() <= maximum:
-		return value
-
-	return value.substr(0, maximum - 3) + "..."

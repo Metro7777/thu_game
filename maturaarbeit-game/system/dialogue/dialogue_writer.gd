@@ -23,6 +23,9 @@ const CHOICE_SELECTED_COLOR := Color.YELLOW
 
 var dialogue_choice: DialogueChoice = DialogueChoice.new()
 
+# Nur für die einzelne Proceed-Choice im Battle.
+var single_choice_bottom_right := false
+
 var choice_sets: Array = []
 var choice_set_no := 0
 
@@ -47,6 +50,10 @@ var current_color := Color.WHITE
 # Nur für Battle-Instanzen einschalten.
 # Normale Story-Dialoge bleiben unverändert.
 var compact_choices := false
+var choices_interactive_during_typing := false
+var choice_typing_multiplier := 1
+var compact_choice_font_size := 12
+
 
 
 var default_text_sound: AudioStream
@@ -116,11 +123,16 @@ func _process(delta: float) -> void:
 
 	typing_timer -= delta
 
-	if typing_timer <= 0.0:
+	if typing_timer <= 0.0:	
 		if choice_typing:
-			_process_next_choice_character()
+			for i in range(maxi(1, choice_typing_multiplier)):
+				if not choice_typing:
+					break
+
+				_process_next_choice_character()
 		else:
 			_process_next_token()
+
 
 		typing_timer = _rate_to_seconds(rate)
 
@@ -240,14 +252,66 @@ func _add_choice_character(
 	queue_redraw()
 
 
+func _add_single_battle_choice_character(
+	character: String,
+	option_index: int,
+	character_index: int
+) -> void:
+	var option: String = dialogue_choice.options[option_index]
+
+	var letter_spacing := 6.0
+	var font_size := compact_choice_font_size
+
+	# Relativ zum Writer bei (29, 170).
+	# Die Choice sitzt unten rechts im Panel.
+	var text_width := float(option.length()) * letter_spacing
+	var start_x := 260.0 - text_width
+
+	var baseline := Vector2(
+		start_x + float(character_index) * letter_spacing,
+		44.0 + DIALOGUE_FONT.get_ascent(font_size)
+	)
+
+	visible_characters.append({
+		"character": character,
+		"position": baseline,
+		"color": current_color,
+		"shake": shake,
+		"special": special,
+		"choice_index": option_index,
+		"compact_choice": true
+	})
+
+	effects.register_character(shake, special)
+
+	if _should_play_text_sound(character):
+		_play_text_sound()
+
+	queue_redraw()
+
 func _add_compact_choice_character(
 	character: String,
 	option_index: int,
 	character_index: int
 ) -> void:
-	const MAX_CHARS := 30
-	const MINI_SPACING := 4.0
-	const MINI_LINE_HEIGHT := 10.0
+	
+	
+	if (
+		single_choice_bottom_right
+		and dialogue_choice.options.size() == 1
+	):
+		_add_single_battle_choice_character(
+			character,
+			option_index,
+			character_index
+		)
+		return
+
+	
+	const MAX_CHARS := 20
+	const MINI_SPACING := 6.0
+	const MINI_LINE_HEIGHT := 12.0
+
 
 	var option: String = dialogue_choice.options[option_index]
 
@@ -298,7 +362,7 @@ func _add_compact_choice_character(
 	var row_offset := 0.0
 
 	if dialogue_choice.options.size() == 2:
-		row_offset = 36.0
+		row_offset = 24.0
 	else:
 		row_offset = (
 			float(floori(float(option_index) / 2.0))
@@ -306,7 +370,7 @@ func _add_compact_choice_character(
 		)
 
 	var x_offset := 4.0 if column == 0 else 140.0
-	var mini_font_size := int(FONT_SIZE * 0.5)
+	var mini_font_size := compact_choice_font_size
 
 	var baseline := Vector2(
 		x_offset + float(local_index) * MINI_SPACING,
@@ -362,7 +426,15 @@ func _on_choice_confirmed(
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if dialogue_choice.active and not choice_typing:
+	
+	if (
+		dialogue_choice.active
+		and (
+			not choice_typing
+			or choices_interactive_during_typing
+		)
+	):
+
 		if dialogue_choice.handle_input(event):
 			get_viewport().set_input_as_handled()
 			return
@@ -408,8 +480,10 @@ func _draw() -> void:
 		var glyph_size: int = FONT_SIZE
 
 		# Nur speziell markierte Battle-Choices: 8 px.
+		
 		if bool(entry.get("compact_choice", false)):
-			glyph_size = int(FONT_SIZE * 0.5)
+			glyph_size = compact_choice_font_size
+
 
 		# MUSS innerhalb der for-Schleife stehen,
 		# aber ausserhalb der Choice-Bedingung!
@@ -684,7 +758,16 @@ func _execute_command(
 
 			var option_count := argument.to_int()
 
-			if option_count < 2 or option_count > 4:
+			
+			if (
+				option_count < 1
+				or option_count > 4
+				or (
+					option_count == 1
+					and not single_choice_bottom_right
+				)
+			):
+
 				push_warning(
 					"[DialogueWriter] Dialogue choices support only 2 to 4 options."
 				)

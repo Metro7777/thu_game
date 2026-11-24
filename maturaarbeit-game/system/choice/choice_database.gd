@@ -81,7 +81,19 @@ const CHOICES := {
 					"opponent_id": "hollow"
 				}
 			}
+		],
+		
+		3: [
+			{
+				"from": "choice:dev_shortcut",
+				"to": "dev",
+				"action": "start_argument_battle",
+				"payload": {
+					"opponent_id": "muettoh_preview"
+				}
+			}
 		]
+
 
 	},
 

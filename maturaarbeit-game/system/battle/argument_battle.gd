@@ -18,7 +18,11 @@ const BG := Color(0.055, 0.055, 0.065)
 const WHITE := Color(0.95, 0.95, 0.95)
 const GOLD := Color(1.0, 0.78, 0.34)
 const YELLOW := Color.YELLOW
+const MuettohVisual = preload(
+	"res://textures/battle_sprites/Mother/geek.gd"
+)
 
+var enemy_animation_start: int = 0
 var opponent: Dictionary = {}
 
 var rejected_tab := -1
@@ -154,6 +158,7 @@ func _create_dialogue_ui() -> void:
 
 
 func start(opponent_id: String) -> void:
+	enemy_animation_start = Time.get_ticks_msec()
 	opponent = BattleData.get_opponent(opponent_id)
 
 	if opponent.is_empty():
@@ -1416,7 +1421,34 @@ func _name_color(side: String) -> Color:
 	return WHITE
 
 
+
 func _draw_enemy() -> void:
+	var t := float(Time.get_ticks_msec()) / 1000.0
+
+	var shake := Vector2.ZERO
+
+	if phase == "enemy_shaking":
+		shake = Vector2(
+			roundf(sin(t * 105.0) * 5.0),
+			roundf(cos(t * 91.0) * 4.0)
+		)
+
+	# Muettoh: animierte Körperteile.
+	if String(opponent.get("visual", "")) == "muettoh":
+		var animation_time := float(
+			Time.get_ticks_msec() - enemy_animation_start
+		) / 1000.0
+
+		MuettohVisual.draw(
+			self,
+			Vector2(160, 80),
+			animation_time,
+			shake
+		)
+
+		return
+
+	# Standardgegner (Hollow).
 	var texture: Texture2D = (
 		opponent.get("sprite") as Texture2D
 	)
@@ -1424,22 +1456,13 @@ func _draw_enemy() -> void:
 	if texture == null:
 		return
 
-	var t := float(Time.get_ticks_msec()) / 1000.0
-
-	# Normales, leichtes Schweben.
 	var bob := Vector2(
 		roundf(sin(t * 1.25) * 1.0),
 		roundf(sin(t * 1.85) * 2.0)
 	)
 
-	# Nach der Denkzeit deutlich staerkeres Rütteln.
-	if phase == "enemy_shaking":
-		bob += Vector2(
-			roundf(sin(t * 105.0) * 5.0),
-			roundf(cos(t * 91.0) * 4.0)
-		)
+	bob += shake
 
-	# Hollow bleibt exakt 3x skaliert.
 	var image_size := texture.get_size() * 3.0
 
 	var image_position := (
@@ -1453,6 +1476,7 @@ func _draw_enemy() -> void:
 		Rect2(image_position, image_size),
 		false
 	)
+
 
 
 func _draw_hp_bar(

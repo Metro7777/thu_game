@@ -233,9 +233,18 @@ const HOLLOW: Dictionary = {
 }
 
 
+
 static func get_opponent(opponent_id: String) -> Dictionary:
 	match opponent_id:
 		"hollow":
 			return HOLLOW.duplicate(true)
+
+		"muettoh_preview":
+			var data: Dictionary = HOLLOW.duplicate(true)
+
+			data["name"] = "MUETTOH"
+			data["visual"] = "muettoh"
+
+			return data
 
 	return {}

@@ -90,10 +90,11 @@ const DIALOGUES := {
 	},
 	
 	
+	
 	"dev_shortcut": {
 		"messages": [
 			"* DEV-SHORTCUT ACTIVATED/",
-			"\\C3"
+			"\\C4"
 		],
 		"choices": [
 			{
@@ -101,11 +102,13 @@ const DIALOGUES := {
 				"options": [
 					"room_0",
 					"room_1_2_3_4",
-					"Arg. Battle"
+					"Arg. Battle",
+					"Muettoh"
 				]
 			}
 		]
 	},
+
 
 
 	"dev_room_selection": {

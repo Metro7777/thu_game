@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cops7ce1og1pc"
-path="res://.godot/imported/momma_head.png-a1da90d68500b28c6fa6ac05f21ba34c.ctex"
+uid="uid://crhbcwcusnrkg"
+path="res://.godot/imported/momma_hair.png-02dea0fb8dc96390f4e9cbd6e7e3f51d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://textures/battle_sprites/Mother/momma_head.png"
-dest_files=["res://.godot/imported/momma_head.png-a1da90d68500b28c6fa6ac05f21ba34c.ctex"]
+source_file="res://textures/battle_sprites/Mother/momma_hair.png"
+dest_files=["res://.godot/imported/momma_hair.png-02dea0fb8dc96390f4e9cbd6e7e3f51d.ctex"]
 
 [params]
 

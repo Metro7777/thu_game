@@ -479,19 +479,20 @@ func _start_enemy_argument() -> void:
 
 
 
+
 func _on_choice_selected(
 	_choice_set: int,
 	option_index: int,
 	_option: String
 ) -> void:
-	# OBSERVE-Auswahl, sowohl vor dem Angriff
-	# als auch in der Zwischenrundenpause.
+
 	if (
 		active_tab == 1
 		and phase in ["argument", "intermission"]
 	):
 		if _observation_available(option_index):
 			observation_detail_index = option_index
+
 			call_deferred(
 				"_show_observation_detail",
 				option_index
@@ -501,8 +502,6 @@ func _on_choice_selected(
 
 		return
 
-	# Bestehende Proceed-Einzelchoice.
-	
 	if phase == "intermission":
 		if active_tab != 0:
 			return
@@ -526,11 +525,6 @@ func _on_choice_selected(
 
 		return
 
-
-		phase = "resolving"
-		call_deferred("_start_turn", next_turn)
-		return
-
 	if phase != "argument" and phase != "counter":
 		return
 
@@ -543,6 +537,7 @@ func _on_choice_selected(
 		previous_phase,
 		option_index
 	)
+
 
 func _start_turn_with_mode(index: int) -> void:
 	_start_turn("player")

@@ -41,6 +41,23 @@ func get_preset(
 		"5":
 			# Temporärer Shake-Test
 			preset["shake"] = 0.6
+			
+		
+		"6":
+			# Slow Glow
+			preset["rate"] = 5.0
+			preset["special"] = 2
+
+		"7":
+			# Slow Shake
+			preset["rate"] = 5.0
+			preset["shake"] = 0.6
+
+		"8":
+			# Slow Shadow
+			preset["rate"] = 5.0
+			preset["special"] = 1
+
 
 		_:
 			preset["valid"] = false

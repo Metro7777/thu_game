@@ -31,9 +31,15 @@ var damage_side := ""
 var battle_result: String = ""
 var thinking_dot_elapsed := 0.0
 
+var choosing_start_mode := true
+
+var defend_active := false
+var defend_bonus_pending := false
+
+var defend_damage_before := 0.0
+var defend_normal_damage := 0.0
+
 var observation_detail_index := -1
-var observation_notice_pending := false
-var battle_end_after_result := ""
 
 
 var player_arguments: Array = []
@@ -164,6 +170,9 @@ func start(
 	enemy_animation_start = Time.get_ticks_msec()
 	opponent = BattleData.get_opponent(opponent_id)
 	battle_result = ""
+	choosing_start_mode = true
+	defend_active = false
+	defend_bonus_pending = false
 
 	if opponent.is_empty():
 		push_error("Unknown battle opponent: " + opponent_id)
@@ -183,8 +192,6 @@ func start(
 	round_number = 0
 	
 	observation_detail_index = -1
-	observation_notice_pending = false
-	battle_end_after_result = ""
 
 	
 	opening_enemy_index = -1
@@ -229,11 +236,13 @@ func _stop_writer() -> void:
 
 
 func _reset_writer_layout() -> void:
+	writer.skippable = true
 	writer.position = Vector2(29, 170)
 	writer.charline = DialogueWriter.DEFAULT_CHARLINE
 	writer.hspace = DialogueWriter.DEFAULT_HSPACE
 	writer.battle_observation_choices = false
 	writer.vspace = DialogueWriter.DEFAULT_VSPACE
+	writer.compact_choices = true
 
 
 func _show_message(value: String) -> void:
@@ -251,6 +260,11 @@ func _show_message(value: String) -> void:
 func _show_choices(prompt: String, options: Array) -> void:
 	_stop_writer()
 	_reset_writer_layout()
+	if (
+		(phase == "argument" and choosing_start_mode)
+		or (phase == "intermission" and next_turn == "player")
+	):
+		writer.compact_choices = false
 	writer.single_choice_bottom_right = false
 
 	var display_options: Array[String] = []
@@ -267,7 +281,10 @@ func _show_choices(prompt: String, options: Array) -> void:
 
 	var messages: Array[String] = []
 
-	if phase == "argument" and display_options.size() == 2:
+	if (
+		phase in ["argument", "intermission"]
+		and display_options.size() == 2
+	):
 		# Prompt und 2 Argumente auf derselben Seite.
 		messages.append(
 			"* " + prompt + "\\C2"
@@ -294,25 +311,38 @@ func _show_choices(prompt: String, options: Array) -> void:
 # ROUND START / ARGUMENT POOL
 # ==================================================
 
+
 func _start_turn(side: String) -> void:
 	exchanges = 0
 	chain_step = 0
 	counter_timer_started = false
 
+	defend_active = false
+	defend_bonus_pending = false
+	choosing_start_mode = true
+
+	offered_argument_indices.clear()
+
 	active_tab = 0
 	tab_focused = false
+
 	_refresh_tabs()
 
-	# Keine Argumente mehr = sofortige Niederlage.
-	if side == "player":
-		if player_arguments.is_empty():
-			_end_battle(false, "Ari has no arguments left!")
-			return
-	else:
-		if enemy_arguments.is_empty():
-			_end_battle_draw()
-			return
+	# WILL erschöpft oder beide Startargument-Pools leer.
+	if (
+		player_conviction <= 0.0
+		or enemy_conviction <= 0.0
+		or (
+			player_arguments.is_empty()
+			and enemy_arguments.is_empty()
+		)
+	):
+		_end_by_will()
+		return
 
+	# Gegner ohne Startargumente muss Ari beginnen lassen.
+	if side == "enemy" and enemy_arguments.is_empty():
+		side = "player"
 
 	round_number += 1
 
@@ -321,6 +351,15 @@ func _start_turn(side: String) -> void:
 		_show_argument_menu()
 	else:
 		_start_enemy_argument()
+
+
+func _end_by_will() -> void:
+	if player_conviction > enemy_conviction:
+		_end_battle(true, "Ari has more WILL.")
+	elif enemy_conviction > player_conviction:
+		_end_battle(false, "Enemy has more WILL.")
+	else:
+		_end_battle_draw()
 
 
 func _roll_argument_offer() -> void:
@@ -337,11 +376,15 @@ func _roll_argument_offer() -> void:
 		offered_argument_indices.append(indices[i])
 
 
+
 func _show_argument_menu() -> void:
 	phase = "argument"
 
-	if offered_argument_indices.is_empty():
-		_end_battle(false, "Ari has no arguments left!")
+	if choosing_start_mode:
+		_show_choices(
+			"It's your turn.&Choose your approach",
+			["ARGUE", "DEFEND"]
+		)
 		return
 
 	var options: Array = []
@@ -350,7 +393,60 @@ func _show_argument_menu() -> void:
 		var entry: Dictionary = player_arguments[pool_index]
 		options.append(String(entry.get("text", "")))
 
+	# Bei nur einem Argument ist die zweite
+	# Choice eine echte Zurück-Option.
+	if options.size() == 1:
+		options.append("Back")
+
+	if options.is_empty():
+		choosing_start_mode = true
+		_show_argument_menu()
+		return
+
 	_show_choices("Choose an argument.", options)
+
+
+func _resolve_start_mode(index: int) -> void:
+	match index:
+		0:
+			# ARGUE
+			if player_arguments.is_empty():
+				phase = "no_arguments_notice"
+
+				_show_message(
+					"No starting arguments left!" +
+					"&Prepare to defend your opinion!"
+				)
+				return
+
+			choosing_start_mode = false
+			_show_argument_menu()
+
+		1:
+			# DEFEND
+			if enemy_arguments.is_empty():
+				phase = "defend_unavailable_notice"
+
+				_show_message(
+					"Enemy has no starting arguments!" +
+					"&You have to argue."
+				)
+				return
+
+			_begin_defend()
+
+
+func _begin_defend() -> void:
+	if enemy_arguments.is_empty():
+		_end_by_will()
+		return
+
+	defend_active = true
+	choosing_start_mode = false
+
+	# Kein neuer Round-Start!
+	# Wir befinden uns weiterhin in derselben Runde.
+	_start_enemy_argument()
 
 
 func _start_enemy_argument() -> void:
@@ -406,9 +502,30 @@ func _on_choice_selected(
 		return
 
 	# Bestehende Proceed-Einzelchoice.
+	
 	if phase == "intermission":
-		if active_tab != 0 or option_index != 0:
+		if active_tab != 0:
 			return
+
+		if next_turn == "player":
+			if option_index not in [0, 1]:
+				return
+
+			phase = "resolving"
+
+			call_deferred(
+				"_start_turn_with_mode",
+				option_index
+			)
+		else:
+			if option_index != 0:
+				return
+
+			phase = "resolving"
+			call_deferred("_start_turn", next_turn)
+
+		return
+
 
 		phase = "resolving"
 		call_deferred("_start_turn", next_turn)
@@ -427,7 +544,11 @@ func _on_choice_selected(
 		option_index
 	)
 
+func _start_turn_with_mode(index: int) -> void:
+	_start_turn("player")
 
+	if phase == "argument":
+		_resolve_start_mode(index)
 
 
 func _resolve_selection(
@@ -435,6 +556,22 @@ func _resolve_selection(
 	index: int
 ) -> void:
 	if previous_phase == "argument":
+
+		# Erste Auswahl: ARGUE oder DEFEND.
+		if choosing_start_mode:
+			_resolve_start_mode(index)
+			return
+
+		# Zurück bei nur einem Argument.
+		if (
+			offered_argument_indices.size() == 1
+			and index == 1
+		):
+			choosing_start_mode = true
+			_show_argument_menu()
+			return
+
+		# Normale Argumentwahl.
 		if (
 			index < 0
 			or index >= offered_argument_indices.size()
@@ -446,6 +583,7 @@ func _resolve_selection(
 
 	elif previous_phase == "counter":
 		_choose_counter(index)
+
 
 
 func _choose_argument(index: int) -> void:
@@ -641,7 +779,7 @@ func _rally_bar_color(
 	side: String,
 	normal_color: Color
 ) -> Color:
-	if phase != "result_pause" or damage_side != side:
+	if phase not in ["result_pause", "defend_result"] or damage_side != side:
 		return normal_color
 
 	var blink_on := (
@@ -654,9 +792,11 @@ func _rally_bar_color(
 	return Color(0.18, 0.02, 0.02)
 
 
+
 func _fail(side: String, reason: String) -> void:
-	if phase == "ended":
+	if phase in ["ended", "result_pause", "defend_result"]:
 		return
+
 	damage_side = side
 
 	var damage := ceilf(
@@ -667,14 +807,18 @@ func _fail(side: String, reason: String) -> void:
 	var actual_damage := 0.0
 
 	if side == "player":
-		var before := player_conviction
+		defend_damage_before = player_conviction
+		defend_normal_damage = damage
 
 		player_conviction = maxf(
 			0.0,
 			player_conviction - damage
 		)
 
-		actual_damage = before - player_conviction
+		actual_damage = (
+			defend_damage_before - player_conviction
+		)
+
 		next_turn = "enemy"
 
 	else:
@@ -686,55 +830,27 @@ func _fail(side: String, reason: String) -> void:
 		if _trait_active("ANNOYED"):
 			damage = ceilf(damage * 0.75)
 
-		var before := enemy_conviction
+		defend_damage_before = enemy_conviction
+		defend_normal_damage = damage
 
 		enemy_conviction = maxf(
 			0.0,
 			enemy_conviction - damage
 		)
 
-		actual_damage = before - enemy_conviction
+		actual_damage = (
+			defend_damage_before - enemy_conviction
+		)
+
 		next_turn = "player"
 
-	
-	# Endergebnis erst NACH der Schadensmeldung zeigen.
-	battle_end_after_result = ""
+	# DEFEND wird erst nach der normalen
+	# Schadensmeldung ausgewertet.
+	defend_bonus_pending = defend_active
 
-	if player_conviction <= 0.0:
-		battle_end_after_result = "player"
-
-	elif enemy_conviction <= 0.0:
-		battle_end_after_result = "enemy"
-
-	elif enemy_arguments.is_empty():
-		# Keine Argumente mehr, aber noch Überzeugung.
-		battle_end_after_result = "draw"
-
-	elif next_turn == "player" and player_arguments.is_empty():
-		battle_end_after_result = "player"
-
-
-	# Neue Eigenschaft für die kommende Runde?
-	observation_notice_pending = false
-
-	if battle_end_after_result.is_empty():
-		var traits: Array = opponent.get("traits", [])
-
-		for trait_variant in traits:
-			var trait_data: Dictionary = trait_variant
-
-			if int(trait_data.get("round", -1)) == round_number + 1:
-				observation_notice_pending = true
-				break
-
-	
 	phase = "result_pause"
 	counter_timer_started = false
 
-	# 2.5 Sekunden NACH Abschluss der Schreibanimation.
-	pause_left = 2.5
-
-	
 	_show_message(
 		"%s&%s took %d%% damage." % [
 			reason,
@@ -743,41 +859,115 @@ func _fail(side: String, reason: String) -> void:
 		]
 	)
 
+	print(
+		"[BATTLE] ", reason,
+		" | Damage: ", actual_damage
+	)
 
 
-	print("[BATTLE] ", reason, " | Damage: ", actual_damage)
+func _apply_defend_bonus() -> void:
+	defend_bonus_pending = false
+	phase = "defend_result"
+
+	if damage_side == "enemy":
+		# Ari gewinnt: doppelter Schaden.
+		var before_bonus := enemy_conviction
+
+		enemy_conviction = maxf(
+			0.0,
+			defend_damage_before
+			- defend_normal_damage * 2.0
+		)
+
+		var extra_damage := (
+			before_bonus - enemy_conviction
+		)
+
+		_show_message(
+			"\\c#FF9F1CDEFEND\\c0 DOUBLED YOUR DAMAGE!" +
+			"&(-%d%% DEALT)" % roundi(extra_damage)
+		)
+
+		print(
+			"[DEFEND] Extra damage: ",
+			extra_damage
+		)
+
+	else:
+		# Ari verliert: halber Schaden.
+		var before_bonus := player_conviction
+		var reduced_damage := ceilf(
+			defend_normal_damage * 0.5
+		)
+
+		player_conviction = maxf(
+			0.0,
+			defend_damage_before - reduced_damage
+		)
+
+		var restored := (
+			player_conviction - before_bonus
+		)
+
+		var suffered := (
+			defend_damage_before - player_conviction
+		)
+
+		_show_message(
+			"\\c#FF9F1CDEFEND\\c0 HALVED YOUR DAMAGE!" +
+			"&(-%d%% SUFFERED)" % roundi(suffered) +
+			"&(+%d%% RESTORED)" % roundi(restored)
+		)
+
+		print(
+			"[DEFEND] WILL restored: ",
+			restored
+		)
+
 
 
 
 func _advance_from_result_pause() -> void:
-	if battle_end_after_result == "player":
-		_end_battle(
-			false,
-			"Ari can no longer continue!"
+	# Zuerst immer den DEFEND-Bonus auswerten.
+	if defend_bonus_pending:
+		_apply_defend_bonus()
+		return
+
+	defend_active = false
+
+	# Erst jetzt darf das Battle enden.
+	if (
+		player_conviction <= 0.0
+		or enemy_conviction <= 0.0
+		or (
+			player_arguments.is_empty()
+			and enemy_arguments.is_empty()
 		)
+	):
+		_end_by_will()
 		return
 
-	if battle_end_after_result == "enemy":
-		_end_battle(
-			true,
-			"%s can no longer continue!" % _enemy_name()
-		)
-		return
+	# Gegner kann keinen neuen Zug beginnen.
+	if next_turn == "enemy" and enemy_arguments.is_empty():
+		next_turn = "player"
 
-	if battle_end_after_result == "draw":
-		_end_battle_draw()
-		return
+	# Neue OBSERVE-Eigenschaft?
+	var traits: Array = opponent.get("traits", [])
 
-	if observation_notice_pending:
-		observation_notice_pending = false
-		phase = "observation_notice"
+	for trait_variant in traits:
+		var trait_data: Dictionary = trait_variant
 
-		_show_message(
-			"New Observation made!&Check out \\c#FF9F1COBSERVE\\c0."
-		)
-		return
+		if int(trait_data.get("round", -1)) == round_number + 1:
+			phase = "observation_notice"
+
+			_show_message(
+				"New Observation made!" +
+				"&Check out \\c#FF9F1COBSERVE\\c0."
+			)
+			return
 
 	_open_intermission()
+
 
 
 func _open_intermission() -> void:
@@ -791,43 +981,42 @@ func _open_intermission() -> void:
 
 
 
+
 func _end_battle(player_won: bool, _reason: String) -> void:
-	var pages: Array[String] = []
 	battle_result = "win" if player_won else "lose"
+
+	var pages: Array[String] = []
 
 	if player_won:
 		pages = [
-			"* Your arguments proved to be&" +
-			"convincing! You managed to/",
-
-			"\\s0* change %s's opinion and thus&" % _enemy_name() +
-			"^3\\c#50FF75\\T3YOU WIN\\T0\\c0/%"
+			"\\s0* Your will proved stronger.&" +
+			"You outlasted your opponent.&" +
+			"^3\\c#50FF75\\T6YOU WIN\\T0\\c0/%"
 		]
+
 	else:
 		pages = [
-			"* Despite your arguments,&" +
-			"you weren't able to convince/",
-
-			"\\s0* %s otherwise and thus&" % _enemy_name() +
-			"^3\\c#FF3030\\T5YOU LOSE\\T0\\c0/%"
+			"\\s0* Your opponent's will prevailed.&" +
+			"You couldn't keep arguing.&" +
+			"^3\\c#FF3030\\T7YOU LOSE\\T0\\c0/%"
 		]
 
 	_show_battle_ending_pages(pages)
+
+
 
 
 func _end_battle_draw() -> void:
 	battle_result = "draw"
-	var pages: Array[String] = [
-		"* Despite not being able to&" +
-		"defend their own opinion,&" +
-		"%s remains stubborn/" % _enemy_name(),
 
-		"\\s0* and unconvinced of your&" +
-		"shenanigans and thus it's&" +
-		"^3\\c#FF9F1C\\T2A DRAW\\T0\\c0/%"
+	var pages: Array[String] = [
+		"\\s0* Neither side yielded.&" +
+		"Your wills were equally strong.&" +
+		"^3\\c#FF9F1C\\T8A DRAW\\T0\\c0/%"
 	]
 
 	_show_battle_ending_pages(pages)
+
 
 
 func _show_battle_ending_pages(
@@ -842,8 +1031,11 @@ func _show_battle_ending_pages(
 	writer.single_choice_bottom_right = false
 	writer.start(pages)
 
-	queue_redraw()
+	# Verhindert auch das Überspringen,
+	# bevor der Writer das \s0 verarbeitet hat.
+	writer.skippable = false
 
+	queue_redraw()
 
 
 
@@ -1264,19 +1456,37 @@ func _input(event: InputEvent) -> void:
 	
 	# Ergebnis- und Observation-Meldungen
 	# werden ausschliesslich mit Interact bestätigt.
-	if phase in ["result_pause", "observation_notice"]:
+	
+	# Meldungen ausschliesslich per Interact bestätigen.
+	if phase in [
+		"result_pause",
+		"defend_result",
+		"observation_notice",
+		"no_arguments_notice",
+		"defend_unavailable_notice"
+	]:
 		if (
 			event.is_action_pressed("interact")
 			and writer.halted
 		):
 			get_viewport().set_input_as_handled()
 
-			if phase == "result_pause":
-				_advance_from_result_pause()
-			else:
-				_open_intermission()
+			match phase:
+				"result_pause", "defend_result":
+					_advance_from_result_pause()
+
+				"observation_notice":
+					_open_intermission()
+
+				"no_arguments_notice":
+					_begin_defend()
+
+				"defend_unavailable_notice":
+					choosing_start_mode = true
+					_show_argument_menu()
 
 		return
+
 
 	# Tabs nur bei eigener Argumentauswahl
 	# oder waehrend der Rundenpause bedienen.
@@ -1572,19 +1782,23 @@ func _enemy_reply() -> void:
 
 
 
+
+
 func _show_intermission_message() -> void:
+	if next_turn == "player":
+		_show_choices(
+			"It's your turn.&Choose your approach",
+			["ARGUE", "DEFEND"]
+		)
+		return
+
 	_stop_writer()
 	_reset_writer_layout()
-
-	var starter := "ARI"
-
-	if next_turn == "enemy":
-		starter = _enemy_name()
 
 	writer.single_choice_bottom_right = true
 
 	var messages: Array[String] = [
-		"* %s begins next turn.&Observe, pick item or proceed.\\C1" % starter
+		"* %s begins next turn.&Observe, pick item or proceed.\\C1" % _enemy_name()
 	]
 
 	var choice_sets: Array = [
@@ -1595,6 +1809,8 @@ func _show_intermission_message() -> void:
 	]
 
 	writer.start(messages, choice_sets)
+
+
 
 
 func _print(

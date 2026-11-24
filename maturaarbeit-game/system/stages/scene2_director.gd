@@ -74,6 +74,22 @@ func _ready() -> void:
 	)
 
 
+	# Normaler Story-Einstieg in den Supermarkt.
+	# Dev-Subscene-Resets bleiben davon ausgenommen.
+	if not bool(main_scene.get("subscene_transitioning")):
+		main_scene.set("active_subscene_id", "shopping")
+		call_deferred("_start_scene")
+
+
+func _on_story_shopping_finished() -> void:
+	var main_scene := get_tree().current_scene
+
+	if main_scene != null:
+		main_scene.call(
+			"advance_subscene_to",
+			"shopping",
+			"post_shopping"
+	)
 
 
 func _on_subscene_start_requested(
@@ -678,7 +694,9 @@ func _start_scene() -> void:
 		ari,
 		self
 	)
-
+	level_four_finished.connect(
+		_on_story_shopping_finished
+	)
 	level_four_finished.connect(
 		after_shopping.start
 	)

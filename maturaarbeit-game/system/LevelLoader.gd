@@ -7,6 +7,7 @@ extends Node
 var current_room: Node2D = null
 
 
+
 func _ready() -> void:
 	add_to_group("level_loader")
 
@@ -14,7 +15,12 @@ func _ready() -> void:
 		push_error("[LevelLoader] No starting room assigned.")
 		return
 
-	await load_room(starting_room)
+	# Erst alle übrigen Main-Nodes initialisieren.
+	await get_tree().process_frame
+
+	# Ari am tatsächlichen Spawnmarker platzieren.
+	await load_room(starting_room, &"default")
+
 
 
 func load_room(room_scene: PackedScene, spawn_id: StringName = &"") -> void:

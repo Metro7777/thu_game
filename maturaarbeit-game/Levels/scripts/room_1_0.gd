@@ -184,6 +184,15 @@ func _ready() -> void:
 		_on_stage4_children_escaped
 	)
 
+	# Normaler Story-Einstieg.
+	# Während eines Dev-Subscene-Resets nicht automatisch starten.
+	if (
+		is_instance_valid(main)
+		and not bool(main.get("subscene_transitioning"))
+	):
+		main.set("active_subscene_id", "hide_and_seek")
+		stage_controller.call_deferred("start_stage_flow")
+
 
 
 # ==========================================

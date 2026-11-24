@@ -269,6 +269,10 @@ func _check_pre_bossfight_trigger() -> void:
 	if not screen_rect.has_point(screen_position):
 		return
 
+	# Solange ein Dialog läuft, Trigger später erneut prüfen.
+	if dialogue_box != null and dialogue_box.active:
+		return
+
 	pre_bossfight_started = true
 
 	print("[SCENE 2] Pre-Bossfight conditions fulfilled!")

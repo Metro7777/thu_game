@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://du58vn6nf20hk" path="res://main.gd" id="1_5vw27"]
 [ext_resource type="PackedScene" uid="uid://ourrvophr6ve" path="res://actors/Ari.tscn" id="1_ig7tw"]
 [ext_resource type="Script" uid="uid://d04c3rtwvuhkl" path="res://system/LevelLoader.gd" id="2_h2yge"]
-[ext_resource type="PackedScene" uid="uid://dwb08hricn0qj" path="res://Levels/room_0_0.tscn" id="3_1bvp3"]
+[ext_resource type="PackedScene" uid="uid://clgb3xh112shb" path="res://Levels/room_1_0.tscn" id="3_1bvp3"]
 [ext_resource type="PackedScene" uid="uid://dlo71ieb5mkr8" path="res://system/dialogue/DialogueBox.tscn" id="4_1bvp3"]
 [ext_resource type="Script" uid="uid://c6vciqyf3fsel" path="res://system/choice/choice_manager.gd" id="4_lquwl"]
 [ext_resource type="Script" uid="uid://dgh5pyhkvhdi4" path="res://system/game_actions.gd" id="5_7mycd"]

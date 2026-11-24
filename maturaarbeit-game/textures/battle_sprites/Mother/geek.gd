@@ -3,7 +3,8 @@
 
 extends RefCounted
 
-const HEAD = preload("res://textures/battle_sprites/Mother/momma_head.png")
+const FACE = preload("res://textures/battle_sprites/Mother/momma_face.png")
+const HAIR = preload("res://textures/battle_sprites/Mother/momma_hair.png")
 const ARMS = preload("res://textures/battle_sprites/Mother/momma_arms.png")
 const UPBODY = preload("res://textures/battle_sprites/Mother/momma_upbody.png")
 const LOWBODY = preload("res://textures/battle_sprites/Mother/momma_lowbody.png")
@@ -23,8 +24,6 @@ static func _breath(time: float) -> float:
 	)
 
 
-
-
 static func draw(
 	canvas: CanvasItem,
 	center: Vector2,
@@ -38,16 +37,16 @@ static func draw(
 	var body_offset := Vector2(0.0, _breath(time))
 	var delayed_offset := Vector2(0.0, _breath(time - FOLLOW_DELAY))
 
-	# 1. Arme (hinten)
+	# 1. Haare (hinterste Ebene)
 	canvas.draw_texture_rect(
-		ARMS,
+		HAIR,
 		Rect2(origin + delayed_offset, sprite_size),
 		false
 	)
 
-	# 2. Kopf
+	# 2. Arme
 	canvas.draw_texture_rect(
-		HEAD,
+		ARMS,
 		Rect2(origin + delayed_offset, sprite_size),
 		false
 	)
@@ -59,9 +58,16 @@ static func draw(
 		false
 	)
 
-	# 4. Unterkörper (vorne)
+	# 4. Unterkörper
 	canvas.draw_texture_rect(
 		LOWBODY,
 		Rect2(origin, sprite_size),
+		false
+	)
+
+	# 5. Gesicht (vorderste Ebene)
+	canvas.draw_texture_rect(
+		FACE,
+		Rect2(origin + delayed_offset, sprite_size),
 		false
 	)

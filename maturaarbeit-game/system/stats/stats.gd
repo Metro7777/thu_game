@@ -19,3 +19,5 @@ var battle_spark: float = 0.0
 # True: Mutter erhaelt spaeter zusaetzliche
 # Argumente; Supermarkt-Items sind schwieriger versteckt.
 var mother_signal_b := false
+var mother_waited := false
+var mother_help_refused := false

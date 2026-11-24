@@ -24,11 +24,11 @@ const MuettohVisual = preload(
 
 var enemy_animation_start: int = 0
 var opponent: Dictionary = {}
-
+var opening_enemy_index: int = -1
 var rejected_tab := -1
 var rejection_left := 0.0
 var damage_side := ""
-
+var battle_result: String = ""
 var thinking_dot_elapsed := 0.0
 
 var observation_detail_index := -1
@@ -157,9 +157,13 @@ func _create_dialogue_ui() -> void:
 	_refresh_tabs()
 
 
-func start(opponent_id: String) -> void:
+func start(
+	opponent_id: String,
+	opening_argument_id: String = ""
+) -> void:
 	enemy_animation_start = Time.get_ticks_msec()
 	opponent = BattleData.get_opponent(opponent_id)
+	battle_result = ""
 
 	if opponent.is_empty():
 		push_error("Unknown battle opponent: " + opponent_id)
@@ -182,7 +186,29 @@ func start(opponent_id: String) -> void:
 	observation_notice_pending = false
 	battle_end_after_result = ""
 
-	_start_turn("player")
+	
+	opening_enemy_index = -1
+
+	if opening_argument_id.is_empty():
+		_start_turn("player")
+		return
+
+	for i in range(enemy_arguments.size()):
+		var entry: Dictionary = enemy_arguments[i]
+
+		if String(entry.get("id", "")) == opening_argument_id:
+			opening_enemy_index = i
+			break
+
+	if opening_enemy_index == -1:
+		push_error(
+			"Unknown opening argument: " + opening_argument_id
+		)
+		finished.emit()
+		return
+
+	_start_turn("enemy")
+
 
 
 func _enemy_name() -> String:
@@ -328,10 +354,14 @@ func _show_argument_menu() -> void:
 
 
 func _start_enemy_argument() -> void:
-	var index := randi_range(
-		0,
-		enemy_arguments.size() - 1
-	)
+	var index := opening_enemy_index
+	opening_enemy_index = -1
+
+	if index < 0:
+		index = randi_range(
+			0,
+			enemy_arguments.size() - 1
+		)
 
 	current_argument = enemy_arguments[index]
 	enemy_arguments.remove_at(index)
@@ -763,6 +793,7 @@ func _open_intermission() -> void:
 
 func _end_battle(player_won: bool, _reason: String) -> void:
 	var pages: Array[String] = []
+	battle_result = "win" if player_won else "lose"
 
 	if player_won:
 		pages = [
@@ -785,6 +816,7 @@ func _end_battle(player_won: bool, _reason: String) -> void:
 
 
 func _end_battle_draw() -> void:
+	battle_result = "draw"
 	var pages: Array[String] = [
 		"* Despite not being able to&" +
 		"defend their own opinion,&" +

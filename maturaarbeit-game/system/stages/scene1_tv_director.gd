@@ -282,6 +282,8 @@ func _run_tv_story() -> void:
 		Stats.conformism += 2.0
 	else:
 		Stats.mother_signal_b = true
+		Stats.mother_signal_b = true
+		Stats.mother_waited = true
 
 		await _say("scene1_tv_teacher_repeat")
 
@@ -757,6 +759,8 @@ func _show_car_cutscene() -> void:
 	else:
 		Stats.mother_signal_b = true
 		await _say("scene1_car_refusal")
+		Stats.mother_signal_b = true
+		Stats.mother_help_refused = true
 
 	dialogue_box.layer = original_dialogue_layer
 	original_dialogue_layer = -1

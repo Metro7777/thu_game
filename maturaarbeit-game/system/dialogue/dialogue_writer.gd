@@ -20,6 +20,7 @@ const DEFAULT_VSPACE := 18.0
 const DEFAULT_CHARLINE := 33
 
 const CHOICE_SELECTED_COLOR := Color.YELLOW
+var choice_selected_color := CHOICE_SELECTED_COLOR
 
 var dialogue_choice: DialogueChoice = DialogueChoice.new()
 
@@ -599,7 +600,7 @@ func _draw() -> void:
 					entry.get("battle_observation_locked", false)
 				)
 			):
-				draw_entry["color"] = CHOICE_SELECTED_COLOR
+				draw_entry["color"] = choice_selected_color
 
 
 		# Standardtext bleibt IMMER 16 px.

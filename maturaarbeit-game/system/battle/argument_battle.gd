@@ -17,7 +17,7 @@ const FONT_SIZE: int = DialogueWriter.FONT_SIZE
 const BG := Color(0.055, 0.055, 0.065)
 const WHITE := Color(0.95, 0.95, 0.95)
 const GOLD := Color(1.0, 0.78, 0.34)
-const YELLOW := Color.YELLOW
+const YELLOW := Color('#484390')
 const MuettohVisual = preload(
 	"res://textures/battle_sprites/Mother/geek.gd"
 )
@@ -144,6 +144,7 @@ func _create_dialogue_ui() -> void:
 
 	# Bestehender Writer und bestehendes Choice-System.
 	add_child(writer)
+	writer.choice_selected_color = YELLOW
 	writer.compact_choices = true
 	
 	writer.choices_interactive_during_typing = true

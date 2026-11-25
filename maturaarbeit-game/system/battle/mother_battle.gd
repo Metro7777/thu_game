@@ -9,7 +9,7 @@ var wut_notice_pending := false
 
 var initial_opening := ""
 var mother_effects: Array = []
-
+var continue_rally_after_damage := false
 var pending_ultimatum_damage := 0.0
 
 var used_memories: Array[String] = []
@@ -81,6 +81,7 @@ func _refill_mother_arguments() -> void:
 
 
 func _start_turn(side: String) -> void:
+	continue_rally_after_damage = false
 	if round_number == 0 and not initial_opening.is_empty():
 		var openings: Dictionary = opponent.get(
 			"openings", {}
@@ -116,6 +117,7 @@ func _start_turn(side: String) -> void:
 # INDIVIDUAL COUNTER EFFECTS
 # ==========================================
 
+
 func _open_counter(
 	step: Dictionary,
 	prompt: String
@@ -126,12 +128,25 @@ func _open_counter(
 
 	super._open_counter(step, prompt)
 
-	if phase == "counter" and _trait_active("UNGEDULD"):
+	if phase != "counter":
+		return
+
+	# 20% weniger Zeit pro Konterschritt.
+	time_total = maxf(
+		1.2,
+		6.0 * pow(0.8, float(chain_step))
+	)
+
+	# UNGEDULD reduziert die Zeit zusätzlich.
+	if _trait_active("UNGEDULD"):
 		time_total *= 0.8
-		time_left = time_total
+
+	time_left = time_total
 
 
 func _choose_counter(index: int) -> void:
+	continue_rally_after_damage = false
+
 	if index < 0 or index >= mother_effects.size():
 		_fail("player", "Ungültiger Konter!", 10.0)
 		return
@@ -146,19 +161,31 @@ func _choose_counter(index: int) -> void:
 		effect.get("ultimatum", "")
 	)
 
-	# WUT wird sofort durch die Aussage aktiviert.
+	# WUT sofort aktivieren.
 	if bool(effect.get("wut", false)):
 		if not wut_active:
 			wut_active = true
 			wut_notice_pending = true
 
-	# Ein Ultimatum beendet die Rallye.
+	# Ultimatum beendet die Rallye.
 	if not ultimatum.is_empty():
 		_start_ultimatum(ultimatum)
 		return
 
-	# Erfolgreiches Gegenargument.
+	# Erfolgreicher Konter.
 	if damage > 0.0:
+		exchanges += 1
+		chain_step += 1
+
+		var chain: Array = current_argument.get(
+			"chain", []
+		)
+
+		# Kann Mutter nochmals kontern?
+		continue_rally_after_damage = (
+			chain_step < chain.size()
+		)
+
 		_fail(
 			"enemy",
 			"Dein Argument hat Wirkung!",
@@ -166,12 +193,13 @@ func _choose_counter(index: int) -> void:
 		)
 		return
 
-	# NO EFFECT.
+	# Wirkungsloser Konter beendet die Rallye.
 	_fail(
 		"player",
 		"KEINE WIRKUNG!&MUTTER: Das ist kein Grund.",
 		10.0
 	)
+
 
 
 func _start_ultimatum(id: String) -> void:
@@ -220,30 +248,40 @@ func _fail(
 	super._fail(side, reason, damage)
 
 
+
 func _advance_from_result_pause() -> void:
-	# Zuerst den vollständigen DEFEND-Bonus.
+	# Erst ARGUE- oder DEFEND-Bonus auswerten.
 	if defend_bonus_pending:
 		_apply_defend_bonus()
 		return
 
-	defend_active = false
-
-	# Mutter-spezifische Kampfendbedingungen.
+	# Eskalation hat Vorrang vor weiteren Kontern.
 	if (
 		enemy_conviction <= 50.0
 		or player_conviction < 40.0
 	):
+		continue_rally_after_damage = false
 		_begin_escalation()
 		return
 
+	# PING-PONG:
+	# Mutter antwortet innerhalb derselben Rallye.
+	if continue_rally_after_damage:
+		continue_rally_after_damage = false
+
+		_begin_enemy_thinking()
+		return
+
+	# Erst hier ist die Rallye wirklich vorbei.
+	defend_active = false
+	argue_active = false
+
 	_refill_mother_arguments()
 
-	# Kein weiterer eigener Startzug,
-	# sobald beide Ari-Argumente verbraucht sind.
 	if player_arguments.is_empty():
 		next_turn = "enemy"
 
-	# Neue Observation durch WUT oder Runde 3.
+	# Neue Observation.
 	if wut_notice_pending or round_number == 2:
 		wut_notice_pending = false
 
@@ -256,6 +294,7 @@ func _advance_from_result_pause() -> void:
 		return
 
 	_open_intermission()
+
 
 
 # ==========================================

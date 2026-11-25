@@ -88,11 +88,8 @@ static func _u(
 	)
 
 
-# Gemeinsames Format für Argumente.
-# Kompatibel mit der bestehenden Battle-Struktur.
-static func _argument(
-	id: String,
-	value: String,
+
+static func _step(
 	reply: String,
 	effects: Array
 ) -> Dictionary:
@@ -102,16 +99,158 @@ static func _argument(
 		choices.append(String(effect["text"]))
 
 	return {
+		"reply": reply,
+		"choices": choices,
+		"effects": effects,
+		"correct": 0
+	}
+
+static func _followup_steps(id: String) -> Array:
+	var steps: Array = []
+
+	match id:
+		"a01":
+			steps.append(_step(
+				"Ausverkauft bedeutet doch nicht, dass es nie wieder welchen gibt!",
+				[
+					_c("Wir wissen nicht, wann er wiederkommt!", 5),
+					_c("Aber jetzt gibt es ihn gerade!", 2),
+					_c("Du hast doch keine Ahnung!", 2, "", true),
+					_c("Dann warte ich eben...", 0, "submission")
+				]
+			))
+
+		"a02":
+			steps.append(_step(
+				"Da ist immer noch viel zu viel Zucker drin, Ari!",
+				[
+					_c("Ich muss ihn ja nicht sofort austrinken!", 5),
+					_c("Ich trinke doch sonst auch Eistee!", 2),
+					_c("Zucker ist gar nicht ungesund!"),
+					_c("Ach so...", 0, "submission")
+				]
+			))
+
+		"m01":
+			steps.append(_step(
+				"Du bist noch viel zu jung, um das selbst zu entscheiden!",
+				[
+					_c("Ich weiss doch, was ich möchte!", 5),
+					_u("u03", 2),
+					_c("Ich bin kein Baby mehr!", 2, "", true),
+					_c("Ich bin wohl zu klein...", 0, "authority")
+				]
+			))
+
+		"m02":
+			steps.append(_step(
+				"Es macht doch keinen Unterschied, welchen Eistee du trinkst!",
+				[
+					_c("Aber diesen gibt es nicht immer!", 5),
+					_c("Für mich macht es einen Unterschied!", 2),
+					_c("Eistee ist Eistee."),
+					_c("Vielleicht hast du recht...", 0, "submission")
+				]
+			))
+
+		"m03":
+			steps.append(_step(
+				"Du weisst doch gar nicht, wie hart man für Geld arbeiten muss!",
+				[
+					_c("Ich verlange doch nicht viel!", 5),
+					_c("Ich könnte dir zuhause helfen!", 2),
+					_u("u06"),
+					_c("Ich weiss es wirklich nicht...", 0, "guilt")
+				]
+			))
+
+		"m04", "stress", "suppression":
+			steps.append(_step(
+				"Du kannst dich doch wenigstens vor anderen Leuten benehmen!",
+				[
+					_c("Ich habe dich nur etwas gefragt!", 5),
+					_u("u04", 2),
+					_c("Du blamierst dich doch selbst!", 2, "", true),
+					_u("u09", 0, "guilt")
+				]
+			))
+
+		"m05":
+			steps.append(_step(
+				"Du solltest langsam lernen, das zu schätzen, was du hast!",
+				[
+					_c("Das heisst nicht, dass ich nichts wollen darf!", 5),
+					_c("Ich schätze es doch!", 2),
+					_u("u06"),
+					_c("Ich bin undankbar...", 0, "guilt")
+				]
+			))
+
+		"m06":
+			steps.append(_step(
+				"Eines Tages wirst du verstehen, warum ich das mache.",
+				[
+					_c("Aber ich möchte es jetzt verstehen!", 5),
+					_u("u07", 2),
+					_c("Du hörst mir einfach nie zu!", 2, "", true),
+					_c("Dann verstehe ich es eben später...")
+				]
+			))
+
+		"b_wait_01", "b_wait_02":
+			steps.append(_step(
+				"Wenn ich dich abhole, dann erwarte ich, dass du bereit bist!",
+				[
+					_c("Ich wusste nicht, dass du schon da bist!", 2),
+					_c("Ich wollte nur noch kurz bleiben!", 2),
+					_u("u10", 5),
+					_u("u09", 0, "guilt")
+				]
+			))
+
+		"b_help_01", "b_help_02":
+			steps.append(_step(
+				"Ich sollte dich nicht jedes Mal erst um Hilfe bitten müssen!",
+				[
+					_c("Ich habe dir doch trotzdem geholfen!", 5),
+					_c("Ich kann nicht immer wissen, was du brauchst!", 2),
+					_c("Dann mach es doch selber!", 2, "", true),
+					_c("Ich hätte mehr helfen sollen...", 0, "guilt")
+				]
+			))
+
+	# Gemeinsamer dritter Konter für Aris
+	# beide Startargumente.
+	if id in ["a01", "a02"]:
+		steps.append(_step(
+			"Du musst nicht immer alles sofort haben!",
+			[
+				_c("Vielleicht ist es morgen schon zu spät!", 5),
+				_c("Ich möchte doch nur diesen Eistee!", 2),
+				_c("Ich will aber alles!"),
+				_c("Dann eben nicht...", 0, "submission")
+			]
+		))
+
+	return steps
+
+
+static func _argument(
+	id: String,
+	value: String,
+	reply: String,
+	effects: Array
+) -> Dictionary:
+	var chain: Array = [
+		_step(reply, effects)
+	]
+
+	chain.append_array(_followup_steps(id))
+
+	return {
 		"id": id,
 		"text": value,
-		"chain": [
-			{
-				"reply": reply,
-				"choices": choices,
-				"effects": effects,
-				"correct": 0
-			}
-		]
+		"chain": chain
 	}
 
 

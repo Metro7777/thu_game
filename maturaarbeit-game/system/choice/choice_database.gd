@@ -78,7 +78,7 @@ const CHOICES := {
 				"to": "dev",
 				"action": "start_argument_battle",
 				"payload": {
-					"opponent_id": "hollow"
+					"opponent_id": "iv_scene"
 				}
 			}
 		],

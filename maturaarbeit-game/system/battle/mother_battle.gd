@@ -28,7 +28,12 @@ var pending_ultimatum_damage := 0.0
 var used_memories: Array[String] = []
 var memory_choices: Array = []
 var memory_return_phase := ""
+var iv_word_frozen := false
+var iv_shattering := false
+var iv_shatter_progress := 0.0
 
+var iv_shards: Array[Dictionary] = []
+var iv_greeting: Label
 var fade_rect: ColorRect
 var fade_tween: Tween
 
@@ -874,9 +879,95 @@ func _draw_enemy() -> void:
 		animation_time,
 		shake
 	)
+	
+func _prepare_iv_shards() -> void:
+	iv_shards.clear()
+
+	for entry in writer.visible_characters:
+		if bool(entry.get("line_break", false)):
+			continue
+
+		var character := String(
+			entry.get("character", "")
+		)
+
+		if character.is_empty():
+			continue
+
+		var color: Color = entry.get(
+			"color",
+			Color.WHITE
+		)
+
+		if not color.is_equal_approx(ESCALATION_RED):
+			continue
+
+		var glyph_position: Vector2 = entry["position"]
+
+		var origin := (
+			writer.position
+			+ glyph_position
+			+ final_word_offset
+		).round()
+
+		var direction := Vector2(
+			randf_range(-1.0, 1.0),
+			randf_range(-1.0, 1.0)
+		).normalized()
+
+		if direction.length_squared() < 0.01:
+			direction = Vector2.UP
+
+		iv_shards.append({
+			"character": character,
+			"origin": origin,
+			"velocity": direction * randf_range(
+				300.0,
+				500.0
+			),
+			"rotation": randf_range(-9.0, 9.0)
+		})
+
+func _draw_iv_shards() -> void:
+	var progress := iv_shatter_progress
+
+	for shard in iv_shards:
+		var origin: Vector2 = shard["origin"]
+		var velocity: Vector2 = shard["velocity"]
+		var rotation_speed: float = shard["rotation"]
+
+		var flight_position := (
+			origin
+			+ velocity * progress
+			+ Vector2(0, 65.0 * progress * progress)
+		)
+
+		var color := ESCALATION_RED
+
+		color.a = 1.0 - pow(progress, 2.0)
+
+		red_words_layer.draw_set_transform(
+			flight_position,
+			rotation_speed * progress
+		)
+
+		red_words_layer.draw_char(
+			FONT,
+			Vector2.ZERO,
+			String(shard["character"]),
+			FONT_SIZE,
+			color
+		)
+
+	red_words_layer.draw_set_transform(
+		Vector2.ZERO
+	)
 
 
 func _draw_escalation_words() -> void:
+	if iv_shattering:
+		_draw_iv_shards()
+		return
 	if not _is_escalating():
 		return
 
@@ -888,7 +979,7 @@ func _draw_escalation_words() -> void:
 
 	# Letztes Wort zittert auch während
 	# seiner Bewegung zum Bildschirmzentrum.
-	if phase == "mother_fading":
+	if phase == "mother_fading" and not iv_word_frozen:
 		word_shake = Vector2(
 			roundf(sin(t * 93.0) * 2.0),
 			roundf(cos(t * 71.0) * 1.5)
@@ -1037,12 +1128,94 @@ func _finish_escalation() -> void:
 
 		await word_tween.finished
 
-	# Das Wort bleibt allein sichtbar.
+	# ENTTAEUSCHUNG bleibt zitternd sichtbar.
 	await get_tree().create_timer(4.0).timeout
 
-	finished.emit()
+	# Ploetzlicher Stillstand.
+	iv_word_frozen = true
+	red_words_layer.queue_redraw()
+
+	await get_tree().create_timer(0.45).timeout
+
+	# Das Wort zerspringt.
+	_prepare_iv_shards()
+
+	iv_shattering = true
+	iv_shatter_progress = 0.0
+
+	var shatter_tween := create_tween()
+
+	shatter_tween.tween_property(
+		self,
+		"iv_shatter_progress",
+		1.0,
+		0.65
+	).set_trans(Tween.TRANS_QUAD).set_ease(
+		Tween.EASE_OUT
+	)
+
+	await shatter_tween.finished
+
+	red_words_layer.hide()
+
+	iv_shattering = false
+	phase = "iv_intro"
+
+	# Zwei Sekunden vollstaendige Dunkelheit.
+	await get_tree().create_timer(2.0).timeout
+
+	_show_iv_greeting()
+
+func _show_iv_greeting() -> void:
+	iv_greeting = Label.new()
+
+	iv_greeting.name = "IVGreeting"
+
+	iv_greeting.position = Vector2(0, 6)
+	iv_greeting.size = Vector2(320, 240)
+
+	iv_greeting.text = "Hallo Ari."
+
+	iv_greeting.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+
+	iv_greeting.vertical_alignment = (
+		VERTICAL_ALIGNMENT_CENTER
+	)
+
+	iv_greeting.add_theme_font_override(
+		"font",
+		FONT
+	)
+
+	iv_greeting.add_theme_font_size_override(
+		"font_size",
+		FONT_SIZE
+	)
+
+	iv_greeting.add_theme_color_override(
+		"font_color",
+		Color.WHITE
+	)
+
+	iv_greeting.mouse_filter = (
+		Control.MOUSE_FILTER_IGNORE
+	)
+
+	iv_greeting.z_index = 102
+
+	add_child(iv_greeting)
+
+	print("[IV] Introduction started.")
 
 
+func start_iv_preview() -> void:
+	start("muettoh_preview")
+
+	enemy_conviction = 50.0
+
+	_begin_escalation()
 
 # ==========================================
 # INPUT EXTENSIONS
@@ -1055,6 +1228,13 @@ func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 
 	if not key.pressed or key.echo:
+		return
+	if phase == "iv_intro":
+		if key.keycode == KEY_ESCAPE and allow_abort:
+			super._input(event)
+		else:
+			get_viewport().set_input_as_handled()
+
 		return
 	if _handle_dev_battle_shortcut(key):
 		return

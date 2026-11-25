@@ -539,7 +539,7 @@ func _dev_start_argument_battle(
 
 	var battle: Control
 
-	if opponent_id in ["mother", "muettoh_preview"]:
+	if opponent_id in ["mother", "muettoh_preview", "iv_scene"]:
 		battle = MotherBattleScript.new()
 		battle.set("allow_abort", not story_battle)
 	else:
@@ -558,11 +558,14 @@ func _dev_start_argument_battle(
 		CONNECT_ONE_SHOT
 	)
 
-	battle.call(
-		"start",
-		opponent_id,
-		opening_argument_id
-	)
+	if opponent_id == "iv_scene":
+		battle.call("start_iv_preview")
+	else:
+		battle.call(
+			"start",
+			opponent_id,
+			opening_argument_id
+		)
 
 	print("[BATTLE] Started: ", opponent_id)
 

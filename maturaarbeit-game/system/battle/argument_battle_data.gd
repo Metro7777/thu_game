@@ -1,6 +1,8 @@
 
 extends RefCounted
-
+const MotherData = preload(
+	"res://system/battle/mother_battle_data.gd"
+)
 const HOLLOW: Dictionary = {
 	"name": "HOLLOW",
 	"sprite": preload("res://textures/sprites/hollow_npc.png"),
@@ -234,17 +236,13 @@ const HOLLOW: Dictionary = {
 
 
 
+
 static func get_opponent(opponent_id: String) -> Dictionary:
 	match opponent_id:
 		"hollow":
 			return HOLLOW.duplicate(true)
 
-		"muettoh_preview":
-			var data: Dictionary = HOLLOW.duplicate(true)
-
-			data["name"] = "MUETTOH"
-			data["visual"] = "muettoh"
-
-			return data
+		"mother", "muettoh_preview":
+			return MotherData.build()
 
 	return {}

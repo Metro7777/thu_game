@@ -2,9 +2,13 @@ extends Node2D
 
 signal subscene_start_requested(subscene_id: String)
 signal subscene_terminated(subscene_id: String)
+signal scene3_requested
 
+@export var scene3_room: PackedScene
 const DEV_ADDRESS := "dev"
-
+const MotherBattleScript = preload(
+	"res://system/battle/mother_battle.gd"
+)
 const ArgumentBattleScript = preload(
 	"res://system/battle/argument_battle.gd"
 )
@@ -515,7 +519,12 @@ func _exit_tree() -> void:
 		)
 
 
-func _dev_start_argument_battle(opponent_id: String) -> void:
+
+func _dev_start_argument_battle(
+	opponent_id: String,
+	opening_argument_id: String = "",
+	story_battle: bool = false
+) -> void:
 	if is_instance_valid(argument_battle_layer):
 		return
 
@@ -525,21 +534,106 @@ func _dev_start_argument_battle(opponent_id: String) -> void:
 	argument_battle_layer = CanvasLayer.new()
 	argument_battle_layer.name = "ArgumentBattleLayer"
 	argument_battle_layer.layer = 100
+
 	add_child(argument_battle_layer)
 
-	var battle = ArgumentBattleScript.new()
+	var battle: Control
+
+	if opponent_id in ["mother", "muettoh_preview"]:
+		battle = MotherBattleScript.new()
+		battle.set("allow_abort", not story_battle)
+	else:
+		battle = ArgumentBattleScript.new()
+
 	argument_battle_layer.add_child(battle)
 
 	ari.request_movement_lock(BATTLE_LOCK)
 
 	battle.connect(
 		"finished",
-		Callable(self, "_dev_end_argument_battle")
+		Callable(
+			self,
+			"_on_argument_battle_finished"
+		).bind(battle, story_battle),
+		CONNECT_ONE_SHOT
 	)
 
-	battle.call("start", opponent_id)
+	battle.call(
+		"start",
+		opponent_id,
+		opening_argument_id
+	)
 
 	print("[BATTLE] Started: ", opponent_id)
+
+
+func start_story_mother_battle(
+	accusation: String
+) -> void:
+	var opening := accusation
+
+	if opening == "none":
+		opening = ""
+
+	_dev_start_argument_battle(
+		"mother",
+		opening,
+		true
+	)
+
+
+func _on_argument_battle_finished(
+	battle: Control,
+	story_battle: bool
+) -> void:
+	if (
+		story_battle
+		and String(battle.get("battle_result")) == "escalation"
+	):
+		# Schwarzblende während des Roomwechsels
+		# aufrechterhalten.
+		var black := ColorRect.new()
+
+		black.position = Vector2.ZERO
+		black.size = Vector2(320, 240)
+		black.color = Color.BLACK
+		black.z_index = 100
+
+		argument_battle_layer.add_child(black)
+
+		battle.hide()
+
+		if scene3_room != null:
+			active_subscene_id = ""
+
+			await level_loader.call(
+				"load_room",
+				scene3_room,
+				&"default"
+			)
+
+			await get_tree().process_frame
+
+		else:
+			scene3_requested.emit()
+
+			push_warning(
+				"[STORY] Scene 3 room not assigned yet."
+			)
+
+		# Langsames Einblenden des nächsten Rooms.
+		var tween := create_tween()
+
+		tween.tween_property(
+			black,
+			"color:a",
+			0.0,
+			1.8
+		)
+
+		await tween.finished
+
+	_dev_end_argument_battle()
 
 
 func _dev_end_argument_battle() -> void:

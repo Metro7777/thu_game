@@ -30,7 +30,7 @@ var choice_sets: Array = []
 var choice_set_no := 0
 
 var choice_highlight_enabled := true
-
+var battle_long_choices := false
 var choice_typing := false
 var choice_option_index := 0
 var choice_character_index := 0
@@ -223,13 +223,56 @@ func _add_battle_observation_choice_character(
 
 	queue_redraw()
 
+func _add_long_battle_choice_character(
+	character: String,
+	option_index: int,
+	character_index: int
+) -> void:
+	var option: String = dialogue_choice.options[option_index]
+
+	var font_size := compact_choice_font_size
+
+	var letter_spacing := minf(
+		6.0,
+		258.0 / maxf(1.0, float(option.length()))
+	)
+
+	var baseline := Vector2(
+		roundf(4.0 + float(character_index) * letter_spacing),
+		float(option_index) * 14.0
+		+ DIALOGUE_FONT.get_ascent(font_size)
+	)
+
+	visible_characters.append({
+		"character": character,
+		"position": baseline,
+		"color": current_color,
+		"shake": shake,
+		"special": special,
+		"choice_index": option_index,
+		"compact_choice": true
+	})
+
+	effects.register_character(shake, special)
+
+	if _should_play_text_sound(character):
+		_play_text_sound()
+
+	queue_redraw()
+
 func _add_choice_character(
 	character: String,
 	option_index: int,
 	character_index: int
 ) -> void:
 	
-	
+	if battle_long_choices:
+		_add_long_battle_choice_character(
+			character,
+			option_index,
+			character_index
+		)
+		return
 	if battle_observation_choices:
 		_add_battle_observation_choice_character(
 			character,
@@ -913,6 +956,8 @@ func _start_choice(option_count: int) -> bool:
 
 	if not dialogue_choice.start(options):
 		return false
+	if battle_long_choices:
+		dialogue_choice.command.columns = 1
 	
 	if battle_observation_choices:
 		dialogue_choice.command.columns = 1

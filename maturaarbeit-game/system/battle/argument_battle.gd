@@ -110,7 +110,7 @@ func _create_dialogue_ui() -> void:
 	add_child(battle_panel)
 
 	# Originale StyleBox fuer alle drei Tabs.
-	for tab_name in ["ARGUE", "OBSERVE", "ITEMS"]:
+	for tab_name in ["ARGUE", "OBSERVE", "MEMORY"]:
 		var tab_panel := Panel.new()
 		tab_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(tab_panel)
@@ -788,7 +788,11 @@ func _rally_bar_color(
 
 
 
-func _fail(side: String, reason: String) -> void:
+func _fail(
+	side: String,
+	reason: String,
+	fixed_damage: float = -1.0
+) -> void:
 	if phase in ["ended", "result_pause", "defend_result"]:
 		return
 
@@ -797,6 +801,8 @@ func _fail(side: String, reason: String) -> void:
 	var damage := ceilf(
 		6.0 * pow(1.55, float(maxi(0, exchanges - 1)))
 	)
+	if fixed_damage >= 0.0:
+		damage = fixed_damage
 
 	var loser_name := "ARI"
 	var actual_damage := 0.0
@@ -1156,7 +1162,7 @@ func _show_observation_detail(index: int) -> void:
 
 
 func _show_items() -> void:
-	_show_message("No items available yet.")
+	_show_message("No memories available.")
 
 
 

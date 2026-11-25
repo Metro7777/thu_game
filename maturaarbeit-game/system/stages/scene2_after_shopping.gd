@@ -83,6 +83,16 @@ func setup(
 		_run_pre_bossfight
 	)
 
+	var main_scene := get_tree().current_scene
+
+	if main_scene != null:
+		bossfight_requested.connect(
+			Callable(
+				main_scene,
+				"start_story_mother_battle"
+			)
+		)
+
 
 
 
@@ -515,17 +525,16 @@ func _run_pre_bossfight() -> void:
 	_finish_pre_bossfight("suppression")
 
 
+
 func _finish_pre_bossfight(accusation: String) -> void:
 	if not is_inside_tree():
 		return
 
 	print(
-		"[SCENE 2] Ready for bossfight: %s"
+		"[SCENE 2] Starting mother battle: %s"
 		% accusation
 	)
 
-	# Noch kein Battle-System angeschlossen.
 	bossfight_requested.emit(accusation)
 
-	# Vorlaeufig Steuerung wieder freigeben.
 	ari.release_movement_lock(PRE_BOSS_LOCK)

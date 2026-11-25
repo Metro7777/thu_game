@@ -14,7 +14,7 @@ const IV_VOICE_BLIPS: Array[AudioStream] = [
 
 @export var iv_pitch_variation := 0.067
 @export var iv_typing_delay := 0.18
-@export var iv_voice_pitch := 0.67
+@export var iv_voice_pitch := 0.567
 @export var iv_voice_volume := 0.0
 @export var iv_voice_sound: AudioStream
 var escalation_heal_target := 0.0

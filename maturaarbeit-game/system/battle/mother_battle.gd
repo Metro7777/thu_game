@@ -230,7 +230,7 @@ func _advance_from_result_pause() -> void:
 
 	# Mutter-spezifische Kampfendbedingungen.
 	if (
-		enemy_conviction <= 80.0
+		enemy_conviction <= 50.0
 		or player_conviction < 40.0
 	):
 		_begin_escalation()

@@ -30,7 +30,7 @@ var rejection_left := 0.0
 var damage_side := ""
 var battle_result: String = ""
 var thinking_dot_elapsed := 0.0
-
+var argue_active := false
 var choosing_start_mode := true
 
 var defend_active := false
@@ -183,6 +183,7 @@ func start(
 	battle_result = ""
 	choosing_start_mode = true
 	defend_active = false
+	argue_active = false
 	defend_bonus_pending = false
 
 	if opponent.is_empty():
@@ -329,6 +330,7 @@ func _start_turn(side: String) -> void:
 	counter_timer_started = false
 
 	defend_active = false
+	argue_active = false
 	defend_bonus_pending = false
 	choosing_start_mode = true
 
@@ -453,6 +455,7 @@ func _begin_defend() -> void:
 		return
 
 	defend_active = true
+	argue_active = false
 	choosing_start_mode = false
 
 	# Kein neuer Round-Start!
@@ -592,19 +595,24 @@ func _resolve_selection(
 
 
 
+
 func _choose_argument(index: int) -> void:
 	var pool_index: int = offered_argument_indices[index]
 
 	current_argument = player_arguments[pool_index]
 	player_arguments.remove_at(pool_index)
 
+	# Offensiver ARGUE-Bonus.
+	argue_active = true
+	defend_active = false
+
 	offered_argument_indices.clear()
 
 	exchanges = 0
 	chain_step = 0
 
-	# Aris Argument NICHT nochmals wiederholen.
 	_begin_enemy_thinking()
+
 
 
 # ==================================================
@@ -858,7 +866,11 @@ func _fail(
 
 	# DEFEND wird erst nach der normalen
 	# Schadensmeldung ausgewertet.
-	defend_bonus_pending = defend_active
+	defend_bonus_pending = (
+		(defend_active and side == "player")
+		or (argue_active and side == "enemy")
+	)
+
 
 	phase = "result_pause"
 	counter_timer_started = false
@@ -896,12 +908,12 @@ func _apply_defend_bonus() -> void:
 		)
 
 		_show_message(
-			"\\c#FF9F1CDEFEND\\c0: DOPPELTER SCHADEN!" +
+			"\\c#FF9F1CARGUE\\c0: DOPPELTER SCHADEN!" +
 			"&(-%d%% AUSGETEILT)" % roundi(extra_damage)
 		)
 
 		print(
-			"[DEFEND] Extra damage: ",
+			"[ARGUE] Extra damage: ",
 			extra_damage
 		)
 

@@ -52,7 +52,7 @@ var original_ari_collision_mask: int = 1
 
 
 var shopping_items: Scene2ItemsController
-
+var target_waypoint_id := -1
 var level := 1
 var completed_items := 0
 var level_change_requested := false
@@ -298,7 +298,11 @@ func _movement_loop() -> void:
 
 		var target: Marker2D = markers[next_id]
 
+		target_waypoint_id = next_id
+
 		await _move_mother_to(target)
+
+		target_waypoint_id = -1
 
 		if not is_inside_tree() or shopping_done:
 			return
@@ -494,6 +498,13 @@ func item_delivered() -> void:
 
 	completed_items += 1
 
+	# Aktuell angesteuerten Waypoint als
+	# Ausgangspunkt der neuen Route verwenden.
+	if target_waypoint_id >= 0:
+		previous_id = current_id
+		current_id = target_waypoint_id
+		target_waypoint_id = -1
+
 	print(
 		"[SCENE 2] Items delivered: %d/4"
 		% completed_items
@@ -604,13 +615,13 @@ func _advance_level() -> void:
 	for i in range(best_path.size()):
 		var marker: Marker2D = markers[int(best_path[i])]
 
-		await _move_mother_to(marker, 1.25)
+		await _move_mother_to(marker, 3.5)
 
 		if not is_inside_tree():
 			return
 
 	# Gemeinsam zum Startpunkt des naechsten Levels.
-	await _move_mother_to(next_start, 2.0)
+	await _move_mother_to(next_start, 3.5)
 
 	if not is_inside_tree():
 		return
@@ -789,17 +800,8 @@ func _start_scene() -> void:
 	level_four_finished.connect(
 		after_shopping.start
 	)
+	shopping_items.delivery_pending = true
 
-	await _show_level_request(1)
-
-	if not is_inside_tree():
-		return
-
-	shopping_transition_active = false
-
-	ari.release_movement_lock(PRELUDE_LOCK)
-
-	print("[SCENE 2] Prelude complete. Shopping begins.")
 	await _say_shopping("scene2_level1_intro")
 
 	if not is_inside_tree():
@@ -810,14 +812,15 @@ func _start_scene() -> void:
 	if not is_inside_tree():
 		return
 
+	shopping_items.delivery_pending = false
 	shopping_transition_active = false
 
 	ari.release_movement_lock(PRELUDE_LOCK)
 
 	print("[SCENE 2] Prelude complete. Shopping begins.")
+	print("[SCENE 2] Ari locks: ", ari.movement_locks)
 
 	_movement_loop()
-
 
 func begin_checkout_route() -> void:
 	if checkout_started:
@@ -981,6 +984,7 @@ func _say_shopping(dialogue_id: String) -> void:
 	)
 
 	if box == null:
+		push_error("[SHOPPING] DialogueBox missing.")
 		return
 
 	while box.active:
@@ -992,8 +996,19 @@ func _say_shopping(dialogue_id: String) -> void:
 	box.set_interacting_actor(mother)
 	box.start_dialogue(dialogue_id)
 
-	await box.writer.finished
-	await get_tree().process_frame
+	if not box.active:
+		push_error(
+			"[SHOPPING] Dialogue failed: " + dialogue_id
+		)
+		return
+
+	while box.active:
+		await get_tree().process_frame
+
+		if not is_inside_tree():
+			return
+
+	print("[SHOPPING] Dialogue finished: " + dialogue_id)
 
 
 func _show_level_request(target_level: int) -> void:

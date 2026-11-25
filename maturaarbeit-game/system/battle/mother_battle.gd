@@ -3,7 +3,20 @@ extends "res://system/battle/argument_battle.gd"
 
 
 const ESCALATION_RED := Color("#FF3030")
+const IV_VOICE_BLIPS: Array[AudioStream] = [
+	preload("res://audio/voices/iv/iv_blip_01.wav"),
+	preload("res://audio/voices/iv/iv_blip_02.wav"),
+	preload("res://audio/voices/iv/iv_blip_03.wav"),
+	preload("res://audio/voices/iv/iv_blip_04.wav"),
+	preload("res://audio/voices/iv/iv_blip_05.wav"),
+	preload("res://audio/voices/iv/iv_blip_06.wav")
+]
 
+@export var iv_pitch_variation := 0.067
+@export var iv_typing_delay := 0.18
+@export var iv_voice_pitch := 0.67
+@export var iv_voice_volume := 0.0
+@export var iv_voice_sound: AudioStream
 var escalation_heal_target := 0.0
 var escalation_last_page := -1
 var escalation_bar_width := 9.0
@@ -1135,7 +1148,7 @@ func _finish_escalation() -> void:
 	iv_word_frozen = true
 	red_words_layer.queue_redraw()
 
-	await get_tree().create_timer(0.45).timeout
+	await get_tree().create_timer(1.0).timeout
 
 	# Das Wort zerspringt.
 	_prepare_iv_shards()
@@ -1149,7 +1162,7 @@ func _finish_escalation() -> void:
 		self,
 		"iv_shatter_progress",
 		1.0,
-		0.65
+		1.3
 	).set_trans(Tween.TRANS_QUAD).set_ease(
 		Tween.EASE_OUT
 	)
@@ -1166,15 +1179,33 @@ func _finish_escalation() -> void:
 
 	_show_iv_greeting()
 
-func _show_iv_greeting() -> void:
+func start_iv_voice_test() -> void:
+	start("muettoh_preview")
+
+	_stop_writer()
+
+	phase = "iv_intro"
+
+	writer.set_process_unhandled_input(false)
+
+	fade_rect.color = Color.BLACK
+	red_words_layer.hide()
+
+	_show_iv_greeting(
+		"Lorem ipsum dolor sit amet.\n" +
+		"Consectetur adipiscing elit.\n" +
+		"Sed do eiusmod tempor."
+	)
+
+func _show_iv_greeting(value: String = "Hallo Ari.") -> void:
 	iv_greeting = Label.new()
 
 	iv_greeting.name = "IVGreeting"
-
-	iv_greeting.position = Vector2(0, 6)
+	iv_greeting.position = Vector2.ZERO
 	iv_greeting.size = Vector2(320, 240)
 
-	iv_greeting.text = "Hallo Ari."
+	iv_greeting.text = value
+	iv_greeting.visible_characters = 0
 
 	iv_greeting.horizontal_alignment = (
 		HORIZONTAL_ALIGNMENT_CENTER
@@ -1207,7 +1238,39 @@ func _show_iv_greeting() -> void:
 
 	add_child(iv_greeting)
 
-	print("[IV] Introduction started.")
+	var voice := AudioStreamPlayer.new()
+
+	voice.name = "IVVoice"
+	voice.volume_db = iv_voice_volume
+
+	add_child(voice)
+
+	for i in range(iv_greeting.text.length()):
+		iv_greeting.visible_characters = i + 1
+
+		var character := iv_greeting.text.substr(i, 1)
+
+		if not character in [
+			" ", "\n", ".", ",", "!", "?", ":", ";"
+		]:
+			voice.stream = IV_VOICE_BLIPS.pick_random()
+
+			voice.pitch_scale = maxf(
+				0.1,
+				iv_voice_pitch + randf_range(
+					-iv_pitch_variation,
+					iv_pitch_variation
+				)
+			)
+
+			voice.play()
+
+		await get_tree().create_timer(
+			iv_typing_delay
+		).timeout
+
+		if not is_inside_tree():
+			return
 
 
 func start_iv_preview() -> void:

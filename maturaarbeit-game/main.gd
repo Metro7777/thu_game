@@ -98,6 +98,11 @@ func _input(event: InputEvent) -> void:
 		return
 
 	match key.physical_keycode:
+		KEY_1:
+			if not key.shift_pressed:
+				return
+
+			_dev_start_argument_battle("iv_voice_test")
 		KEY_0:
 			if not key.shift_pressed:
 				return
@@ -525,6 +530,7 @@ func _dev_start_argument_battle(
 	opening_argument_id: String = "",
 	story_battle: bool = false
 ) -> void:
+
 	if is_instance_valid(argument_battle_layer):
 		return
 
@@ -539,7 +545,12 @@ func _dev_start_argument_battle(
 
 	var battle: Control
 
-	if opponent_id in ["mother", "muettoh_preview", "iv_scene"]:
+	if opponent_id in [
+		"mother",
+		"muettoh_preview",
+		"iv_scene",
+		"iv_voice_test"
+	]:
 		battle = MotherBattleScript.new()
 		battle.set("allow_abort", not story_battle)
 	else:
@@ -558,7 +569,9 @@ func _dev_start_argument_battle(
 		CONNECT_ONE_SHOT
 	)
 
-	if opponent_id == "iv_scene":
+	if opponent_id == "iv_voice_test":
+		battle.call("start_iv_voice_test")
+	elif opponent_id == "iv_scene":
 		battle.call("start_iv_preview")
 	else:
 		battle.call(

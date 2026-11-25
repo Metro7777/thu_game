@@ -897,11 +897,11 @@ func _apply_defend_bonus() -> void:
 	if damage_side == "enemy":
 		# Ari gewinnt: doppelter Schaden.
 		var before_bonus := enemy_conviction
-
+				
 		enemy_conviction = maxf(
 			0.0,
 			defend_damage_before
-			- defend_normal_damage * 2.0
+			- ceilf(defend_normal_damage * 1.5)
 		)
 
 		var extra_damage := (
@@ -909,8 +909,9 @@ func _apply_defend_bonus() -> void:
 		)
 
 		_show_message(
-			"\\c#FF9F1CARGUE\\c0: DOPPELTER SCHADEN!" +
+			"\\c#FF9F1CARGUE\\c0: 50% MEHR SCHADEN!" +
 			"&(-%d%% AUSGETEILT)" % roundi(extra_damage)
+		
 		)
 
 		print(

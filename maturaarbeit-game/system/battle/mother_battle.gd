@@ -9,7 +9,7 @@ var wut_notice_pending := false
 
 var initial_opening := ""
 var mother_effects: Array = []
-var continue_rally_after_damage := false
+var rally_damage := 0.0
 var pending_ultimatum_damage := 0.0
 
 var used_memories: Array[String] = []
@@ -81,7 +81,7 @@ func _refill_mother_arguments() -> void:
 
 
 func _start_turn(side: String) -> void:
-	continue_rally_after_damage = false
+	rally_damage = 0.0
 	if round_number == 0 and not initial_opening.is_empty():
 		var openings: Dictionary = opponent.get(
 			"openings", {}
@@ -144,9 +144,8 @@ func _open_counter(
 	time_left = time_total
 
 
-func _choose_counter(index: int) -> void:
-	continue_rally_after_damage = false
 
+func _choose_counter(index: int) -> void:
 	if index < 0 or index >= mother_effects.size():
 		_fail("player", "Ungültiger Konter!", 10.0)
 		return
@@ -181,14 +180,18 @@ func _choose_counter(index: int) -> void:
 			"chain", []
 		)
 
-		# Kann Mutter nochmals kontern?
-		continue_rally_after_damage = (
-			chain_step < chain.size()
-		)
+		# Mutter hat weitere Gegenargumente.
+		if chain_step < chain.size():
+			rally_damage += damage
 
+			_begin_enemy_thinking()
+			return
+
+		# Mutter hat keine Gegenargumente mehr.
+		# Erst jetzt wird Schaden ausgeteilt.
 		_fail(
 			"enemy",
-			"Dein Argument hat Wirkung!",
+			"MUTTER hat keine Konter mehr!",
 			damage
 		)
 		return
@@ -228,51 +231,51 @@ func _start_ultimatum(id: String) -> void:
 	_show_mother_pages(pages)
 
 
+
+
 func _fail(
 	side: String,
 	reason: String,
 	fixed_damage: float = -1.0
 ) -> void:
+	if phase in ["ended", "result_pause", "defend_result"]:
+		return
+
 	var damage := fixed_damage
 
-	# Timeouts nutzen bei Mutter feste Schäden.
-	if damage < 0.0:
-		damage = 10.0 if side == "player" else 2.0
+	# Mutters regulärer Schaden schwankt.
+	if side == "player" and fixed_damage <= 10.0:
+		damage = float(randi_range(14, 22))
 
-	# WUT deaktiviert beide DEFEND-Boni.
-	# Auch wenn WUT erst während dieser Rallye
-	# durch die gewählte Antwort ausgelöst wurde.
+	elif damage < 0.0:
+		damage = 2.0
+
+	# Ari gewinnt die Rallye.
+	if side == "enemy":
+		damage += rally_damage
+
+	rally_damage = 0.0
+
+	# WUT deaktiviert DEFEND.
 	if wut_active:
 		defend_active = false
 
 	super._fail(side, reason, damage)
 
-
-
 func _advance_from_result_pause() -> void:
-	# Erst ARGUE- oder DEFEND-Bonus auswerten.
+	# ARGUE- oder DEFEND-Bonus auswerten.
 	if defend_bonus_pending:
 		_apply_defend_bonus()
 		return
 
-	# Eskalation hat Vorrang vor weiteren Kontern.
+	# Kampfendbedingungen.
 	if (
 		enemy_conviction <= 50.0
 		or player_conviction < 40.0
 	):
-		continue_rally_after_damage = false
 		_begin_escalation()
 		return
 
-	# PING-PONG:
-	# Mutter antwortet innerhalb derselben Rallye.
-	if continue_rally_after_damage:
-		continue_rally_after_damage = false
-
-		_begin_enemy_thinking()
-		return
-
-	# Erst hier ist die Rallye wirklich vorbei.
 	defend_active = false
 	argue_active = false
 
@@ -294,7 +297,6 @@ func _advance_from_result_pause() -> void:
 		return
 
 	_open_intermission()
-
 
 
 # ==========================================

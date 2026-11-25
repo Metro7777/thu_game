@@ -13,16 +13,28 @@ const MOTHER_SCENE: PackedScene = preload(
 )
 
 const PRELUDE_LOCK: StringName = &"scene2_prelude"
+const SHOPPING_NORTH_LIMIT := -600.0
+const SHOPPING_RETURN_Y := -580.0
+const NORTH_WARNING_LOCK := &"scene2_north_warning"
+const LEVEL_TRANSITION_LOCK := &"scene2_level_transition"
 
+var shopping_transition_active := false
+var north_warning_active := false
 
-@export var prelude_speed := 95.0
+@export var prelude_speed := 190.0
 @export var mother_speed := 55.0
 @export var normal_pause := 3.5
 @export var shelf_extra_pause := 1.5
-
 @export var axis_tolerance := 20.0
 
 @onready var room: Node2D = get_parent() as Node2D
+
+@onready var ice_tea_interaction := (
+	room.get_node_or_null(
+		"IceTeaDisplay/InteractionArea"
+	) as Interactable
+)
+
 @onready var points: Node2D = room.get_node(
 	"HaltPoints"
 ) as Node2D
@@ -33,7 +45,7 @@ const PRELUDE_LOCK: StringName = &"scene2_prelude"
 )
 
 var mother: CharacterBody2D
-
+var checkout_rush := false
 var party_follow: PartyFollowController
 var original_ari_collision_layer: int = 1
 var original_ari_collision_mask: int = 1
@@ -62,6 +74,11 @@ var started := false
 
 
 func _ready() -> void:
+	if ice_tea_interaction != null:
+		ice_tea_interaction.set_interaction_enabled(false)
+		ice_tea_interaction.interacted.connect(
+			_on_ice_tea_interacted
+	)
 	var main_scene := get_tree().current_scene
 
 	if main_scene == null:
@@ -80,7 +97,26 @@ func _ready() -> void:
 		main_scene.set("active_subscene_id", "shopping")
 		call_deferred("_start_scene")
 
+func _is_subscene(id: String) -> bool:
+	var main := get_tree().current_scene
 
+	return (
+		main != null
+		and String(main.get("active_subscene_id")) == id
+	)
+
+
+func _on_ice_tea_interacted() -> void:
+	if not _is_subscene("post_shopping"):
+		return
+
+	if not is_instance_valid(after_shopping):
+		return
+
+	if not checkout_started:
+		return
+
+	after_shopping.request_ice_tea_preboss()
 func _on_story_shopping_finished() -> void:
 	var main_scene := get_tree().current_scene
 
@@ -257,31 +293,28 @@ func _movement_loop() -> void:
 		var next_id := _choose_next_point()
 
 		if next_id < 0:
-			await get_tree().create_timer(0.2).timeout
+			await get_tree().process_frame
 			continue
 
 		var target: Marker2D = markers[next_id]
 
 		await _move_mother_to(target)
 
-		
 		if not is_inside_tree() or shopping_done:
 			return
 
+		# Bei Item-Abgabe wurde die Bewegung
+		# vorzeitig unterbrochen.
+		if level_change_requested:
+			continue
 
 		previous_id = current_id
 		current_id = next_id
-
-		if level_change_requested:
-			continue
 
 		if skip_next_pause:
 			skip_next_pause = false
 			continue
 
-		
-		# Regalpunkte: Mutter bleibt garantiert stehen.
-		# Normale Punkte: weiterhin 75 % Pausenwahrscheinlichkeit.
 		var at_shelf := target.name.ends_with("_s")
 
 		if at_shelf or randf() < 0.75:
@@ -289,15 +322,22 @@ func _movement_loop() -> void:
 
 			if at_shelf:
 				duration += shelf_extra_pause
-				print("[SCENE 2] Mother browsing shelf.")
 
-			await get_tree().create_timer(
-				duration
-			).timeout
+			# Unterbrechbare Wartezeit.
+			var elapsed := 0.0
 
+			while elapsed < duration:
+				if shopping_done or level_change_requested:
+					break
+
+				await get_tree().process_frame
+
+				if not is_inside_tree():
+					return
+
+				elapsed += get_process_delta_time()
 
 	print("[SCENE 2] Normal mother movement stopped.")
-
 
 func _choose_next_point() -> int:
 	if current_id < 0:
@@ -394,7 +434,10 @@ func _choose_next_point() -> int:
 
 
 
-func _move_mother_to(target: Marker2D) -> void:
+func _move_mother_to(
+	target: Marker2D,
+	speed_multiplier: float = 1.0
+) -> void:
 	if not is_instance_valid(mother):
 		return
 
@@ -409,8 +452,14 @@ func _move_mother_to(target: Marker2D) -> void:
 		mother,
 		"global_position",
 		target.global_position,
-		maxf(distance / mother_speed, 0.01)
+		maxf(
+			distance / (mother_speed * speed_multiplier),
+			0.01
+		)
 	).set_trans(Tween.TRANS_LINEAR)
+
+	if checkout_rush:
+		tween.set_speed_scale(6.0)
 
 	tween.finished.connect(_on_mother_move_finished)
 
@@ -452,15 +501,19 @@ func item_delivered() -> void:
 
 	if completed_items >= 4:
 		shopping_done = true
-
 		_stop_mother_movement()
-
 		level_four_finished.emit()
 	else:
 		level_change_requested = true
+		shopping_transition_active = true
 
+		ari.request_movement_lock(
+			LEVEL_TRANSITION_LOCK
+		)
 
-
+		_stop_mother_movement()
+		
+		
 func _advance_level() -> void:
 	var next_level := level + 1
 
@@ -530,25 +583,62 @@ func _advance_level() -> void:
 		)
 		return
 
-	# Zum gewaehlten Finishpoint laufen.
-	for i in range(1, best_path.size()):
-		var marker: Marker2D = markers[int(best_path[i])]
-		await _move_mother_to(marker)
+	shopping_transition_active = true
 
-	# Anschliessend direkt zum naechsten Level/1.
-	await _move_mother_to(next_start)
+	ari.request_movement_lock(
+		LEVEL_TRANSITION_LOCK
+	)
+
+	# Dialog 1: Reaktion auf das abgegebene Item.
+	await _say_shopping(
+		"scene2_level%d_intro" % next_level
+	)
 
 	if not is_inside_tree():
 		return
+
+	# Mutter uebernimmt kurzzeitig die Party.
+	_begin_shopping_follow()
+
+	# Gemeinsam zum Finishpoint laufen.
+	for i in range(best_path.size()):
+		var marker: Marker2D = markers[int(best_path[i])]
+
+		await _move_mother_to(marker, 1.25)
+
+		if not is_inside_tree():
+			return
+
+	# Gemeinsam zum Startpunkt des naechsten Levels.
+	await _move_mother_to(next_start, 2.0)
+
+	if not is_inside_tree():
+		return
+
+	# Mutter gibt die Party wieder frei.
+	_end_shopping_follow()
 
 	_build_level_graph(next_level)
 
 	current_id = _find_marker_id("1")
 	previous_id = -1
 	east_bonus = 0.0
+
+	# Zweiter Dialog inklusive neuer Item-Bubble.
+	await _show_level_request(next_level)
+
+	if not is_inside_tree():
+		return
+
 	level_change_requested = false
 
 	shopping_level_changed.emit(level)
+
+	shopping_transition_active = false
+
+	ari.release_movement_lock(
+		LEVEL_TRANSITION_LOCK
+	)
 
 	print("[SCENE 2] Entered Level %d." % level)
 	
@@ -634,13 +724,14 @@ func _start_scene() -> void:
 	print("[SCENE 2] Mother leads party. Ari follows.")
 
 	# Prelude: Mutter fuehrt Ari durch den Eingang.
+	shopping_transition_active = true
+
 	await _walk_prelude(prelude_end)
 	await _walk_prelude(level_start)
 
 	if not is_inside_tree():
 		return
 
-	
 	party_follow.stop_tracking()
 
 	# Ari.tscn verwendet standardmaessig Layer 1 / Mask 1.
@@ -664,8 +755,6 @@ func _start_scene() -> void:
 
 	party_follow.queue_free()
 	party_follow = null
-
-	ari.release_movement_lock(PRELUDE_LOCK)
 
 	# Eigentliche Einkaufsphase beginnt.
 	_build_level_graph(1)
@@ -700,6 +789,30 @@ func _start_scene() -> void:
 	level_four_finished.connect(
 		after_shopping.start
 	)
+
+	await _show_level_request(1)
+
+	if not is_inside_tree():
+		return
+
+	shopping_transition_active = false
+
+	ari.release_movement_lock(PRELUDE_LOCK)
+
+	print("[SCENE 2] Prelude complete. Shopping begins.")
+	await _say_shopping("scene2_level1_intro")
+
+	if not is_inside_tree():
+		return
+
+	await _show_level_request(1)
+
+	if not is_inside_tree():
+		return
+
+	shopping_transition_active = false
+
+	ari.release_movement_lock(PRELUDE_LOCK)
 
 	print("[SCENE 2] Prelude complete. Shopping begins.")
 
@@ -829,17 +942,17 @@ func _run_checkout_route() -> void:
 			return
 
 	# Feste Route: 1 -> 2 -> 3.
-	await _move_mother_to(checkout_1)
+	await _move_mother_to(checkout_1, 1.25)
 
 	if not is_inside_tree():
 		return
 
-	await _move_mother_to(checkout_2)
+	await _move_mother_to(checkout_2, 1.25)
 
 	if not is_inside_tree():
 		return
 
-	await _move_mother_to(checkout_3)
+	await _move_mother_to(checkout_3, 1.25)
 
 	if not is_inside_tree():
 		return
@@ -849,7 +962,96 @@ func _run_checkout_route() -> void:
 
 	checkout_wait_reached.emit()
 	
+func rush_to_checkout() -> void:
+	if checkout_rush:
+		return
+
+	checkout_rush = true
+
+	if active_mother_tween != null:
+		if active_mother_tween.is_running():
+			active_mother_tween.set_speed_scale(6.0)
+
+	begin_checkout_route()
 	
+func _say_shopping(dialogue_id: String) -> void:
+	var box := (
+		get_tree().get_first_node_in_group("dialogue_box")
+		as DialogueBox
+	)
+
+	if box == null:
+		return
+
+	while box.active:
+		await get_tree().process_frame
+
+		if not is_inside_tree():
+			return
+
+	box.set_interacting_actor(mother)
+	box.start_dialogue(dialogue_id)
+
+	await box.writer.finished
+	await get_tree().process_frame
+
+
+func _show_level_request(target_level: int) -> void:
+	shopping_items.show_story_request(
+		target_level - 1
+	)
+
+	await _say_shopping(
+		"scene2_level%d_request" % target_level
+	)
+
+	if not is_inside_tree():
+		return
+
+	shopping_items.finish_story_request(
+		target_level - 1
+	)
+
+func _begin_shopping_follow() -> void:
+	if is_instance_valid(party_follow):
+		return
+
+	ari.request_movement_lock(
+		LEVEL_TRANSITION_LOCK
+	)
+
+	party_follow = PartyFollowController.new()
+	party_follow.name = "ShoppingPartyFollow"
+
+	room.add_child(party_follow)
+
+	party_follow.start_tracking()
+
+	party_follow.handoff_to(
+		mother,
+		ari.global_position - mother.global_position
+	)
+
+	party_follow.add_follower(ari)
+
+
+func _end_shopping_follow() -> void:
+	if is_instance_valid(party_follow):
+		party_follow.stop_tracking()
+		party_follow.queue_free()
+		party_follow = null
+
+	ari.collision_layer = 1
+	ari.collision_mask = 1
+
+	var ari_shape := (
+		ari.get_node_or_null("CollisionShape2D")
+		as CollisionShape2D
+	)
+
+	if ari_shape != null:
+		ari_shape.set_deferred("disabled", false)
+
 func _start_post_shopping() -> void:
 	if started:
 		return
@@ -916,9 +1118,85 @@ func _start_post_shopping() -> void:
 	
 	after_shopping.start(true)
 
-	
+func _process(_delta: float) -> void:
+	var box := (
+		get_tree().get_first_node_in_group("dialogue_box")
+		as DialogueBox
+	)
+
+	if box == null:
+		return
+
+	# Eistee nur während Post-Shopping interaktiv.
+	if is_instance_valid(ice_tea_interaction):
+		var enabled := false
+
+		if is_instance_valid(after_shopping):
+			enabled = (
+				_is_subscene("post_shopping")
+				and checkout_started
+				and not box.active
+				and not after_shopping.ice_tea_trigger_requested
+				and not after_shopping.pre_bossfight_started
+			)
+
+		ice_tea_interaction.set_interaction_enabled(enabled)
+
+	# Nördliche Shopping-Grenze.
+	if not _is_subscene("shopping"):
+		return
+	if shopping_transition_active:
+		return
+
+	if not is_instance_valid(shopping_items):
+		return
+
+	if shopping_done or north_warning_active:
+		return
+
+	if box.active or not is_instance_valid(ari):
+		return
+
+	if room.to_local(ari.global_position).y <= SHOPPING_NORTH_LIMIT:
+		_run_north_warning(box)
+
+func _run_north_warning(box: DialogueBox) -> void:
+	north_warning_active = true
+
+	ari.request_movement_lock(NORTH_WARNING_LOCK)
+
+	box.start_dialogue("scene2_north_warning")
+
+	await box.writer.finished
+	await get_tree().process_frame
+
+	if not is_inside_tree() or not is_instance_valid(ari):
+		return
+
+	var target := room.to_local(ari.global_position)
+	target.y = SHOPPING_RETURN_Y
+
+	var tween := create_tween()
+
+	tween.tween_property(
+		ari,
+		"global_position",
+		room.to_global(target),
+		0.65
+	).set_trans(Tween.TRANS_SINE).set_ease(
+		Tween.EASE_IN_OUT
+	)
+
+	await tween.finished
+
+	ari.release_movement_lock(NORTH_WARNING_LOCK)
+
+	north_warning_active = false
+
 
 func _exit_tree() -> void:
+	if is_instance_valid(ari):
+		ari.release_movement_lock(NORTH_WARNING_LOCK)
 	var main_scene := get_tree().current_scene
 
 	if main_scene == null:
@@ -937,3 +1215,18 @@ func _exit_tree() -> void:
 			"subscene_start_requested",
 			callback
 		)
+	if is_instance_valid(ari):
+		ari.release_movement_lock(LEVEL_TRANSITION_LOCK)
+		ari.release_movement_lock(PRELUDE_LOCK)
+
+		if is_instance_valid(party_follow):
+			party_follow.stop_tracking()
+			ari.collision_layer = 1
+			ari.collision_mask = 1
+
+			var shape := ari.get_node_or_null(
+				"CollisionShape2D"
+			) as CollisionShape2D
+
+			if shape != null:
+				shape.set_deferred("disabled", false)

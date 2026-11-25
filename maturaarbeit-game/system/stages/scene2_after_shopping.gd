@@ -14,11 +14,11 @@ var room: Node2D
 var mother: CharacterBody2D
 var ari: CharacterBody2D
 var director: Node
-
+var post_shopping_intro_finished := false
 var mother_at_checkout := false
 var pre_bossfight_armed := false
 var pre_bossfight_started := false
-
+var ice_tea_trigger_requested := false
 var dialogue_box: DialogueBox
 var choice_manager: ChoiceManager
 
@@ -104,7 +104,17 @@ func start(skip_ice_tea: bool = false) -> void:
 	dev_skip_ice_tea = skip_ice_tea
 	_run_story()
 
+func request_ice_tea_preboss() -> void:
+	if ice_tea_trigger_requested or pre_bossfight_started:
+		return
 
+	if dialogue_box.active:
+		return
+
+	ice_tea_trigger_requested = true
+
+	director.call("rush_to_checkout")
+	arm_pre_bossfight()
 
 func _run_story() -> void:
 	print("[SCENE 2] Post-shopping story started.")
@@ -132,6 +142,8 @@ func _run_story() -> void:
 		# Mutter laeuft weiter, Ari bleibt kurz blockiert.
 		director.call("begin_checkout_route")
 		await _indifference_moment()
+		
+	post_shopping_intro_finished = true
 
 
 func _say(dialogue_id: String) -> void:
@@ -219,11 +231,10 @@ func _indifference_moment() -> void:
 
 func _on_checkout_wait_reached() -> void:
 	mother_at_checkout = true
+
 	print("[SCENE 2] Mother waiting at Checkout/3.")
 
-	# Nur beim Dev-Skip die Ice-Tea-Sequenz umgehen.
-	if dev_skip_ice_tea:
-		arm_pre_bossfight()
+	arm_pre_bossfight()
 
 
 
@@ -234,6 +245,8 @@ func arm_pre_bossfight() -> void:
 
 
 func _check_pre_bossfight_trigger() -> void:
+	if not post_shopping_intro_finished:
+		return
 	if pre_bossfight_started:
 		return
 
@@ -245,8 +258,9 @@ func _check_pre_bossfight_trigger() -> void:
 		
 	# Pre-Bossfight nur, wenn Ari RECHTS
 	# von seiner Mutter steht.
-	if ari.global_position.x <= mother.global_position.x:
-		return
+	if not ice_tea_trigger_requested:
+		if ari.global_position.x <= mother.global_position.x:
+			return
 
 
 	# Ari muss wieder seine normale Kamera benutzen.
@@ -276,8 +290,9 @@ func _check_pre_bossfight_trigger() -> void:
 		get_viewport().get_visible_rect().grow(-16.0)
 	)
 
-	if not screen_rect.has_point(screen_position):
-		return
+	if not ice_tea_trigger_requested:
+		if not screen_rect.has_point(screen_position):
+			return
 
 	# Solange ein Dialog läuft, Trigger später erneut prüfen.
 	if dialogue_box != null and dialogue_box.active:

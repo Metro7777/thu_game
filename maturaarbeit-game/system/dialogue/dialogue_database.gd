@@ -664,9 +664,74 @@ const DIALOGUES := {
 		],
 		"choices": []
 	},
+	
+	"scene2_north_warning": {
+		"messages": [
+			"* (Deine Mutter ruft dir aus der Ferne)/",
+			"* Mutter: Ari! Schau, dass du dich nicht verirrst!/",
+			"* Geh lieber die Sachen suchen, die ich dir gesagt habe. Dort oben findest du sie \\c#FF5050nicht\\c0./%"
+		],
+		"choices": []
+	},
+	
+	"scene2_level1_intro": {
+		"messages": [
+			"* Mutter: Ari, ob du willst oder nicht, du hilfst mir jetzt beim Einkaufen./%"
+		],
+		"choices": []
+	},
+
+	"scene2_level1_request": {
+		"messages": [
+			"* Mutter: Mal schauen... Zuerst brauche ich DAS hier./%"
+		],
+		"choices": []
+	},
+
+	"scene2_level2_intro": {
+		"messages": [
+			"* Mutter: Ah, du hast es gefunden. Toll. Gehen wir weiter./%"
+		],
+		"choices": []
+	},
+
+	"scene2_level2_request": {
+		"messages": [
+			"* Mutter: Moment, wenn du schon hier bist, kannst du gleich ungefähr hier irgendwo nach DEM hier suchen./%"
+		],
+		"choices": []
+	},
+
+	"scene2_level3_intro": {
+		"messages": [
+			"* Mutter: Hat dich ein bisschen lange gedauert, aber was solls. Gehen wir weiter./%"
+		],
+		"choices": []
+	},
+
+	"scene2_level3_request": {
+		"messages": [
+			"* Mutter: Irgendwo hier sollte DAS hier sein. Bring das auch hierher, während ich die anderen Sachen in den Wagen lege./%"
+		],
+		"choices": []
+	},
+
+	"scene2_level4_intro": {
+		"messages": [
+			"* Mutter: Fantastisch. Mehr hätte ich auch nicht erwartet. Komm mit./%"
+		],
+		"choices": []
+	},
+
+	"scene2_level4_request": {
+		"messages": [
+			"* Mutter: Wir sind fast fertig. Schau, dass du noch irgendwo DEN hier herbekommst./%"
+		],
+		"choices": []
+	},
 
 
-		"nothing": {
+	"nothing": {
 		"messages": [
 			"* There is no message./",
 			"* There was never any message./%"

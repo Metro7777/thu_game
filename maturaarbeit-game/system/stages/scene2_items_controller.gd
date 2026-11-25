@@ -331,13 +331,7 @@ func _show_mother_request(item_index: int = -1) -> void:
 
 
 
-
 func _deliver_item() -> void:
-	# current_level ist 1-basiert.
-	# Als Array-Index verweist es bereits
-	# auf das Item des naechsten Levels.
-	var next_item_index: int = current_level
-
 	carried_sprite.hide()
 	carried_index = -1
 
@@ -353,14 +347,6 @@ func _deliver_item() -> void:
 
 	director.call("item_delivered")
 
-	# Sofort naechstes Item ankuendigen.
-	# Nach Item 4 gibt es keinen weiteren Auftrag.
-	if (
-		not shopping_finished
-		and next_item_index < item_textures.size()
-	):
-		_show_mother_request(next_item_index)
-
 
 
 func _on_level_changed(next_level: int) -> void:
@@ -372,6 +358,21 @@ func _on_level_changed(next_level: int) -> void:
 		% current_level
 	)
 
+func show_story_request(item_index: int) -> void:
+	if item_index < 0 or item_index >= item_textures.size():
+		return
+
+	request_sequence += 1
+
+	_set_icon(
+		mother_bubble_icon,
+		item_textures[item_index]
+	)
+
+	mother_bubble.show()
+
+func finish_story_request(item_index: int) -> void:
+	_show_mother_request(item_index)
 
 func _on_shopping_finished() -> void:
 	shopping_finished = true

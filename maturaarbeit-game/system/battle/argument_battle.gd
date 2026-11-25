@@ -1457,6 +1457,8 @@ func _input(event: InputEvent) -> void:
 
 	if not key.pressed or key.echo:
 		return
+	if _handle_dev_battle_shortcut(key):
+		return
 
 	if key.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
@@ -1669,9 +1671,11 @@ func _draw() -> void:
 			318.0 - enemy_percent.length() * 8.0,
 			21
 		),
-		WHITE
+		_enemy_will_color()
 	)
 
+func _enemy_will_color() -> Color:
+	return WHITE
 
 func _name_color(side: String) -> Color:
 	if phase == "intermission" and next_turn == side:
@@ -1684,6 +1688,39 @@ func _name_color(side: String) -> Color:
 
 	return WHITE
 
+
+func _handle_dev_battle_shortcut(key: InputEventKey) -> bool:
+	if not GameConfig.dev_mode:
+		return false
+
+	if not key.shift_pressed or key.physical_keycode != KEY_8:
+		return false
+
+	get_viewport().set_input_as_handled()
+
+	# Bereits laufende Endsequenzen nicht unterbrechen.
+	if phase in ["ended", "mother_escalation", "mother_fading"]:
+		return true
+
+	enemy_conviction = 0.0
+
+	defend_active = false
+	argue_active = false
+	defend_bonus_pending = false
+	counter_timer_started = false
+
+	damage_side = "enemy"
+	next_turn = "player"
+
+	phase = "result_pause"
+
+	_show_message(
+		"[DEV] %s hat keinen Willen mehr!" % _enemy_name()
+	)
+
+	queue_redraw()
+
+	return true
 
 
 func _draw_enemy() -> void:

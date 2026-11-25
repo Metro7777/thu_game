@@ -48,14 +48,43 @@ const MEMORIES := [
 ]
 
 
+
 const ESCALATION := [
 	"JETZT REICHT ES MIR!",
-	"Du bekommst heute GAR NICHTS MEHR!",
-	"Fernsehen kannst du die nächsten zwei Wochen vergessen!",
-	"Und wenn wir zuhause sind, gehst du DIREKT auf dein Zimmer!",
-	"Du hast Hausarrest!",
-	"Ich will KEIN EINZIGES WORT mehr von dir hören!"
+
+	"Ich habe genug von dir!",
+
+	"Du bekommst heute&\\c#FF3030GAR NICHTS!\\c0",
+
+	"Du hast ab sofort&\\c#FF3030FERNSEHVERBOT!\\c0",
+
+	"Und dazu noch zwei Wochen&\\c#FF3030HAUSARREST!\\c0",
+
+	"Deine Freunde kannst du&\\c#FF3030VERGESSEN!\\c0",
+
+	"Du bist so unglaublich&\\c#FF3030UNDANKBAR!\\c0",
+
+	"Immer bist du so&\\c#FF3030UNGEHORSAM!\\c0",
+
+	"Wie kannst du nur so&\\c#FF3030RESPEKTLOS SEIN?!\\c0",
+
+	"Du denkst immer nur&\\c#FF3030AN DICH SELBST!\\c0",
+
+	"Du solltest dich&\\c#FF3030SCHÄMEN!\\c0",
+
+	"Ich will, dass du endlich&\\c#FF3030GEHORCHST!\\c0",
+
+	"Ich will kein Wort mehr&von dir hören!",
+
+	"Du hast dir&\\c#FF3030NICHTS VERDIENT!\\c0",
+
+	"NICHT EINMAL DAS&\\c#FF3030VERDIENST DU!\\c0",
+
+	"Du bist eine einzige&^3\\T1\\c#FF3030ENTTÄUSCHUNG\\c0\\T5!"
 ]
+
+
+
 
 
 # Eine individuelle Antwort.

@@ -230,7 +230,7 @@ func start(
 
 
 func _enemy_name() -> String:
-	return String(opponent.get("name", "ENEMY"))
+	return String(opponent.get("name", "GEGNER"))
 
 
 # ==================================================
@@ -285,7 +285,7 @@ func _show_choices(prompt: String, options: Array) -> void:
 
 	# Der bestehende Writer braucht mindestens 2 Choices.
 	if display_options.size() == 1:
-		display_options.append("[No other option]")
+		display_options.append("[Keine weitere Option]")
 
 	if display_options.size() < 2:
 		return
@@ -426,7 +426,7 @@ func _resolve_start_mode(index: int) -> void:
 
 				_show_message(
 					"Keine Startargumente übrig!" +
-					"&Prepare to defend your opinion!"
+					"&Verteidige deine Meinung!"
 				)
 				return
 
@@ -439,8 +439,8 @@ func _resolve_start_mode(index: int) -> void:
 				phase = "defend_unavailable_notice"
 
 				_show_message(
-					"Enemy has no starting arguments!" +
-					"&You have to argue."
+					"Gegner hat keine Startargumente!" +
+					"&Du musst argumentieren."
 				)
 				return
 
@@ -476,7 +476,7 @@ func _start_enemy_argument() -> void:
 	var chain: Array = current_argument.get("chain", [])
 
 	if chain.is_empty():
-		_fail("enemy", "Enemy has no counter!")
+		_fail("enemy", "Gegner hat keinen Konter!")
 		return
 
 	_open_counter(
@@ -711,7 +711,7 @@ func _open_counter(
 	correct_counter = int(step.get("correct", 0))
 
 	if counter_options.is_empty():
-		_fail("enemy", "No counter available.")
+		_fail("enemy", "Kein Konter verfügbar.")
 		return
 
 	phase = "counter"
@@ -734,13 +734,13 @@ func _open_counter(
 
 func _choose_counter(index: int) -> void:
 	if index < 0 or index >= counter_options.size():
-		_fail("player", "Invalid counter!")
+		_fail("player", "Ungültiger Konter!")
 		return
 
 	if index != correct_counter:
 		_fail(
 			"player",
-			"%s: That makes no sense!" % _enemy_name()
+			"%s: Das ergibt keinen Sinn!" % _enemy_name()
 		)
 		return
 
@@ -754,7 +754,7 @@ func _choose_counter(index: int) -> void:
 	if chain_step >= chain.size():
 		_fail(
 			"enemy",
-			"%s ran out of counterarguments!" % _enemy_name()
+			"%s hat keine Konter mehr!" % _enemy_name()
 		)
 		return
 
@@ -864,7 +864,7 @@ func _fail(
 	counter_timer_started = false
 
 	_show_message(
-		"%s&%s took %d%% damage." % [
+		"%s&%s verliert %d%% Willen." % [
 			reason,
 			loser_name,
 			roundi(actual_damage)
@@ -896,8 +896,8 @@ func _apply_defend_bonus() -> void:
 		)
 
 		_show_message(
-			"\\c#FF9F1CDEFEND\\c0 DOUBLED YOUR DAMAGE!" +
-			"&(-%d%% DEALT)" % roundi(extra_damage)
+			"\\c#FF9F1CDEFEND\\c0: DOPPELTER SCHADEN!" +
+			"&(-%d%% AUSGETEILT)" % roundi(extra_damage)
 		)
 
 		print(
@@ -926,9 +926,9 @@ func _apply_defend_bonus() -> void:
 		)
 
 		_show_message(
-			"\\c#FF9F1CDEFEND\\c0 HALVED YOUR DAMAGE!" +
-			"&(-%d%% SUFFERED)" % roundi(suffered) +
-			"&(+%d%% RESTORED)" % roundi(restored)
+			"\\c#FF9F1CDEFEND\\c0: HALBER SCHADEN!" +
+			"&(-%d%% ERLITTEN)" % roundi(suffered) +
+			"&(+%d%% REGENERIERT)" % roundi(restored)
 		)
 
 		print(
@@ -973,8 +973,8 @@ func _advance_from_result_pause() -> void:
 			phase = "observation_notice"
 
 			_show_message(
-				"New Observation made!" +
-				"&Check out \\c#FF9F1COBSERVE\\c0."
+				"Neue Beobachtung!" +
+				"&Schau unter \\c#FF9F1COBSERVE\\c0 nach."
 			)
 			return
 
@@ -1077,7 +1077,7 @@ func _show_observe() -> void:
 
 			options.append(
 				("%s: %s" % [
-					String(trait_data.get("name", "UNKNOWN")),
+					String(trait_data.get("name", "UNBEKANNT")),
 					String(trait_data.get("description", ""))
 				]).to_upper()
 			)
@@ -1153,7 +1153,7 @@ func _show_observation_detail(index: int) -> void:
 	writer.position = Vector2(29, 165)
 
 	var message := "\\c#FFD166%s\\c0&%s&%s&%s/%%" % [
-		String(trait_data.get("name", "UNKNOWN")),
+		String(trait_data.get("name", "UNBEKANNT")),
 		String(trait_data.get("description", "")),
 		line_one,
 		line_two
@@ -1169,7 +1169,7 @@ func _show_observation_detail(index: int) -> void:
 
 
 func _show_items() -> void:
-	_show_message("No memories available.")
+	_show_message("Keine Erinnerungen verfügbar.")
 
 
 
@@ -1324,7 +1324,7 @@ func _process(delta: float) -> void:
 				
 				_fail(
 					"enemy",
-					"%s ran out of time!" % _enemy_name()
+					"%s war zu langsam!" % _enemy_name()
 				)
 
 
@@ -1356,7 +1356,7 @@ func _process(delta: float) -> void:
 					time_left = 0.0
 					_fail(
 						"player",
-						"%s: Too slow!" % _enemy_name()
+						"%s: Zu langsam!" % _enemy_name()
 					)
 
 		
@@ -1777,7 +1777,7 @@ func _enemy_reply() -> void:
 		
 		_fail(
 			"enemy",
-			"%s had no counterargument!" % _enemy_name()
+			"%s hatte keinen Konter!" % _enemy_name()
 		)
 
 		return

@@ -276,52 +276,6 @@ func _observation_available(index: int) -> bool:
 	return super._observation_available(index)
 
 
-func _show_observation_detail(index: int) -> void:
-	if not _observation_available(index):
-		_show_observe()
-		return
-
-	observation_detail_index = index
-
-	var traits: Array = opponent.get("traits", [])
-	var trait_data: Dictionary = traits[index]
-
-	var value := String(
-		trait_data.get("description", "")
-	)
-
-	var effect_lines: Array = trait_data.get(
-		"effect_lines", []
-	)
-
-	var pages: Array[String] = []
-
-	pages.append(
-		"\\c#FFD166" +
-		String(trait_data.get("name", "")) +
-		"\\c0"
-	)
-
-	pages.append_array(
-		_pages_for_text(value)
-	)
-
-	var effect_text := ""
-
-	for effect_line in effect_lines:
-		if not effect_text.is_empty():
-			effect_text += " "
-
-		effect_text += String(effect_line)
-
-	if not effect_text.is_empty():
-		pages.append_array(
-			_pages_for_text(effect_text)
-		)
-
-	_show_mother_pages(pages)
-
-
 # ==========================================
 # MEMORY
 # ==========================================

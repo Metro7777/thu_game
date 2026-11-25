@@ -90,10 +90,21 @@ func _ready() -> void:
 	_create_dialogue_ui()
 
 
+
 func _reject_unavailable_tab() -> void:
+	# OBSERVE nur ablehnen, wenn wirklich
+	# keine einzige Observation verfügbar ist.
+	if active_tab == 1:
+		var traits: Array = opponent.get("traits", [])
+
+		for i in range(traits.size()):
+			if _observation_available(i):
+				return
+
 	rejected_tab = active_tab
 	rejection_left = 0.48
 	_refresh_tabs()
+
 
 func _create_dialogue_ui() -> void:
 	# Wiederverwendung der ORIGINALEN Dialogbox.
@@ -382,7 +393,7 @@ func _show_argument_menu() -> void:
 
 	if choosing_start_mode:
 		_show_choices(
-			"It's your turn.&Choose your approach",
+			"Du bist am Zug.&Wähle dein Vorgehen.",
 			["ARGUE", "DEFEND"]
 		)
 		return
@@ -396,14 +407,14 @@ func _show_argument_menu() -> void:
 	# Bei nur einem Argument ist die zweite
 	# Choice eine echte Zurück-Option.
 	if options.size() == 1:
-		options.append("Back")
+		options.append("Zurück")
 
 	if options.is_empty():
 		choosing_start_mode = true
 		_show_argument_menu()
 		return
 
-	_show_choices("Choose an argument.", options)
+	_show_choices("Wähle ein Argument.", options)
 
 
 func _resolve_start_mode(index: int) -> void:
@@ -414,7 +425,7 @@ func _resolve_start_mode(index: int) -> void:
 				phase = "no_arguments_notice"
 
 				_show_message(
-					"No starting arguments left!" +
+					"Keine Startargumente übrig!" +
 					"&Prepare to defend your opinion!"
 				)
 				return
@@ -983,6 +994,7 @@ func _open_intermission() -> void:
 
 
 
+
 func _end_battle(player_won: bool, _reason: String) -> void:
 	battle_result = "win" if player_won else "lose"
 
@@ -990,35 +1002,30 @@ func _end_battle(player_won: bool, _reason: String) -> void:
 
 	if player_won:
 		pages = [
-			"\\s0* Your will proved stronger.&" +
-			"You outlasted your opponent.&" +
-			"^3\\c#50FF75\\T6YOU WIN\\T0\\c0/%"
+			"\\s0* Dein Wille war stärker.&" +
+			"Du hast länger durchgehalten.&" +
+			"^3\\c#50FF75\\T6DU GEWINNST\\T0\\c0/%"
 		]
-
 	else:
 		pages = [
-			"\\s0* Your opponent's will prevailed.&" +
-			"You couldn't keep arguing.&" +
-			"^3\\c#FF3030\\T7YOU LOSE\\T0\\c0/%"
+			"\\s0* Dein Gegner hielt länger durch.&" +
+			"Dein Wille hat nachgelassen.&" +
+			"^3\\c#FF3030\\T7DU VERLIERST\\T0\\c0/%"
 		]
 
 	_show_battle_ending_pages(pages)
-
-
 
 
 func _end_battle_draw() -> void:
 	battle_result = "draw"
 
 	var pages: Array[String] = [
-		"\\s0* Neither side yielded.&" +
-		"Your wills were equally strong.&" +
-		"^3\\c#FF9F1C\\T8A DRAW\\T0\\c0/%"
+		"\\s0* Keiner von euch gab nach.&" +
+		"Euer Wille war gleich stark.&" +
+		"^3\\c#FF9F1C\\T8UNENTSCHIEDEN\\T0\\c0/%"
 	]
 
 	_show_battle_ending_pages(pages)
-
-
 
 func _show_battle_ending_pages(
 	pages: Array[String]
@@ -1670,11 +1677,17 @@ func _draw_enemy() -> void:
 
 	var shake := Vector2.ZERO
 
-	if phase == "enemy_shaking":
+	
+	if phase in [
+		"enemy_shaking",
+		"mother_escalation",
+		"mother_fading"
+	]:
 		shake = Vector2(
 			roundf(sin(t * 105.0) * 5.0),
 			roundf(cos(t * 91.0) * 4.0)
 		)
+
 
 	# Muettoh: animierte Körperteile.
 	if String(opponent.get("visual", "")) == "muettoh":
@@ -1783,12 +1796,10 @@ func _enemy_reply() -> void:
 
 
 
-
-
 func _show_intermission_message() -> void:
 	if next_turn == "player":
 		_show_choices(
-			"It's your turn.&Choose your approach",
+			"Du bist am Zug.&Wähle dein Vorgehen.",
 			["ARGUE", "DEFEND"]
 		)
 		return
@@ -1799,17 +1810,18 @@ func _show_intermission_message() -> void:
 	writer.single_choice_bottom_right = true
 
 	var messages: Array[String] = [
-		"* %s begins next turn.&Observe, pick item or proceed.\\C1" % _enemy_name()
+		"* %s ist am Zug.&Beobachten, erinnern, weiter.\\C1" % _enemy_name()
 	]
 
 	var choice_sets: Array = [
 		{
 			"id": "battle_proceed",
-			"options": ["Proceed"]
+			"options": ["Weiter"]
 		}
 	]
 
 	writer.start(messages, choice_sets)
+
 
 
 

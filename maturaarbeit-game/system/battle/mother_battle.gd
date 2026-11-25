@@ -133,7 +133,7 @@ func _open_counter(
 
 func _choose_counter(index: int) -> void:
 	if index < 0 or index >= mother_effects.size():
-		_fail("player", "Invalid counter!", 10.0)
+		_fail("player", "Ungültiger Konter!", 10.0)
 		return
 
 	var effect: Dictionary = mother_effects[index]
@@ -169,7 +169,7 @@ func _choose_counter(index: int) -> void:
 	# NO EFFECT.
 	_fail(
 		"player",
-		"NO EFFECT!&MUTTER: Das ist kein Grund.",
+		"KEINE WIRKUNG!&MUTTER: Das ist kein Grund.",
 		10.0
 	)
 
@@ -250,8 +250,8 @@ func _advance_from_result_pause() -> void:
 		phase = "observation_notice"
 
 		_show_message(
-			"New Observation made!" +
-			"&Check out \\c#FF9F1COBSERVE\\c0."
+			"Neue Beobachtung!" +
+			"&Schau unter \\c#FF9F1COBSERVE\\c0 nach."
 		)
 		return
 
@@ -302,7 +302,7 @@ func _show_items() -> void:
 		memory_choices.append(memory)
 
 		options.append(
-			"%s (+%d%% WILL)" % [
+			"%s (+%d%% WILLE)" % [
 				String(memory["name"]),
 				int(memory["heal"])
 			]
@@ -310,11 +310,11 @@ func _show_items() -> void:
 
 	if options.is_empty():
 		_show_message(
-			"No memories remaining."
+			"Keine Erinnerungen übrig."
 		)
 		return
 
-	options.append("Back")
+	options.append("Zurück")
 
 	var messages: Array[String] = [
 		"\\C%d" % options.size()
@@ -343,7 +343,7 @@ func _use_memory(index: int) -> void:
 	# solange Ari bereits 100% WILL hat.
 	if player_conviction >= 100.0:
 		_show_message(
-			"Your WILL is already full!"
+			"Dein Wille ist bei 100%!"
 		)
 		return
 
@@ -351,7 +351,7 @@ func _use_memory(index: int) -> void:
 	var id := String(memory["id"])
 
 	if id in used_memories:
-		_show_message("Memory already used.")
+		_show_message("Erinnerung bereits genutzt.")
 		return
 
 	used_memories.append(id)
@@ -372,7 +372,7 @@ func _use_memory(index: int) -> void:
 	)
 
 	pages.append(
-		"* \\c#50FF75+%d%% WILL\\c0 restored!" % restored
+		"* \\c#50FF75+%d%% WILLE\\c0 regeneriert!" % restored
 	)
 
 	_show_mother_pages(pages)

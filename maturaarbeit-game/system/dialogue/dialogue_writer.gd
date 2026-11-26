@@ -29,7 +29,8 @@ var single_choice_bottom_right := false
 
 var choice_sets: Array = []
 var choice_set_no := 0
-
+var custom_blip: Callable
+var custom_rate_multiplier := 1.0
 var choice_highlight_enabled := true
 var battle_long_choices := false
 var choice_typing := false
@@ -790,6 +791,9 @@ func _should_play_text_sound(character: String) -> bool:
 
 
 func _play_text_sound() -> void:
+	if custom_blip.is_valid():
+		custom_blip.call()
+		return
 	text_sound_player.stream = text_sound
 	text_sound_player.play()
 
@@ -1011,7 +1015,7 @@ func _apply_text_type(type_code: String) -> void:
 
 	current_text_type = type_code
 
-	rate = float(preset["rate"])
+	rate = float(preset["rate"]) * custom_rate_multiplier
 	hspace = float(preset["hspace"])
 	vspace = float(preset["vspace"])
 

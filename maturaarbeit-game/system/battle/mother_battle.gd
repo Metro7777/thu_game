@@ -13,20 +13,26 @@ const IV_VOICE_BLIPS: Array[AudioStream] = [
 ]
 
 @export var iv_pitch_variation := 0.067
-@export var iv_typing_delay := 0.18
+@export var iv_typing_delay := 0.12
 @export var iv_voice_pitch := 0.567
-@export var iv_voice_volume := -3.0
+@export var iv_voice_volume := -7.0
 @export var iv_voice_sound: AudioStream
 
 const IVIntroScript = preload(
 	"res://system/stages/scene2_5_iv.gd"
 )
 
+const IVBattleScript = preload(
+	"res://system/battle/iv_battle.gd"
+)
+
+var iv_battle_controller: Control
+
 var iv_intro_controller: Node2D
 var escalation_heal_target := 0.0
 var escalation_last_page := -1
 var escalation_bar_width := 9.0
-
+var iv_suppressed_will := false
 var escalation_heal_tween: Tween
 var escalation_shake_offset := Vector2.ZERO
 var escalation_shake_timer := 0.0
@@ -95,7 +101,9 @@ func start(
 
 	used_memories.clear()
 	memory_choices.clear()
-
+	iv_suppressed_will = (
+		opening_argument_id == "suppression"
+	)
 	initial_opening = opening_argument_id
 
 	if initial_opening == "none":
@@ -306,7 +314,10 @@ func _fail(
 	rally_damage = 0.0
 
 	# WUT deaktiviert DEFEND.
-	if wut_active:
+	if (
+		wut_active
+		and seen_observations.has("WUT")
+	):
 		defend_active = false
 
 	super._fail(side, reason, damage)
@@ -1202,10 +1213,16 @@ func start_iv_voice_test() -> void:
 		"Consectetur adipiscing elit.\n" +
 		"Sed do eiusmod tempor."
 	)
+	
+	
 func _start_iv_intro() -> void:
 	_stop_writer()
 
 	iv_intro_controller = IVIntroScript.new()
+	iv_intro_controller.set(
+		"suppressed_will",
+		iv_suppressed_will
+	)
 
 	iv_intro_controller.set(
 		"voice_pitch", iv_voice_pitch
@@ -1224,10 +1241,67 @@ func _start_iv_intro() -> void:
 	)
 
 	add_child(iv_intro_controller)
-
+	iv_intro_controller.connect(
+		"battle_requested",
+		_start_iv_battle,
+		CONNECT_ONE_SHOT
+	)
 	iv_intro_controller.call("start")
 	
-	
+
+
+func _start_iv_battle() -> void:
+	phase = "iv_battle"
+
+	# Introduction vollständig deaktivieren.
+	iv_intro_controller.hide()
+	iv_intro_controller.set_process(false)
+
+	_stop_writer()
+
+	iv_battle_controller = IVBattleScript.new()
+
+	iv_battle_controller.z_index = 104
+
+	iv_battle_controller.set(
+		"allow_abort", allow_abort
+	)
+
+	iv_battle_controller.set(
+		"voice_pitch", iv_voice_pitch
+	)
+
+	iv_battle_controller.set(
+		"pitch_variation", iv_pitch_variation
+	)
+
+	iv_battle_controller.set(
+		"voice_volume", iv_voice_volume
+	)
+
+	iv_battle_controller.set(
+		"typing_delay", iv_typing_delay
+	)
+
+	add_child(iv_battle_controller)
+
+	iv_battle_controller.connect(
+		"finished",
+		_on_iv_scene_finished,
+		CONNECT_ONE_SHOT
+	)
+
+	iv_battle_controller.call(
+		"start_tutorial"
+	)
+
+
+
+
+func _on_iv_scene_finished() -> void:
+	battle_result = "escalation"
+	finished.emit()
+
 func _show_iv_greeting(value: String = "Hallo Ari.") -> void:
 	iv_greeting = Label.new()
 
@@ -1322,6 +1396,8 @@ func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 
 	if not key.pressed or key.echo:
+		return
+	if phase == "iv_battle":
 		return
 	if phase == "iv_intro":
 		if key.keycode == KEY_ESCAPE and allow_abort:

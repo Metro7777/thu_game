@@ -32,7 +32,7 @@ var battle_result: String = ""
 var thinking_dot_elapsed := 0.0
 var argue_active := false
 var choosing_start_mode := true
-
+var seen_observations: Dictionary = {}
 var defend_active := false
 var defend_bonus_pending := false
 
@@ -186,6 +186,7 @@ func start(
 	defend_active = false
 	argue_active = false
 	defend_bonus_pending = false
+	seen_observations.clear()
 
 	if opponent.is_empty():
 		push_error("Unknown battle opponent: " + opponent_id)
@@ -776,6 +777,8 @@ func _choose_counter(index: int) -> void:
 # ==================================================
 
 func _trait_active(trait_name: String) -> bool:
+	if not seen_observations.has(trait_name):
+		return false
 	var traits: Array = opponent.get("traits", [])
 
 	for trait_variant in traits:
@@ -1143,6 +1146,9 @@ func _show_observation_detail(index: int) -> void:
 	observation_detail_index = index
 
 	var trait_data: Dictionary = traits[index]
+	seen_observations[
+		String(trait_data.get("name", ""))
+	] = true
 	var effect_lines: Array = trait_data.get(
 		"effect_lines",
 		[]
@@ -1620,7 +1626,10 @@ func _input(event: InputEvent) -> void:
 # ==================================================
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 320, 240), BG)
+	draw_rect(
+		Rect2(0, 0, 320, 240),
+		_battle_background_color()
+	)
 
 	_draw_enemy()
 
@@ -1676,6 +1685,15 @@ func _draw() -> void:
 
 func _enemy_will_color() -> Color:
 	return WHITE
+
+
+func _battle_background_color() -> Color:
+	return BG
+	
+	
+
+	
+	
 
 func _name_color(side: String) -> Color:
 	if phase == "intermission" and next_turn == side:

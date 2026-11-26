@@ -48,7 +48,14 @@ const VOICE_BLIPS: Array[AudioStream] = [
 @export var face_pause_duration := 2.0
 @export var mouth_frame_duration := 0.12
 @export var choice_typing_delay := 0.035
+@export var rainbow_teleport_interval := 0.016
+@export var rainbow_shake_strength := 8.0
+@export var skipped_choice_lock_duration := 1.0
 
+var dialogue_was_skipped := false
+var choice_confirm_lock_left := 0.0
+var rainbow_teleport_elapsed := 0.0
+var rainbow_target := Vector2(160, 100)
 
 var state := "greeting"
 
@@ -72,7 +79,7 @@ var typing := false
 var type_elapsed := 0.0
 
 var page_text := ""
-var pages: Array[String] = []
+var pages: Array[Dictionary] = []
 var page_index := 0
 var page_group := ""
 
@@ -83,6 +90,78 @@ var mouth_elapsed := 0.0
 var mouth_open := false
 var wink_left := 0.0
 
+signal battle_requested
+
+const IVData = preload(
+	"res://system/stages/iv_dialogue_data.gd"
+)
+
+const IV_TEXTURE_PATH := (
+	"res://textures/dialogue/innervoice/"
+)
+
+const RED_TEXT := Color("#FF3030")
+
+const EYE_NAMES := [
+	"idle",
+	"angry",
+	"bigeyes",
+	"closeddown",
+	"crossed",
+	"deadpan",
+	"glad",
+	"grin",
+	"malicious",
+	"pupilcat",
+	"pupilstare",
+	"raisebrow",
+	"reptile",
+	"sad",
+	"suspect",
+	"tearstare",
+	"tinypupils",
+	"wink"
+]
+
+const MOUTH_NAMES := [
+	"smile",
+	"smiletalk",
+	"sad",
+	"sadtalk",
+	"horror",
+	"horror2",
+	"horror3",
+	"horror4"
+]
+
+const HORROR_MOUTHS := [
+	"horror",
+	"horror2",
+	"horror3",
+	"horror4"
+]
+
+
+@export var suppressed_will := false
+
+@export var dramatic_typing_delay := 0.35
+@export var horror_frame_duration := 0.065
+@export var rainbow_duration := 4.0
+
+var eye_textures: Dictionary = {}
+var mouth_textures: Dictionary = {}
+
+var current_eyes := "idle"
+var current_mouth := "smile"
+var page_fx := ""
+
+var denial_loops := 0
+var horror_elapsed := 0.0
+var horror_frame := 0
+
+var rainbow_elapsed := 0.0
+var laugh_elapsed := 0.0
+
 
 func _ready() -> void:
 	z_index = 102
@@ -91,6 +170,7 @@ func _ready() -> void:
 
 	_create_panel()
 	_create_face()
+	_load_expression_textures()
 
 	ink = Node2D.new()
 	ink.z_index = 2
@@ -104,6 +184,70 @@ func _ready() -> void:
 	choice.choice_confirmed.connect(
 		_on_choice_confirmed
 	)
+
+
+func _load_expression_textures() -> void:
+	for value in EYE_NAMES:
+		var texture := load(
+			IV_TEXTURE_PATH + "iv_eyes_" +
+			String(value) + ".png"
+		) as Texture2D
+
+		if texture != null:
+			eye_textures[value] = texture
+
+	for value in MOUTH_NAMES:
+		var texture := load(
+			IV_TEXTURE_PATH + "iv_mouth_" +
+			String(value) + ".png"
+		) as Texture2D
+
+		if texture != null:
+			mouth_textures[value] = texture
+
+
+func _set_eyes(value: String) -> void:
+	if value == "none":
+		eyes.hide()
+		return
+
+	eyes.show()
+
+	eyes.texture = eye_textures.get(
+		value,
+		EYES_IDLE
+	) as Texture2D
+
+
+func _set_mouth_texture(
+	value: String
+) -> void:
+	var texture: Texture2D = mouth_textures.get(
+		value,
+		MOUTH_SMILE
+	) as Texture2D
+
+	mouth.texture = texture
+
+	# Korrigierter Offset für jede Mundtextur.
+	mouth.position = Vector2(
+		-40,
+		40 - texture.get_height()
+	)
+
+
+func _apply_expression() -> void:
+	eyes.position = Vector2(-40, -40)
+
+	_set_eyes(current_eyes)
+	_set_mouth_texture(current_mouth)
+
+	face.modulate = Color.WHITE
+
+	mouth_open = false
+	mouth_elapsed = 0.0
+	horror_elapsed = 0.0
+	horror_frame = 0
 
 
 func start() -> void:
@@ -212,34 +356,35 @@ func _play_blip(character: String) -> void:
 	voice.play()
 
 
+
 func _process(delta: float) -> void:
 	if typing:
 		type_elapsed += delta
 
-		var delay := maxf(
-			0.01,
-			typing_delay
-		)
+		while typing:
+			var delay := maxf(
+				0.01,
+				_character_delay(visible_count)
+			)
 
-		while (
-			type_elapsed >= delay
-			and typing
-		):
+			if type_elapsed < delay:
+				break
+
 			type_elapsed -= delay
 
-			visible_count += 1
-
 			var character := type_text.substr(
-				visible_count - 1,
+				visible_count,
 				1
 			)
+
+			visible_count += 1
 
 			_play_blip(character)
 
 			if visible_count >= type_text.length():
 				typing = false
 
-	# Choices werden separat geschrieben.
+	# Choices separat schreiben.
 	if choice.active:
 		choice_elapsed += delta
 
@@ -255,26 +400,46 @@ func _process(delta: float) -> void:
 				choice_visible + 1,
 				_choice_total_length()
 			)
-
+	# Countdown erst starten, wenn sämtliche
+	# Choices vollständig geschrieben sind.
+	if (
+		choice.active
+		and choice_visible >= _choice_total_length()
+	):
+		choice_confirm_lock_left = maxf(
+			0.0,
+			choice_confirm_lock_left - delta
+		)
 	_update_face(delta)
 
+	if state == "rainbow":
+		_update_rainbow_crashout(delta)
+
 	ink.queue_redraw()
+
+
 
 
 func _update_face(delta: float) -> void:
 	if not face.visible:
 		return
 
-	# Zwinkern beenden.
-	if wink_left > 0.0:
-		wink_left -= delta
+	# Reveal und Wink werden weiterhin
+	# ausschliesslich von _reveal_face gesteuert.
+	if state == "face_reveal":
+		return
 
-		if wink_left <= 0.0:
-			eyes.texture = EYES_IDLE
+	if _is_face_raging():
+		_update_horror_face(delta)
+		return
 
-	# Mundanimation nur beim Schreiben.
+	eyes.position = Vector2(-40, -40)
+	_set_eyes(current_eyes)
+
+	# Geschlossener Mund nach dem Tippen.
 	if not typing:
-		mouth.texture = MOUTH_SMILE
+		_set_mouth_texture(current_mouth)
+
 		mouth_elapsed = 0.0
 		mouth_open = false
 		return
@@ -283,14 +448,67 @@ func _update_face(delta: float) -> void:
 
 	if mouth_elapsed >= mouth_frame_duration:
 		mouth_elapsed = 0.0
-
 		mouth_open = not mouth_open
 
-		mouth.texture = (
-			MOUTH_TALK
-			if mouth_open
-			else MOUTH_SMILE
-		)
+		var texture_name := current_mouth
+
+		if mouth_open:
+			if current_mouth == "sad":
+				texture_name = "sadtalk"
+			else:
+				texture_name = "smiletalk"
+
+		_set_mouth_texture(texture_name)
+
+
+func _is_face_raging() -> bool:
+	if state == "rainbow":
+		return true
+
+	if page_fx == "rage":
+		return typing
+
+	if page_fx == "rage_break":
+		return typing and visible_count < 8
+
+	return false
+
+
+func _update_horror_face(
+	delta: float
+) -> void:
+	horror_elapsed += delta
+
+	if horror_elapsed < horror_frame_duration:
+		return
+
+	horror_elapsed = 0.0
+
+	horror_frame = (
+		horror_frame + 1
+	) % HORROR_MOUTHS.size()
+
+	# Vier Horror-Mundphasen.
+	_set_mouth_texture(
+		String(HORROR_MOUTHS[horror_frame])
+	)
+
+	# Zufällige Augentexturen.
+	_set_eyes(
+		String(EYE_NAMES.pick_random())
+	)
+
+	# Augen und Mund zittern unabhängig.
+	eyes.position = Vector2(-40, -40) + Vector2(
+		randi_range(-5, 5),
+		randi_range(-3, 3)
+	)
+
+	mouth.position += Vector2(
+		randi_range(-7, 7),
+		randi_range(-4, 4)
+	)
+
 
 
 # ==========================================
@@ -350,6 +568,19 @@ func _open_choices(
 
 	choice.start(options)
 
+	if _choices_stacked():
+		choice.command.columns = 1
+
+	# Wurde seit der letzten Choice
+	# mindestens ein Dialog geskippt?
+	if dialogue_was_skipped:
+		choice_confirm_lock_left = (
+			skipped_choice_lock_duration
+		)
+	else:
+		choice_confirm_lock_left = 0.0
+
+	dialogue_was_skipped = false
 
 func _choice_total_length() -> int:
 	var total := 0
@@ -376,49 +607,117 @@ func _on_choice_confirmed(
 		"hesitation_choice":
 			_begin_common_dialogue()
 
+		"identity_choice":
+			if index == 0:
+				_begin_pages(
+					IVData.route_one(),
+					"route_one"
+				)
+			else:
+				_begin_denial_route()
+
+		"hope_choice":
+			if index == 0:
+				_begin_pages(
+					IVData.route_three(),
+					"route_three"
+				)
+			else:
+				_begin_pages(
+					IVData.route_four(),
+					"battle"
+				)
+
+		"denial_choice":
+			if index == 0:
+				_begin_pages(
+					IVData.route_five(),
+					"battle"
+				)
+			else:
+				denial_loops += 1
+
+				var account_name := (
+					_get_local_account_name()
+				)
+
+				if (
+					denial_loops >= 10
+					and not account_name.is_empty()
+				):
+					_begin_pages(
+						IVData.crashout(account_name),
+						"crashout"
+					)
+				else:
+					_begin_denial_route()
+
+		"tutorial_choice":
+			if index == 0:
+				_request_battle()
+			else:
+				_begin_pages(
+					IVData.route_eight(),
+					"battle"
+				)
+
+
+func _begin_denial_route() -> void:
+	_begin_pages(
+		IVData.route_two(),
+		"route_two"
+	)
+
+
 
 # ==========================================
 # DIALOGUE ROUTES
 # ==========================================
 
 
+
 func _begin_hesitation_dialogue() -> void:
 	_begin_pages(
 		[
-			"Du wolltest eine andere\nEntscheidung treffen",
-			"Aber es gab keine andere\nEntscheidung",
-			"Was geschieht,\nwird unumkehrbar.",
-			""
+			{
+				"text":
+					"Du wolltest eine andere\n" +
+					"Entscheidung treffen"
+			},
+			{
+				"text":
+					"Aber es gab keine andere\n" +
+					"Entscheidung"
+			},
+			{
+				"text":
+					"Was geschieht,\n" +
+					"wird unumkehrbar."
+			},
+			{
+				"text": ""
+			}
 		],
 		"hesitation"
 	)
 
-
 func _begin_common_dialogue() -> void:
 	_begin_pages(
-		[
-			"Exzellente Frage",
-			"Ich bin...",
-			"",
-			"Ähm..",
-			"Äh- Also...",
-			""
-		],
+		IVData.before_reveal(suppressed_will),
 		"common"
 	)
 
 
+
 func _begin_pages(
-	new_pages: Array[String],
+	new_pages: Array[Dictionary],
 	group: String
 ) -> void:
-	# Hallo Ari verschwindet im selben Frame,
-	# in dem die neue Seite beginnt.
 	greeting_visible = false
 
 	state = "pages"
 
-	pages = new_pages.duplicate()
+	pages = new_pages.duplicate(true)
 	page_group = group
 	page_index = 0
 
@@ -426,9 +725,28 @@ func _begin_pages(
 
 
 func _show_current_page() -> void:
-	page_text = pages[page_index]
+	var data: Dictionary = pages[page_index]
 
+	page_text = String(
+		data.get("text", "")
+	)
+
+	current_eyes = String(
+		data.get("eyes", "idle")
+	)
+
+	current_mouth = String(
+		data.get("mouth", "smile")
+	)
+
+	page_fx = String(
+		data.get("fx", "")
+	)
+
+	_apply_expression()
 	_begin_typing(page_text)
+
+
 
 
 func _advance_page() -> void:
@@ -438,7 +756,13 @@ func _advance_page() -> void:
 		_show_current_page()
 		return
 
+	if page_group == "battle":
+		_request_battle()
+		return
+
 	page_text = ""
+	page_fx = ""
+
 	_begin_typing("")
 
 	match page_group:
@@ -450,6 +774,27 @@ func _advance_page() -> void:
 
 		"common":
 			_reveal_face()
+
+		"route_one":
+			_open_choices(
+				["Hoffentlich?", "Warum bist du hier?"],
+				"hope_choice"
+			)
+
+		"route_two":
+			_open_choices(
+				["Achso okay", "Nö"],
+				"denial_choice"
+			)
+
+		"route_three":
+			_open_choices(
+				["Okay...", "Kein Bedarf"],
+				"tutorial_choice"
+			)
+
+		"crashout":
+			_begin_rainbow_crashout()
 
 
 # ==========================================
@@ -464,7 +809,7 @@ func _reveal_face() -> void:
 	face.modulate = Color.BLACK
 
 	eyes.texture = EYES_IDLE
-	mouth.texture = MOUTH_SMILE
+	_set_mouth_texture(current_mouth)
 
 	face.show()
 
@@ -573,27 +918,128 @@ func _draw_line(
 		)
 
 
+
 func _draw_page() -> void:
-	var remaining := visible_count
-
 	var lines := page_text.split("\n")
+	var global_index := 0
 
-	for i in range(lines.size()):
-		var line: String = lines[i]
+	for line_index in range(lines.size()):
+		var line: String = lines[line_index]
 
-		_draw_centered_line(
-			line,
-			first_line_y + i * LINE_HEIGHT,
-			maxi(0, remaining),
-			Color.WHITE
+		var start_x := (
+			160.0
+			- line.length() * CHAR_WIDTH * 0.5
 		)
 
-		remaining -= line.length() + 1
+		for i in range(line.length()):
+			var index := global_index + i
+
+			if index >= visible_count:
+				break
+
+			var character := line.substr(i, 1)
+
+			var glyph_position := Vector2(
+				start_x + i * CHAR_WIDTH,
+				first_line_y +
+				line_index * LINE_HEIGHT
+			)
+
+			var shake_amount := (
+				_character_shake(index)
+			)
+
+			if shake_amount > 0.0:
+				glyph_position += Vector2(
+					randf_range(
+						-shake_amount,
+						shake_amount
+					),
+					randf_range(
+						-shake_amount,
+						shake_amount
+					)
+				)
+
+			glyph_position = glyph_position.round()
+
+			if _is_red_character(index):
+				_draw_glowing_character(
+					character,
+					glyph_position
+				)
+			else:
+				ink.draw_char(
+					FONT,
+					glyph_position,
+					character,
+					FONT_SIZE,
+					Color.WHITE
+				)
+
+		global_index += line.length() + 1
+
+
+func _draw_glowing_character(
+	character: String,
+	glyph_position: Vector2
+) -> void:
+	if character == " ":
+		return
+
+	var t := float(
+		Time.get_ticks_msec()
+	) / 1000.0
+
+	var pulse := 0.85 + sin(t * 4.0) * 0.15
+
+	for radius in [3, 2, 1]:
+		var glow := RED_TEXT
+
+		glow.a = (
+			0.22 / float(radius)
+		) * pulse
+
+		for direction in [
+			Vector2.LEFT,
+			Vector2.RIGHT,
+			Vector2.UP,
+			Vector2.DOWN,
+			Vector2(-1, -1),
+			Vector2(1, -1),
+			Vector2(-1, 1),
+			Vector2(1, 1)
+		]:
+			ink.draw_char(
+				FONT,
+				glyph_position +
+				direction * float(radius),
+				character,
+				FONT_SIZE,
+				glow
+			)
+
+	ink.draw_char(
+		FONT,
+		glyph_position,
+		character,
+		FONT_SIZE,
+		RED_TEXT
+	)
+
+func _choices_stacked() -> bool:
+	for option in choice.options:
+		if option.length() > 15:
+			return true
+
+	return false
+	
+	
+
 
 
 func _draw_choices() -> void:
 	var remaining := choice_visible
-
 	var options := choice.options
 
 	for i in range(options.size()):
@@ -604,16 +1050,21 @@ func _draw_choices() -> void:
 		if i == choice.get_selected_index():
 			color = Color("#484390")
 
-		var count := maxi(
-			0,
-			remaining
-		)
+		var count := maxi(0, remaining)
 
 		if options.size() == 1:
-			# Einzelne Choice in der Box zentrieren.
 			_draw_centered_line(
 				value,
 				first_line_y + LINE_HEIGHT,
+				count,
+				color
+			)
+
+		elif _choices_stacked():
+			_draw_centered_line(
+				value,
+				first_line_y +
+				i * LINE_HEIGHT,
 				count,
 				color
 			)
@@ -640,21 +1091,228 @@ func _draw_choices() -> void:
 		remaining -= value.length()
 
 
+func _get_local_account_name() -> String:
+	var account_name := ""
+
+	match OS.get_name():
+		"macOS":
+			account_name = OS.get_environment(
+				"USER"
+			)
+
+			if account_name.is_empty():
+				account_name = OS.get_environment(
+					"LOGNAME"
+				)
+
+		"Windows":
+			account_name = OS.get_environment(
+				"USERNAME"
+			)
+
+		_:
+			return ""
+
+	return account_name.replace(
+		"\n", ""
+	).replace(
+		"\r", ""
+	).replace(
+		"\t", ""
+	).strip_edges()
+
+
+
+func _begin_rainbow_crashout() -> void:
+	state = "rainbow"
+
+	choice.stop()
+
+	page_text = ""
+	page_fx = ""
+
+	typing = false
+
+	rainbow_elapsed = 0.0
+	laugh_elapsed = 0.0
+	horror_elapsed = 0.0
+
+	face.show()
+	eyes.show()
+
+
+func _update_rainbow_crashout(
+	delta: float
+) -> void:
+	rainbow_elapsed += delta
+	laugh_elapsed += delta
+	# EXTREMER POSITIONSWECHSEL
+	rainbow_teleport_elapsed += delta
+
+	if rainbow_teleport_elapsed >= rainbow_teleport_interval:
+		rainbow_teleport_elapsed = 0.0
+
+		rainbow_target = Vector2(
+			randf_range(48.0, 272.0),
+			randf_range(48.0, 112.0)
+		).round()
+
+	# Zusätzliches Zittern des gesamten Gesichts.
+	face.position = (
+		rainbow_target + Vector2(
+			randf_range(
+				-rainbow_shake_strength,
+				rainbow_shake_strength
+			),
+			randf_range(
+				-rainbow_shake_strength,
+				rainbow_shake_strength
+			)
+		)
+	).round()
+	# Kontinuierlicher RGB-Farbwechsel.
+	var hue := fposmod(
+		rainbow_elapsed * 1.5,
+		1.0
+	)
+
+	face.modulate = Color.from_hsv(
+		hue,
+		1.0,
+		1.0
+	)
+
+	# Schnelle Voice-Blips als vorläufiges
+	# verzerrtes Lachen.
+	if laugh_elapsed >= 0.12:
+		laugh_elapsed = 0.0
+
+		_play_blip("H")
+
+		voice.pitch_scale = maxf(
+			0.1,
+			voice_pitch + randf_range(-0.25, 0.4)
+		)
+
+	# Nach vier Sekunden Spiel beenden.
+	if rainbow_elapsed >= rainbow_duration:
+		state = "exiting"
+
+		get_tree().quit()
+
+func _request_battle() -> void:
+	choice.stop()
+
+	typing = false
+	state = "battle_pending"
+
+	_set_mouth_texture(current_mouth)
+
+	print("[IV] Tutorial battle requested.")
+
+	battle_requested.emit()
+	
+	
+
+
+func _is_red_character(
+	index: int
+) -> bool:
+	match page_fx:
+		"rage":
+			return true
+
+		"rage_break":
+			return index < 8
+
+		"promise":
+			var start_index := type_text.find(
+				"NIE WIEDER"
+			)
+
+			return (
+				start_index >= 0
+				and index >= start_index
+				and index < start_index + 10
+			)
+
+	return false
+
+
+func _character_delay(
+	index: int
+) -> float:
+	if page_fx in ["slow", "threat"]:
+		return dramatic_typing_delay
+
+	if page_fx == "promise":
+		if _is_red_character(index):
+			return dramatic_typing_delay
+
+	if page_fx in ["rage", "rage_break"]:
+		if _is_red_character(index):
+			return 0.08
+
+	return typing_delay
+
+
+func _character_shake(
+	index: int
+) -> float:
+	if page_fx == "threat":
+		return 2.0
+
+	if page_fx in ["rage", "rage_break"]:
+		if _is_red_character(index):
+			return 3.0
+
+	return 0.0
+
+
 # ==========================================
 # INPUT
 # ==========================================
 
 
+
+
 func handle_input(event: InputEvent) -> void:
-	# Während Bewegungen und Reveal kein Input.
-	if state in ["lowering", "face_reveal"]:
+	# Unskippable Animationssequenzen.
+	if state in [
+		"lowering",
+		"face_reveal",
+		"rainbow",
+		"exiting",
+		"battle_pending"
+	]:
 		return
 
+	# Laufenden Dialog sofort fertigschreiben.
 	if typing:
+		if event.is_action_pressed("interact"):
+			visible_count = type_text.length()
+			typing = false
+			type_elapsed = 0.0
+
+			dialogue_was_skipped = true
+
+			voice.stop()
+			_set_mouth_texture(current_mouth)
+
+			ink.queue_redraw()
+
 		return
 
 	if choice.active:
 		if choice_visible < _choice_total_length():
+			return
+
+		# Nur Interact blockieren.
+		# Navigation bleibt möglich.
+		if (
+			choice_confirm_lock_left > 0.0
+			and event.is_action_pressed("interact")
+		):
 			return
 
 		choice.handle_input(event)
@@ -671,6 +1329,15 @@ func handle_input(event: InputEvent) -> void:
 			_advance_page()
 
 		"identity":
-			# Hier setzen wir später den
-			# restlichen IV-Dialog fort.
-			pass
+			page_text = ""
+			page_fx = ""
+
+			_begin_typing("")
+
+			_open_choices(
+				[
+					"I-Ich hab eine innere Stimme?",
+					"Nein"
+				],
+				"identity_choice"
+			)

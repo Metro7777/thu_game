@@ -612,7 +612,7 @@ func _on_argument_battle_finished(
 
 		black.position = Vector2.ZERO
 		black.size = Vector2(320, 240)
-		black.color = Color.BLACK
+		black.color = Color.WHITE
 		black.z_index = 100
 
 		argument_battle_layer.add_child(black)

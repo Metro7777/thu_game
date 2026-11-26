@@ -601,7 +601,8 @@ func start_story_mother_battle(
 
 
 func _on_argument_battle_finished(
-	battle: Control
+	battle: Control,
+	_story_battle: bool
 ) -> void:
 	if String(battle.get("battle_result")) == "scene3_ready":
 		# Schwarzblende während des Roomwechsels

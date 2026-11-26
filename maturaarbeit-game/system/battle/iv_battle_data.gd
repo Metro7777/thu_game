@@ -250,3 +250,23 @@ static func origin() -> Array[Dictionary]:
 			"grin", "smile", "all"
 		)
 	]
+
+static func scene3_intro() -> Array[Dictionary]:
+	return [
+		p("Reisen wir mal ein paar Jahre weiter."),
+
+		p("Lange nach deiner Kindheit, du warst ungefähr..."),
+
+		p("13 Jahre alt."),
+
+		p("Erinnerst du dich? Das ist das eine Mal mit dem Staubsauger, Ari."),
+
+		p(
+			"Ich könnte dir unzählige Erinnerungen darüber aufzählen, wie es zu deiner ENTSCHEIDUNG kam, aber diese hier ist die aufschlussreichste",
+			"idle", "smile", "decision"
+		),
+
+		p("Es war der eine Tag zuhause, nach der Schule"),
+
+		p("Der Tag, seit welchem du nie wieder staubsaugen wolltest.")
+	]

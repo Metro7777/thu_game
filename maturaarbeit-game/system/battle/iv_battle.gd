@@ -123,15 +123,29 @@ func _talk(dialogue: Array[Dictionary], next: String) -> void:
 		if bool(original.get("ari", false)):
 			source = "Ari: " + source
 
-		for part in _battle_pages(source, 30):
+		var parts := _battle_pages(source, 30)
+
+		if stage == "scene3_intro":
+			var combined := "&".join(
+				PackedStringArray(parts)
+			)
+
+			parts.clear()
+			parts.append(combined)
+
+		for part in parts:
 			var data: Dictionary = original.duplicate(true)
 			var text: String = part
 			match String(data.get("fx", "")):
 				"decision":
-					text = text.replace("Entscheidung", "\\T3\\c#FF3030Entscheidung\\c0\\T0")
+					for word in ["Entscheidung", "ENTSCHEIDUNG"]:
+						text = text.replace(
+							word,
+							"\\T3\\c#FF3030" + word + "\\c0\\T0"
+						)
 				"all":
 					text = text.replace("A L L E S", "^3\\T1A L L E S")
-			if stage == "truth":
+			if stage in ["truth", "scene3_intro"]:
 				text = "\\ac" + text
 			page_data.append(data)
 			messages.append(text + "/")
@@ -147,7 +161,20 @@ func _on_iv_page_started(index: int) -> void:
 	var data: Dictionary = page_data[index]
 	writer.center_each_line = (
 		String(data.get("fx", "")) == "all"
+		or stage == "scene3_intro"
 	)
+
+	if stage == "scene3_intro":
+		var line_count := writer.text.split("&").size()
+
+		var text_height := (
+			float(line_count - 1) * writer.vspace
+			+ FONT.get_height(FONT_SIZE)
+		)
+
+		writer.position.y = roundf(
+			120.0 - text_height * 0.5
+		)
 	current_eyes = String(data.get("eyes", "idle"))
 	current_mouth = String(data.get("mouth", "smile"))
 	highlight_target = String(data.get("target", ""))
@@ -573,19 +600,53 @@ func _begin_truth() -> void:
 
 func _white_out() -> void:
 	phase = "iv_whiteout"
+
 	_stop_writer()
 	iv_voice.stop()
+
 	var white := ColorRect.new()
+
 	white.size = Vector2(320, 240)
 	white.color = Color(1, 1, 1, 0)
 	white.z_index = 10
 	white.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
 	add_child(white)
+
 	var tween := create_tween()
-	tween.tween_property(white, "color:a", 1.0, 1.8)
+
+	tween.tween_property(
+		white,
+		"color:a",
+		1.0,
+		1.8
+	)
+
 	await tween.finished
 	await get_tree().create_timer(0.75).timeout
-	finished.emit()
+
+	stage = "scene3_intro"
+
+	# Sämtliche Battle-UI ausblenden.
+	battle_panel.hide()
+
+	for panel in tab_panels:
+		panel.hide()
+
+	timer_background.hide()
+	timer_fill.hide()
+
+	# Schwarzer Text auf weissem Hintergrund.
+	writer.default_color = Color.BLACK
+	writer.custom_rate_multiplier = 1.0
+
+	queue_redraw()
+	white.queue_free()
+
+	_talk(
+		IVData.scene3_intro(),
+		"load_scene3"
+	)
 
 
 func _on_choice_selected(choice_set: int, option_index: int, option: String) -> void:
@@ -651,6 +712,13 @@ func _advance_iv_dialogue() -> void:
 			_story_menu(["Aber woher weißt du das alles?"], "origin")
 		"whiteout":
 			_white_out()
+		"load_scene3":
+			phase = "iv_whiteout"
+
+			_stop_writer()
+			iv_voice.stop()
+
+			finished.emit()
 
 
 # VISUELLE SPEZIALISIERUNG: vorhandene UI, modulare Highlight-Farbe.
@@ -743,12 +811,23 @@ func _battle_background_color() -> Color:
 
 
 func _draw() -> void:
+	if stage == "scene3_intro":
+		draw_rect(
+			Rect2(0, 0, 320, 240),
+			Color.WHITE
+		)
+		return
+
 	if stage == "truth":
-		draw_rect(Rect2(0, 0, 320, 240), Color.BLACK)
+		draw_rect(
+			Rect2(0, 0, 320, 240),
+			Color.BLACK
+		)
+
 		_draw_enemy()
 		return
-	super._draw()
 
+	super._draw()
 
 func _process(delta: float) -> void:
 	if writer.dialogue_choice.active:
@@ -827,6 +906,6 @@ func _input(event: InputEvent) -> void:
 	# Reine Story-Choices nicht als Tab-Navigation interpretieren.
 	if phase == "argument" and menu_kind in ["origin", "relearn", "demo_mode"]:
 		return
-	if stage == "truth":
+	if stage in ["truth", "scene3_intro"]:
 		return
 	super._input(event)

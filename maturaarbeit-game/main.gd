@@ -4,7 +4,9 @@ signal subscene_start_requested(subscene_id: String)
 signal subscene_terminated(subscene_id: String)
 signal scene3_requested
 
-@export var scene3_room: PackedScene
+@export var scene3_room: PackedScene = preload(
+	"res://Levels/room_3_0.tscn"
+)
 const DEV_ADDRESS := "dev"
 const MotherBattleScript = preload(
 	"res://system/battle/mother_battle.gd"

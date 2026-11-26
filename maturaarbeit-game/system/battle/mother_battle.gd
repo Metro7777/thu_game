@@ -15,8 +15,14 @@ const IV_VOICE_BLIPS: Array[AudioStream] = [
 @export var iv_pitch_variation := 0.067
 @export var iv_typing_delay := 0.18
 @export var iv_voice_pitch := 0.567
-@export var iv_voice_volume := 0.0
+@export var iv_voice_volume := -3.0
 @export var iv_voice_sound: AudioStream
+
+const IVIntroScript = preload(
+	"res://system/stages/scene2_5_iv.gd"
+)
+
+var iv_intro_controller: Node2D
 var escalation_heal_target := 0.0
 var escalation_last_page := -1
 var escalation_bar_width := 9.0
@@ -1177,7 +1183,7 @@ func _finish_escalation() -> void:
 	# Zwei Sekunden vollstaendige Dunkelheit.
 	await get_tree().create_timer(2.0).timeout
 
-	_show_iv_greeting()
+	_start_iv_intro()
 
 func start_iv_voice_test() -> void:
 	start("muettoh_preview")
@@ -1196,7 +1202,32 @@ func start_iv_voice_test() -> void:
 		"Consectetur adipiscing elit.\n" +
 		"Sed do eiusmod tempor."
 	)
+func _start_iv_intro() -> void:
+	_stop_writer()
 
+	iv_intro_controller = IVIntroScript.new()
+
+	iv_intro_controller.set(
+		"voice_pitch", iv_voice_pitch
+	)
+
+	iv_intro_controller.set(
+		"pitch_variation", iv_pitch_variation
+	)
+
+	iv_intro_controller.set(
+		"typing_delay", iv_typing_delay
+	)
+
+	iv_intro_controller.set(
+		"voice_volume", iv_voice_volume
+	)
+
+	add_child(iv_intro_controller)
+
+	iv_intro_controller.call("start")
+	
+	
 func _show_iv_greeting(value: String = "Hallo Ari.") -> void:
 	iv_greeting = Label.new()
 
@@ -1295,10 +1326,17 @@ func _input(event: InputEvent) -> void:
 	if phase == "iv_intro":
 		if key.keycode == KEY_ESCAPE and allow_abort:
 			super._input(event)
-		else:
-			get_viewport().set_input_as_handled()
+			return
 
+		if is_instance_valid(iv_intro_controller):
+			iv_intro_controller.call(
+				"handle_input",
+				event
+			)
+
+		get_viewport().set_input_as_handled()
 		return
+		
 	if _handle_dev_battle_shortcut(key):
 		return
 

@@ -14,6 +14,7 @@ const IV_VOICE_BLIPS: Array[AudioStream] = [
 
 @export var iv_pitch_variation := 0.067
 @export var iv_typing_delay := 0.12
+@export var iv_battle_typing_delay := 0.035
 @export var iv_voice_pitch := 0.567
 @export var iv_voice_volume := -7.0
 @export var iv_voice_sound: AudioStream
@@ -50,9 +51,6 @@ var mother_effects: Array = []
 var rally_damage := 0.0
 var pending_ultimatum_damage := 0.0
 
-var used_memories: Array[String] = []
-var memory_choices: Array = []
-var memory_return_phase := ""
 var iv_word_frozen := false
 var iv_shattering := false
 var iv_shatter_progress := 0.0
@@ -99,8 +97,6 @@ func start(
 	wut_active = false
 	wut_notice_pending = false
 
-	used_memories.clear()
-	memory_choices.clear()
 	iv_suppressed_will = (
 		opening_argument_id == "suppression"
 	)
@@ -316,7 +312,7 @@ func _fail(
 	# WUT deaktiviert DEFEND.
 	if (
 		wut_active
-		and seen_observations.has("WUT")
+		and not wut_notice_pending
 	):
 		defend_active = false
 
@@ -372,7 +368,7 @@ func _observation_available(index: int) -> bool:
 	var trait_data: Dictionary = traits[index]
 
 	if String(trait_data.get("name", "")) == "WUT":
-		return wut_active
+		return wut_active and not wut_notice_pending
 
 	return super._observation_available(index)
 
@@ -380,130 +376,6 @@ func _observation_available(index: int) -> bool:
 # ==========================================
 # MEMORY
 # ==========================================
-
-func _show_items() -> void:
-	_stop_writer()
-	_reset_writer_layout()
-
-	writer.single_choice_bottom_right = false
-	writer.battle_long_choices = true
-
-	memory_choices.clear()
-
-	var options: Array[String] = []
-	var memories: Array = opponent.get("memories", [])
-
-	for value in memories:
-		var memory: Dictionary = value
-		var id := String(memory["id"])
-
-		if id in used_memories:
-			continue
-
-		memory_choices.append(memory)
-
-		options.append(
-			"%s (+%d%% WILLE)" % [
-				String(memory["name"]),
-				int(memory["heal"])
-			]
-		)
-
-	if options.is_empty():
-		_show_message(
-			"Keine Erinnerungen übrig."
-		)
-		return
-
-	options.append("Zurück")
-
-	var messages: Array[String] = [
-		"\\C%d" % options.size()
-	]
-
-	var choice_sets: Array = [
-		{
-			"id": "battle_memory",
-			"options": options
-		}
-	]
-
-	writer.start(messages, choice_sets)
-
-
-func _use_memory(index: int) -> void:
-	# Back.
-	if index >= memory_choices.size() or index < 0:
-		phase = memory_return_phase
-		_switch_battle_tab(0)
-		return
-
-	phase = "memory_notice"
-
-	# Keine Memory verschwenden,
-	# solange Ari bereits 100% WILL hat.
-	if player_conviction >= 100.0:
-		_show_message(
-			"Dein Wille ist bei 100%!"
-		)
-		return
-
-	var memory: Dictionary = memory_choices[index]
-	var id := String(memory["id"])
-
-	if id in used_memories:
-		_show_message("Erinnerung bereits genutzt.")
-		return
-
-	used_memories.append(id)
-
-	var before := player_conviction
-
-	player_conviction = minf(
-		100.0,
-		player_conviction + float(memory["heal"])
-	)
-
-	var restored := roundi(
-		player_conviction - before
-	)
-
-	var pages := _pages_for_text(
-		String(memory["description"])
-	)
-
-	pages.append(
-		"* \\c#50FF75+%d%% WILLE\\c0 regeneriert!" % restored
-	)
-
-	_show_mother_pages(pages)
-
-
-func _on_choice_selected(
-	choice_set: int,
-	option_index: int,
-	option: String
-) -> void:
-	if (
-		active_tab == 2
-		and phase in ["argument", "intermission"]
-	):
-		memory_return_phase = phase
-		phase = "memory_resolving"
-
-		call_deferred(
-			"_use_memory",
-			option_index
-		)
-
-		return
-
-	super._on_choice_selected(
-		choice_set,
-		option_index,
-		option
-	)
-
 
 # ==========================================
 # DIALOGUE LAYOUT
@@ -576,38 +448,11 @@ func _show_mother_pages(
 	writer.start(messages)
 
 
-func _show_choices(
-	prompt: String,
-	options: Array
-) -> void:
-	# Andere Battle-Menüs behalten ihr Layout.
+func _show_choices(prompt: String, options: Array) -> void:
 	if phase != "counter":
 		super._show_choices(prompt, options)
 		return
-
-	_stop_writer()
-	_reset_writer_layout()
-
-	writer.single_choice_bottom_right = false
-	writer.battle_long_choices = true
-
-	var messages: Array[String] = []
-
-	for page in _pages_for_text(prompt):
-		messages.append(page + "/")
-
-	messages.append(
-		"\\C%d" % options.size()
-	)
-
-	var choice_sets: Array = [
-		{
-			"id": "mother_counter",
-			"options": options
-		}
-	]
-
-	writer.start(messages, choice_sets)
+	_show_vertical_battle_choices(prompt, options, "mother_counter")
 
 
 # ==========================================
@@ -1280,7 +1125,7 @@ func _start_iv_battle() -> void:
 	)
 
 	iv_battle_controller.set(
-		"typing_delay", iv_typing_delay
+		"typing_delay", iv_battle_typing_delay
 	)
 
 	add_child(iv_battle_controller)
@@ -1294,8 +1139,6 @@ func _start_iv_battle() -> void:
 	iv_battle_controller.call(
 		"start_tutorial"
 	)
-
-
 
 
 func _on_iv_scene_finished() -> void:
@@ -1432,8 +1275,7 @@ func _input(event: InputEvent) -> void:
 	# Spezielle Dialogzustände.
 	if phase in [
 		"mother_ultimatum",
-		"mother_escalation",
-		"memory_notice"
+		"mother_escalation"
 	]:
 		if (
 			event.is_action_pressed("interact")
@@ -1453,41 +1295,12 @@ func _input(event: InputEvent) -> void:
 				"mother_escalation":
 					_finish_escalation()
 
-				"memory_notice":
-					phase = memory_return_phase
-					_show_items()
-					_refresh_tabs()
 
 		# Nicht finale Dialogseiten werden
 		# weiterhin vom Writer verarbeitet.
 		return
 
 	if phase in ["argument", "intermission"]:
-
-		# MEMORY-Tab entsperren.
-		if active_tab == 2 and tab_focused:
-			if (
-				event.is_action_pressed("move_down")
-				or event.is_action_pressed("interact")
-			):
-				if memory_choices.is_empty():
-					_reject_unavailable_tab()
-				else:
-					tab_focused = false
-					_refresh_tabs()
-
-				get_viewport().set_input_as_handled()
-				return
-
-		# Innerhalb der MEMORY-Liste nach oben.
-		if (
-			active_tab == 2
-			and not tab_focused
-			and writer.dialogue_choice.active
-			and event.is_action_pressed("move_up")
-			and writer.dialogue_choice.get_selected_index() > 0
-		):
-			return
 
 		# Mehrseitige Observation-Details.
 		if (

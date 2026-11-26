@@ -127,15 +127,15 @@ static func lessons() -> Array[Dictionary]:
 				"Nicht jeder Mensch argumentiert auf dieselbe Weise.",
 				"Deine Mutter besass Eigenschaften, die deinen Argument-Kampf beeinflussen konnten.",
 				"Mit OBSERVE kannst du solche Eigenschaften erkennen.",
-				"Ihre Effekte treten allerdings erst dann in Kraft, wenn du sie tatsächlich bemerkt hast.",
-				"Es reicht also nicht, dass eine neue Beobachtung verfügbar ist. Du musst sie dir ansehen.",
+				"Sobald eine neue Beobachtung freigeschaltet ist, tritt ihr Effekt in Kraft.",
+				"Du musst die Beobachtung nicht erst ansehen. Unter OBSERVE kannst du nachlesen, was sich geändert hat.",
 				"Manche Eigenschaften können deinem Gegner helfen.",
 				"Andere können dir eine Schwäche deines Gegenübers offenbaren.",
 				"Du musst nur aufmerksam genug sein."
 			],
 			"Wann tritt ein OBSERVE-Effekt in Kraft?",
 			[
-				"Sobald ich ihn bemerkt habe.",
+				"Sobald er freigeschaltet ist.",
 				"Direkt zu Beginn des Kampfes.",
 				"Sobald ich DEFEND wähle.",
 				"Erst nach dem Kampf."
@@ -147,15 +147,17 @@ static func lessons() -> Array[Dictionary]:
 			"Was ist MEMORY?",
 			[
 				"Hier findest du Erinnerungen, die dir während eines Argument-Kampfes helfen können.",
-				"Als du damals diesen Eistee wolltest, erinnertetest du dich an seine Werbung.",
-				"Solche Erinnerungen können deinen WILL regenerieren.",
-				"Manche Erinnerungen können dich sogar an ein Argument erinnern, das dir nicht mehr zur Verfügung steht.",
+				"Als du damals den limitierten Eistee wolltest, erinnertest du dich an seine Werbung.",
+				"Die Erinnerung an den limitierten Eistee spornte deinen Argumentationswillen noch einmal an.",
+				"Die Motivation, dein Ziel zu erreichen, stärkte deinen WILL und liess ihn wieder wachsen.",
+				"So können Erinnerungen deinen WILL regenerieren.",
+				"Manche Erinnerungen können dir sogar ein neues Startargument geben.",
 				"Eine Erinnerung kannst du normalerweise nur 1 Mal pro Argument-Kampf verwenden.",
 				"Nutze deine Erinnerungen also mit Bedacht, Ari."
 			],
 			"Wie können Erinnerungen dir helfen?",
 			[
-				"WILL oder Argumente zurückholen",
+				"WILL heilen oder neue Argumente",
 				"Den Gegner sofort besiegen",
 				"Alle Antworten richtig machen",
 				"Unendlich viel Zeit erhalten"

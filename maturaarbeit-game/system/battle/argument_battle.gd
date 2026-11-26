@@ -32,7 +32,10 @@ var battle_result: String = ""
 var thinking_dot_elapsed := 0.0
 var argue_active := false
 var choosing_start_mode := true
-var seen_observations: Dictionary = {}
+var battle_memory_used: Array[String] = []
+var battle_memory_choices: Array[Dictionary] = []
+var used_start_argument_ids: Array[String] = []
+var battle_memory_return_phase := ""
 var defend_active := false
 var defend_bonus_pending := false
 
@@ -186,7 +189,7 @@ func start(
 	defend_active = false
 	argue_active = false
 	defend_bonus_pending = false
-	seen_observations.clear()
+	_reset_battle_memories()
 
 	if opponent.is_empty():
 		push_error("Unknown battle opponent: " + opponent_id)
@@ -257,6 +260,8 @@ func _reset_writer_layout() -> void:
 	writer.battle_observation_choices = false
 	writer.vspace = DialogueWriter.DEFAULT_VSPACE
 	writer.compact_choices = true
+	writer.battle_long_choices = false
+	writer.single_choice_bottom_right = false
 
 
 func _show_message(value: String) -> void:
@@ -286,9 +291,9 @@ func _show_choices(prompt: String, options: Array) -> void:
 	for option in options:
 		display_options.append(String(option))
 
-	# Der bestehende Writer braucht mindestens 2 Choices.
 	if display_options.size() == 1:
-		display_options.append("[Keine weitere Option]")
+		_show_vertical_battle_choices(prompt, display_options)
+		return
 
 	if display_options.size() < 2:
 		return
@@ -398,7 +403,7 @@ func _show_argument_menu() -> void:
 	if choosing_start_mode:
 		_show_choices(
 			"Du bist am Zug.&Wähle dein Vorgehen.",
-			["ARGUE", "DEFEND"]
+			_start_mode_options()
 		)
 		return
 
@@ -422,8 +427,11 @@ func _show_argument_menu() -> void:
 
 
 func _resolve_start_mode(index: int) -> void:
-	match index:
-		0:
+	var modes := _start_mode_options()
+	if index < 0 or index >= modes.size():
+		return
+	match modes[index]:
+		"ARGUE":
 			# ARGUE
 			if player_arguments.is_empty():
 				phase = "no_arguments_notice"
@@ -437,7 +445,7 @@ func _resolve_start_mode(index: int) -> void:
 			choosing_start_mode = false
 			_show_argument_menu()
 
-		1:
+		"DEFEND":
 			# DEFEND
 			if enemy_arguments.is_empty():
 				phase = "defend_unavailable_notice"
@@ -502,6 +510,12 @@ func _on_choice_selected(
 	_option: String
 ) -> void:
 
+	if active_tab == 2 and phase in ["argument", "intermission"]:
+		battle_memory_return_phase = phase
+		phase = "memory_resolving"
+		call_deferred("_use_battle_memory", option_index)
+		return
+
 	if (
 		active_tab == 1
 		and phase in ["argument", "intermission"]
@@ -556,10 +570,16 @@ func _on_choice_selected(
 
 
 func _start_turn_with_mode(index: int) -> void:
+	var modes := _start_mode_options()
+	if index < 0 or index >= modes.size():
+		return
+	var mode: String = modes[index]
 	_start_turn("player")
-
 	if phase == "argument":
-		_resolve_start_mode(index)
+		var new_modes := _start_mode_options()
+		var new_index := new_modes.find(mode)
+		if new_index >= 0:
+			_resolve_start_mode(new_index)
 
 
 func _resolve_selection(
@@ -602,6 +622,9 @@ func _choose_argument(index: int) -> void:
 	var pool_index: int = offered_argument_indices[index]
 
 	current_argument = player_arguments[pool_index]
+	var used_id := String(current_argument.get("id", ""))
+	if not used_id.is_empty():
+		used_start_argument_ids.append(used_id)
 	player_arguments.remove_at(pool_index)
 
 	# Offensiver ARGUE-Bonus.
@@ -614,7 +637,6 @@ func _choose_argument(index: int) -> void:
 	chain_step = 0
 
 	_begin_enemy_thinking()
-
 
 
 # ==================================================
@@ -777,19 +799,11 @@ func _choose_counter(index: int) -> void:
 # ==================================================
 
 func _trait_active(trait_name: String) -> bool:
-	if not seen_observations.has(trait_name):
-		return false
 	var traits: Array = opponent.get("traits", [])
-
-	for trait_variant in traits:
-		var trait_data: Dictionary = trait_variant
-
-		if (
-			String(trait_data.get("name", "")) == trait_name
-			and round_number >= int(trait_data.get("round", 999))
-		):
-			return true
-
+	for i in range(traits.size()):
+		var trait_data: Dictionary = traits[i]
+		if String(trait_data.get("name", "")) == trait_name:
+			return _observation_available(i)
 	return false
 
 
@@ -1146,9 +1160,6 @@ func _show_observation_detail(index: int) -> void:
 	observation_detail_index = index
 
 	var trait_data: Dictionary = traits[index]
-	seen_observations[
-		String(trait_data.get("name", ""))
-	] = true
 	var effect_lines: Array = trait_data.get(
 		"effect_lines",
 		[]
@@ -1185,12 +1196,6 @@ func _show_observation_detail(index: int) -> void:
 	# Nach start(), weil der Writer beim Start
 	# den normalen Zeilenabstand wiederherstellt.
 	writer.vspace = 15.0
-
-
-
-func _show_items() -> void:
-	_show_message("Keine Erinnerungen verfügbar.")
-
 
 
 func _switch_battle_tab(next_tab: int) -> void:
@@ -1471,6 +1476,12 @@ func _input(event: InputEvent) -> void:
 		finished.emit()
 		return
 
+	if phase == "memory_notice":
+		if event.is_action_pressed("interact") and writer.halted and writer.ending:
+			get_viewport().set_input_as_handled()
+			_return_from_battle_memory()
+		return
+
 	if phase == "ended":
 		if (
 			event.is_action_pressed("interact")
@@ -1554,14 +1565,15 @@ func _input(event: InputEvent) -> void:
 			event.is_action_pressed("move_down")
 			or event.is_action_pressed("interact")
 		):
-			# OBSERVE noch vollständig gesperrt.
-			if active_tab == 1 and not _observation_available(0):
+			# Ein leerer Tab darf nie den Fokus verlieren.
+			if not writer.dialogue_choice.active:
+				if event.is_action_pressed("interact") and writer.is_processing() and (not writer.halted or not writer.ending):
+					return
 				_reject_unavailable_tab()
-
-			# ITEMS ist derzeit noch leer.
-			elif active_tab == 2:
+			elif active_tab == 1 and not _observation_available(0):
 				_reject_unavailable_tab()
-
+			elif active_tab == 2 and battle_memory_choices.is_empty():
+				_reject_unavailable_tab()
 			else:
 				tab_focused = false
 				_refresh_tabs()
@@ -1591,34 +1603,14 @@ func _input(event: InputEvent) -> void:
 
 	
 	if event.is_action_pressed("move_up"):
-		# Innerhalb der OBSERVE-Liste muss W
-		# zunächst die vorherige Eigenschaft anwählen.
-		if (
-			active_tab == 1
-			and observation_detail_index == -1
-			and writer.dialogue_choice.active
-			and writer.dialogue_choice.get_selected_index() > 0
-		):
-			return
-
-		if active_tab != 0 or phase == "intermission":
-			tab_focused = true
-			_refresh_tabs()
-			get_viewport().set_input_as_handled()
-			return
-
-		if (
-			writer.dialogue_choice.active
-			and writer.dialogue_choice.get_selected_index() < 2
-		):
-			tab_focused = true
-			_refresh_tabs()
-			get_viewport().set_input_as_handled()
-			return
-
-
-	# Alle uebrigen Choice-Eingaben verarbeitet
-	# weiterhin der originale DialogueWriter.
+		if writer.dialogue_choice.active and not tab_focused:
+			var command := writer.dialogue_choice.command
+			if command.get_selected_option() != "" and writer.dialogue_choice.get_selected_index() >= command.columns:
+				return
+		tab_focused = true
+		_refresh_tabs()
+		get_viewport().set_input_as_handled()
+		return
 
 
 # ==================================================
@@ -1869,7 +1861,7 @@ func _show_intermission_message() -> void:
 	if next_turn == "player":
 		_show_choices(
 			"Du bist am Zug.&Wähle dein Vorgehen.",
-			["ARGUE", "DEFEND"]
+			_start_mode_options()
 		)
 		return
 
@@ -1892,9 +1884,6 @@ func _show_intermission_message() -> void:
 	writer.start(messages, choice_sets)
 
 
-
-
-
 func _print(
 	value: String,
 	pos: Vector2,
@@ -1911,3 +1900,147 @@ func _print(
 			FONT_SIZE,
 			color
 		)
+
+
+# ==================================================
+# SHARED ARGUMENT MODES, LONG CHOICES AND MEMORY
+# ==================================================
+
+func _start_mode_options() -> Array[String]:
+	var options: Array[String] = []
+	if not player_arguments.is_empty():
+		options.append("ARGUE")
+	if not enemy_arguments.is_empty():
+		options.append("DEFEND")
+	return options
+
+
+func _battle_pages(value: String, max_chars: int = 29) -> Array[String]:
+	var lines: Array[String] = []
+	for raw in value.replace("&", "\n").split("\n"):
+		var line := ""
+		for word in String(raw).split(" ", false):
+			if not line.is_empty() and line.length() + word.length() + 1 > max_chars:
+				lines.append(line)
+				line = String(word)
+			else:
+				if not line.is_empty():
+					line += " "
+				line += String(word)
+		lines.append(line)
+	var result: Array[String] = []
+	for i in range(0, lines.size(), 3):
+		result.append("&".join(PackedStringArray(lines.slice(i, i + 3))))
+	return result
+
+
+func _show_vertical_battle_choices(prompt: String, options: Array, set_id: String = "battle") -> void:
+	_stop_writer()
+	_reset_writer_layout()
+	if options.is_empty():
+		return
+	writer.battle_long_choices = options.size() > 1
+	writer.single_choice_bottom_right = options.size() == 1
+	var messages: Array[String] = []
+	if not prompt.is_empty():
+		if options.size() == 1:
+			messages.append("* " + prompt + "\\C1")
+		else:
+			for page in _battle_pages(prompt):
+				messages.append("* " + page + "/")
+	if options.size() > 1 or prompt.is_empty():
+		messages.append("\\C%d" % options.size())
+	writer.start(messages, [{"id": set_id, "options": options}])
+
+
+func _reset_battle_memories() -> void:
+	battle_memory_used.clear()
+	battle_memory_choices.clear()
+	used_start_argument_ids.clear()
+	battle_memory_return_phase = ""
+
+
+func _memory_argument_available(argument: Dictionary) -> bool:
+	if argument.is_empty():
+		return false
+	var id := String(argument.get("id", ""))
+	if id.is_empty() or used_start_argument_ids.has(id):
+		return false
+	for entry in player_arguments:
+		if String(entry.get("id", "")) == id:
+			return false
+	return true
+
+
+func _show_items() -> void:
+	battle_memory_choices.clear()
+	var options: Array[String] = []
+	for value in opponent.get("memories", []):
+		var memory: Dictionary = value
+		var id := String(memory.get("id", ""))
+		if battle_memory_used.has(id):
+			continue
+		if bool(memory.get("requires_spent_argument", false)) and used_start_argument_ids.is_empty():
+			continue
+		var argument: Dictionary = memory.get("argument", {})
+		var heal := float(memory.get("heal", 0.0))
+		var can_add := _memory_argument_available(argument)
+		if heal <= 0.0 and not can_add:
+			continue
+		var label := String(memory.get("name", "Erinnerung"))
+		if heal > 0.0:
+			label += " (+%d%% WILLE)" % roundi(heal)
+		if can_add:
+			label += " (+1 Argument)"
+		battle_memory_choices.append(memory)
+		options.append(label)
+	if options.is_empty():
+		_show_message("Keine Erinnerungen übrig.")
+		return
+	options.append("Zurück")
+	_show_vertical_battle_choices("", options, "battle_memory")
+
+
+func _use_battle_memory(index: int) -> void:
+	if index < 0 or index >= battle_memory_choices.size():
+		phase = battle_memory_return_phase
+		_switch_battle_tab(0)
+		return
+	phase = "memory_notice"
+	var memory: Dictionary = battle_memory_choices[index]
+	var id := String(memory.get("id", ""))
+	var argument: Dictionary = memory.get("argument", {})
+	var can_add := _memory_argument_available(argument)
+	var before := player_conviction
+	var restored := minf(maxf(0.0, 100.0 - before), maxf(0.0, float(memory.get("heal", 0.0))))
+	if battle_memory_used.has(id) or (restored <= 0.0 and not can_add):
+		_show_message("Dein Wille ist bei 100%!" if not battle_memory_used.has(id) else "Erinnerung bereits genutzt.")
+		return
+	battle_memory_used.append(id)
+	if restored > 0.0:
+		player_conviction = minf(100.0, before + restored)
+	if can_add:
+		player_arguments.append(argument.duplicate(true))
+		_roll_argument_offer()
+	var messages: Array[String] = []
+	var description := String(memory.get("description", ""))
+	if not description.is_empty():
+		for page in _battle_pages(description):
+			messages.append("* " + page + "/")
+	if restored > 0.0:
+		messages.append("* \\c#50FF75+%d%% WILLE\\c0 regeneriert!/" % roundi(restored))
+	if can_add:
+		for page in _battle_pages("Neues Startargument: " + String(argument.get("text", ""))):
+			messages.append("* " + page + "/")
+	messages[messages.size() - 1] += "%"
+	_stop_writer()
+	_reset_writer_layout()
+	writer.start(messages)
+
+
+func _return_from_battle_memory() -> void:
+	phase = battle_memory_return_phase
+	active_tab = 2
+	tab_focused = true
+	_show_items()
+	_refresh_tabs()

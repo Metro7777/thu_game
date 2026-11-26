@@ -41,7 +41,7 @@ const VOICE_BLIPS: Array[AudioStream] = [
 @export var pitch_variation := 0.067
 @export var voice_volume := 0.0
 @export var typing_delay := 0.18
-
+@export var normal_typing_delay := 1.0 / 60.0
 @export var greeting_move_duration := 1.8
 @export var box_fade_duration := 0.6
 @export var face_reveal_duration := 2.5
@@ -50,7 +50,7 @@ const VOICE_BLIPS: Array[AudioStream] = [
 @export var choice_typing_delay := 0.035
 @export var rainbow_teleport_interval := 0.016
 @export var rainbow_shake_strength := 8.0
-@export var skipped_choice_lock_duration := 1.0
+@export var skipped_choice_lock_duration := 0.67
 
 var dialogue_was_skipped := false
 var choice_confirm_lock_left := 0.0
@@ -1238,10 +1238,12 @@ func _is_red_character(
 
 	return false
 
+func _character_delay(index: int) -> float:
+	# Ausschliesslich die erste Begrüssung.
+	if state == "greeting":
+		return typing_delay
 
-func _character_delay(
-	index: int
-) -> float:
+	# Bewusst dramatische Textpassagen.
 	if page_fx in ["slow", "threat"]:
 		return dramatic_typing_delay
 
@@ -1253,8 +1255,7 @@ func _character_delay(
 		if _is_red_character(index):
 			return 0.08
 
-	return typing_delay
-
+	return normal_typing_delay
 
 func _character_shake(
 	index: int

@@ -21,7 +21,18 @@ const YELLOW := Color('#484390')
 const MuettohVisual = preload(
 	"res://textures/battle_sprites/Mother/geek.gd"
 )
+@export var will_animation_speed := 180.0
+@export var will_trail_speed := 75.0
+@export var will_trail_delay := 0.25
+@export var will_trail_brightness := 0.6
 
+# X = sichtbarer WILL
+# Y = heller Schadensbalken
+# Z = letzter tatsächlicher WILL
+# W = verbleibender Delay
+
+var player_will_visual := Vector4(100, 100, 100, 0)
+var enemy_will_visual := Vector4(100, 100, 100, 0)
 var enemy_animation_start: int = 0
 var opponent: Dictionary = {}
 var opening_enemy_index: int = -1
@@ -92,7 +103,57 @@ func _ready() -> void:
 
 	_create_dialogue_ui()
 
+func _animate_will(
+	visual: Vector4,
+	value: float,
+	delta: float
+) -> Vector4:
+	var target := clampf(value, 0.0, 100.0)
 
+	if target < visual.z:
+		# Neuer Schaden.
+		visual.y = maxf(visual.y, visual.x)
+		visual.w = will_trail_delay
+
+	elif target > visual.z:
+		# Heilung: kein falscher Schadensrest.
+		visual.w = 0.0
+		visual.y = visual.x
+
+	visual.z = target
+
+	visual.x = move_toward(
+		visual.x,
+		target,
+		will_animation_speed * delta
+	)
+
+	if visual.w > 0.0:
+		visual.w = maxf(0.0, visual.w - delta)
+	else:
+		visual.y = move_toward(
+			visual.y,
+			visual.x,
+			will_trail_speed * delta
+		)
+
+	visual.y = maxf(visual.x, visual.y)
+
+	return visual
+
+
+func _update_will_animation(delta: float) -> void:
+	player_will_visual = _animate_will(
+		player_will_visual,
+		player_conviction,
+		delta
+	)
+
+	enemy_will_visual = _animate_will(
+		enemy_will_visual,
+		enemy_conviction,
+		delta
+	)
 
 func _reject_unavailable_tab() -> void:
 	# OBSERVE nur ablehnen, wenn wirklich
@@ -808,22 +869,10 @@ func _trait_active(trait_name: String) -> bool:
 
 
 func _rally_bar_color(
-	side: String,
+	_side: String,
 	normal_color: Color
 ) -> Color:
-	if phase not in ["result_pause", "defend_result"] or damage_side != side:
-		return normal_color
-
-	var blink_on := (
-		int(Time.get_ticks_msec() / 140) % 2 == 0
-	)
-
-	if blink_on:
-		return Color(1.0, 0.08, 0.08)
-
-	return Color(0.18, 0.02, 0.02)
-
-
+	return normal_color
 
 func _fail(
 	side: String,
@@ -893,6 +942,22 @@ func _fail(
 	phase = "result_pause"
 	counter_timer_started = false
 
+	_show_round_result(
+		reason,
+		loser_name,
+		actual_damage
+	)
+	print(
+		"[BATTLE] ", reason,
+		" | Damage: ", actual_damage
+	)
+
+
+func _show_round_result(
+	reason: String,
+	loser_name: String,
+	actual_damage: float
+) -> void:
 	_show_message(
 		"%s&%s verliert %d%% Willen." % [
 			reason,
@@ -900,12 +965,6 @@ func _fail(
 			roundi(actual_damage)
 		]
 	)
-
-	print(
-		"[BATTLE] ", reason,
-		" | Damage: ", actual_damage
-	)
-
 
 func _apply_defend_bonus() -> void:
 	defend_bonus_pending = false
@@ -1329,6 +1388,7 @@ func _refresh_tabs() -> void:
 # ==================================================
 
 func _process(delta: float) -> void:
+	_update_will_animation(delta)
 	if phase == "ended":
 		_update_response_bar()
 		queue_redraw()
@@ -1798,9 +1858,15 @@ func _draw_enemy() -> void:
 
 func _draw_hp_bar(
 	x: float,
-	conviction: float,
+	_conviction: float,
 	fill_color: Color
 ) -> void:
+	var visual := (
+		player_will_visual
+		if x < 160.0
+		else enemy_will_visual
+	)
+
 	draw_rect(
 		Rect2(x, 30, 9, 99),
 		WHITE
@@ -1811,12 +1877,39 @@ func _draw_hp_bar(
 		Color(0.16, 0.16, 0.16)
 	)
 
-	var filled := (
-		97.0 * clampf(conviction / 100.0, 0.0, 1.0)
+	var main_height := roundf(
+		97.0 * visual.x / 100.0
 	)
 
+	var trail_height := roundf(
+		97.0 * visual.y / 100.0
+	)
+
+	# Heller, verzögerter Schadensbalken.
+	if trail_height > main_height:
+		var trail_color := fill_color.lerp(
+			Color.WHITE,
+			will_trail_brightness
+		)
+
+		draw_rect(
+			Rect2(
+				x + 1,
+				128.0 - trail_height,
+				7,
+				trail_height
+			),
+			trail_color
+		)
+
+	# Eigentlicher WILL-Balken.
 	draw_rect(
-		Rect2(x + 1, 128.0 - filled, 7, filled),
+		Rect2(
+			x + 1,
+			128.0 - main_height,
+			7,
+			main_height
+		),
 		fill_color
 	)
 

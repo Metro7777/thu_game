@@ -21,7 +21,7 @@ const DEFAULT_CHARLINE := 33
 
 const CHOICE_SELECTED_COLOR := Color.YELLOW
 var choice_selected_color := CHOICE_SELECTED_COLOR
-
+var center_each_line := false
 var dialogue_choice: DialogueChoice = DialogueChoice.new()
 
 # Nur für die einzelne Proceed-Choice im Battle.
@@ -298,8 +298,14 @@ func _add_choice_character(
 	var grid_column: int = option_index % 2
 	var grid_row: int = 0
 
-	if option_count == 2:
-		# Zwei Choices immer unten.
+	if (
+		option_count == 1
+		and single_choice_bottom_right
+	):
+		grid_column = 1
+		grid_row = 2
+
+	elif option_count == 2:
 		grid_row = 2
 	else:
 		# 3/4 Choices:
@@ -794,6 +800,11 @@ func _play_text_sound() -> void:
 	if custom_blip.is_valid():
 		custom_blip.call()
 		return
+
+	play_default_blip()
+
+
+func play_default_blip() -> void:
 	text_sound_player.stream = text_sound
 	text_sound_player.play()
 
@@ -818,8 +829,24 @@ func _get_next_character_position() -> Vector2:
 		else:
 			column += 1
 
+	var offset := alignment_offset_x
+
+	if center_each_line and text_alignment == "c":
+		var lines := text.split("&")
+
+		if line < lines.size():
+			var length := markup.get_max_visible_line_length(
+				lines[line]
+			)
+
+			offset = roundf(
+				get_viewport_rect().size.x / 2.0
+				- position.x
+				- length * hspace / 2.0
+			)
+
 	return Vector2(
-		alignment_offset_x + column * hspace,
+		offset + column * hspace,
 		line * vspace
 	)
 

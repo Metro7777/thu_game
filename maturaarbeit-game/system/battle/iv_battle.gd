@@ -44,6 +44,9 @@ var textures: Dictionary = {}
 var iv_voice: AudioStreamPlayer
 var dialogue_skipped := false
 var choice_lock_left := 0.0
+var prateritum_reviewed := false
+@export var skipped_choice_lock_duration := 0.67
+
 
 
 func _ready() -> void:
@@ -57,7 +60,7 @@ func _ready() -> void:
 
 func start_tutorial() -> void:
 	opponent = {
-		"name": "IV",
+		"name": "STIMME",
 		"thinking_min": 0.4,
 		"thinking_max": 1.2,
 		"traits": [{
@@ -73,7 +76,7 @@ func start_tutorial() -> void:
 	tab_focused = false
 	_reset_battle_memories()
 	iv_voice.volume_db = voice_volume
-	writer.custom_rate_multiplier = maxf(1.0, typing_delay * 60.0)
+	writer.custom_rate_multiplier = 1.0
 	for data in IVData.lessons():
 		lessons[String(data["id"])] = data
 	_refresh_tabs()
@@ -82,9 +85,19 @@ func start_tutorial() -> void:
 
 func _play_iv_blip() -> void:
 	if not speaking_iv or writer.dialogue_choice.active:
+		writer.play_default_blip()
 		return
+
 	iv_voice.stream = IV_BLIPS.pick_random()
-	iv_voice.pitch_scale = maxf(0.1, voice_pitch + randf_range(-pitch_variation, pitch_variation))
+
+	iv_voice.pitch_scale = maxf(
+		0.1,
+		voice_pitch + randf_range(
+			-pitch_variation,
+			pitch_variation
+		)
+	)
+
 	iv_voice.play()
 
 
@@ -103,7 +116,14 @@ func _talk(dialogue: Array[Dictionary], next: String) -> void:
 	page_data.clear()
 	var messages: Array[String] = []
 	for original in dialogue:
-		for part in _battle_pages(String(original.get("text", "")), 30):
+		var source := String(
+			original.get("text", "")
+		)
+
+		if bool(original.get("ari", false)):
+			source = "Ari: " + source
+
+		for part in _battle_pages(source, 30):
 			var data: Dictionary = original.duplicate(true)
 			var text: String = part
 			match String(data.get("fx", "")):
@@ -125,10 +145,16 @@ func _on_iv_page_started(index: int) -> void:
 	if phase != "iv_dialogue" or index < 0 or index >= page_data.size():
 		return
 	var data: Dictionary = page_data[index]
+	writer.center_each_line = (
+		String(data.get("fx", "")) == "all"
+	)
 	current_eyes = String(data.get("eyes", "idle"))
 	current_mouth = String(data.get("mouth", "smile"))
 	highlight_target = String(data.get("target", ""))
-	speaking_iv = not bool(data.get("ari", false))
+	speaking_iv = (
+		not bool(data.get("ari", false))
+		and not bool(data.get("narrator", false))
+	)
 	frozen_face = bool(data.get("frozen", false))
 	if bool(data.get("heal", false)):
 		player_conviction = 80.0
@@ -146,14 +172,27 @@ func _on_iv_dialogue_finished() -> void:
 	call_deferred("_advance_iv_dialogue")
 
 
-func _story_menu(options: Array, kind: String) -> void:
+func _story_menu(
+	options: Array,
+	kind: String
+) -> void:
 	phase = "argument"
 	active_tab = 0
 	tab_focused = false
+
 	menu_kind = kind
 	speaking_iv = false
 	highlight_target = ""
-	_show_vertical_battle_choices("", options, "iv_story")
+
+	_show_vertical_battle_choices(
+		"",
+		options,
+		"iv_story"
+	)
+
+	if options.size() == 1:
+		writer.compact_choices = false
+
 	_refresh_tabs()
 
 
@@ -167,7 +206,7 @@ func _explain_lesson(id: String, return_to_quiz: bool = false) -> void:
 		var target := id
 		var eye := "idle"
 		if id == "will":
-			target = "player_will" if i < 7 else "enemy_will"
+			target = "player_will" if i < 4 else "enemy_will"
 		if id == "observe":
 			eye = "raisebrow"
 		elif id == "memory":
@@ -299,7 +338,7 @@ func _begin_quiz() -> void:
 	opponent["memories"] = [
 		{"id": "tv", "name": "TV", "description": "Die Eisteewerbung im Kindergarten.", "heal": 6},
 		{"id": "ice_tea", "name": "Eistee", "description": "Die limitierte Flasche am Regal. Du erinnerst dich, warum du sie unbedingt wolltest.", "heal": 15},
-		{"id": "argument", "name": "IVs Erklärung", "description": "Du erinnerst dich daran, was IV über MEMORY erklärte.", "requires_spent_argument": true,
+		{"id": "argument", "name": "IVs Erklärung", "description": "Du erinnerst dich daran, was die Stimme über MEMORY erklärte.", "requires_spent_argument": true,
 			"argument": _quiz_argument("iv_a03", "Meine Erinnerungen können mir helfen!", "memory")}
 	]
 	_talk([_say("Alles klar. Dann versuch mal, mich zu besiegen!", "glad")], "quiz_start")
@@ -317,16 +356,76 @@ func _start_turn(side: String) -> void:
 func _show_argument_menu() -> void:
 	if stage == "ultimatum":
 		phase = "argument"
-		menu_kind = "ultimatum"
 		speaking_iv = false
+
+		if not prateritum_reviewed:
+			menu_kind = "ultimatum_review"
+			tab_focused = true
+			highlight_target = "observe"
+
+			_show_message(
+				"Überprüfe OBSERVE nach&" +
+				"neuen Beobachtungen!"
+			)
+
+			_refresh_tabs()
+			return
+
+		menu_kind = "ultimatum"
 		highlight_target = ""
-		_show_vertical_battle_choices("", ["ULTIMATUM"], "iv_ultimatum")
+
+		_show_vertical_battle_choices(
+			"Warum spricht die Stimme im&" +
+			"Präteritum?! Setze ein&" +
+			"ULTIMATUM ein!",
+			["ULTIMATUM"],
+			"iv_ultimatum"
+		)
+
+		writer.compact_choices = false
 		return
+
 	menu_kind = ""
 	speaking_iv = false
 	highlight_target = ""
+
 	super._show_argument_menu()
 
+
+func _show_round_result(
+	reason: String,
+	loser_name: String,
+	actual_damage: float
+) -> void:
+	if stage != "quiz":
+		super._show_round_result(
+			reason,
+			loser_name,
+			actual_damage
+		)
+		return
+
+	var feedback := _say(
+		reason,
+		current_eyes,
+		current_mouth
+	)
+
+	var damage_notice := _say(
+		"* %s verliert %d%% Willen." % [
+			loser_name,
+			roundi(actual_damage)
+		],
+		current_eyes,
+		current_mouth
+	)
+
+	damage_notice["narrator"] = true
+
+	_talk(
+		[feedback, damage_notice],
+		"round_result"
+	)
 
 func _open_counter(step: Dictionary, prompt: String) -> void:
 	current_lesson = String(current_argument.get("lesson", "will"))
@@ -431,8 +530,9 @@ func _observation_available(index: int) -> bool:
 func _unlock_ultimatum() -> void:
 	stage = "ultimatum"
 	ultimatum_unlocked = true
+	prateritum_reviewed = false
 	var notice := _say("Neue Beobachtung! Schau unter OBSERVE nach.", "idle", "smile", "", "observe")
-	notice["ari"] = true
+	notice["narrator"] = true
 	_talk([notice], "ultimatum_menu")
 
 
@@ -450,6 +550,7 @@ func _show_observation_detail(index: int) -> void:
 	var message := "\\c#484390PRÄTERITUM\\c0&Die Stimme spricht im Präteritum.&Nutz das \\c#01FE02ULTIMATUM\\c0 um&EXTRA-Damage auszurichten!/%"
 	writer.start([message])
 	writer.vspace = 15.0
+	prateritum_reviewed = true
 
 
 func _start_ultimatum() -> void:
@@ -515,6 +616,10 @@ func _resolve_story_choice(kind: String, index: int) -> void:
 
 func _advance_iv_dialogue() -> void:
 	match dialogue_next:
+		"round_result":
+			speaking_iv = false
+			phase = "result_pause"
+			_advance_from_result_pause()
 		"learn_counter":
 			_explain_lesson("counter")
 		"learn_timer":
@@ -648,7 +753,7 @@ func _draw() -> void:
 func _process(delta: float) -> void:
 	if writer.dialogue_choice.active:
 		if dialogue_skipped:
-			choice_lock_left = 1.0
+			choice_lock_left = skipped_choice_lock_duration
 			dialogue_skipped = false
 		if not writer.choice_typing:
 			choice_lock_left = maxf(0.0, choice_lock_left - delta)
@@ -656,9 +761,6 @@ func _process(delta: float) -> void:
 	super._process(battle_delta)
 	_animate_highlight_text()
 	_highlight_original_tabs()
-	if phase == "iv_dialogue" and dialogue_next == "whiteout" and writer.halted and writer.ending:
-		phase = "iv_wait"
-		call_deferred("_white_out")
 
 
 func _handle_dev_battle_shortcut(key: InputEventKey) -> bool:
@@ -681,6 +783,26 @@ func _input(event: InputEvent) -> void:
 	if phase == "iv_whiteout":
 		get_viewport().set_input_as_handled()
 		return
+	if (
+		stage == "ultimatum"
+		and phase == "argument"
+		and active_tab == 0
+		and not prateritum_reviewed
+	):
+		if (
+			key.keycode == KEY_TAB
+			or event.is_action_pressed("move_right")
+		):
+			_switch_battle_tab(1)
+
+		elif (
+			event.is_action_pressed("interact")
+			and not writer.halted
+		):
+			return
+
+		get_viewport().set_input_as_handled()
+		return
 	if not learn_gate.is_empty():
 		if key.keycode == KEY_TAB:
 			_switch_battle_tab((active_tab + 1) % 3)
@@ -695,7 +817,7 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
 		if writer.dialogue_choice.active:
 			if dialogue_skipped:
-				choice_lock_left = 1.0
+				choice_lock_left = skipped_choice_lock_duration
 				dialogue_skipped = false
 			if writer.choice_typing or choice_lock_left > 0.0:
 				get_viewport().set_input_as_handled()

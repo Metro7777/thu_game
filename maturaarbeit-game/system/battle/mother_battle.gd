@@ -1014,6 +1014,11 @@ func _finish_escalation() -> void:
 
 	# Das Wort zerspringt.
 	_prepare_iv_shards()
+	_play_iv_shatter_transition()
+
+
+func _play_iv_shatter_transition() -> void:
+	_prepare_iv_shards()
 
 	iv_shattering = true
 	iv_shatter_progress = 0.0
@@ -1036,10 +1041,10 @@ func _finish_escalation() -> void:
 	iv_shattering = false
 	phase = "iv_intro"
 
-	# Zwei Sekunden vollstaendige Dunkelheit.
 	await get_tree().create_timer(2.0).timeout
 
 	_start_iv_intro()
+
 
 func start_iv_voice_test() -> void:
 	start("muettoh_preview")
@@ -1224,9 +1229,41 @@ func _show_iv_greeting(value: String = "Hallo Ari.") -> void:
 func start_iv_preview() -> void:
 	start("muettoh_preview")
 
-	enemy_conviction = 50.0
+	_stop_writer()
 
-	_begin_escalation()
+	battle_result = "escalation"
+	phase = "mother_fading"
+
+	enemy_conviction = 50.0
+	counter_timer_started = false
+
+	fade_rect.color = Color.BLACK
+
+	iv_word_frozen = true
+	final_word_offset = Vector2.ZERO
+
+	red_words_layer.show()
+
+	var word := "ENTTÄUSCHUNG"
+	var spacing := 8.0
+
+	var start_x := (
+		160.0 - word.length() * spacing / 2.0
+	)
+
+	for i in range(word.length()):
+		writer.visible_characters.append({
+			"character": word.substr(i, 1),
+			"position": Vector2(
+				start_x + i * spacing,
+				126.0
+			) - writer.position,
+			"color": ESCALATION_RED,
+			"shake": 0.0,
+			"special": 0
+		})
+
+	_play_iv_shatter_transition()
 
 # ==========================================
 # INPUT EXTENSIONS

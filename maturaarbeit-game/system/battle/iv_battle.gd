@@ -718,6 +718,8 @@ func _advance_iv_dialogue() -> void:
 			_stop_writer()
 			iv_voice.stop()
 
+			battle_result = "scene3_ready"
+
 			finished.emit()
 
 

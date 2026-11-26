@@ -1147,7 +1147,10 @@ func _start_iv_battle() -> void:
 
 
 func _on_iv_scene_finished() -> void:
-	battle_result = "escalation"
+	battle_result = String(
+		iv_battle_controller.get("battle_result")
+	)
+
 	finished.emit()
 
 func _show_iv_greeting(value: String = "Hallo Ari.") -> void:

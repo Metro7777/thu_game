@@ -25,7 +25,8 @@ const IV_BLIPS: Array[AudioStream] = [
 
 @export var starting_cleanliness := 13.0
 @export var first_pass_target := 90.0
-
+@export var vacuum_area_size := Vector2(20, 20)
+@export var vacuum_offset := 10.0
 @export var hold_interact_to_vacuum := false
 
 @export_group("Dust")
@@ -103,9 +104,8 @@ var dialogue_busy := false
 var voice_override_active := false
 
 var cleanliness := 13.0
-var last_vacuum_tile := Vector2i.ZERO
-var last_vacuum_tile_valid := false
 var dust_tiles: Dictionary = {}
+var fine_dust_contacts: Dictionary = {}
 var remaining_coarse_tiles := 0
 var initial_dust_count := 0
 var initial_dust_weight := 0.0
@@ -208,7 +208,7 @@ func _start_first_vacuum() -> void:
 # ==========================================
 
 func _spawn_dust() -> void:
-	last_vacuum_tile_valid = false
+	fine_dust_contacts.clear()
 	dust_tiles.clear()
 	remaining_coarse_tiles = 0
 	initial_dust_weight = 0.0
@@ -227,8 +227,8 @@ func _spawn_dust() -> void:
 	dust_layer.y_sort_enabled = false
 
 	# Drei getrennte Zeichenebenen.
-	tile_map.z_index = -2
-	dust_layer.z_index = -1
+	tile_map.z_index = -3
+	dust_layer.z_index = -2
 
 	room.add_child(dust_layer)
 
@@ -419,82 +419,116 @@ func _clean_front_tile() -> void:
 		"facing_direction"
 	)
 
-	var foot_tile := tile_map.local_to_map(
-		tile_map.to_local(
-			ari.global_position
-		)
+	# Mittelpunkt der Saugfläche:
+	# Aris Fussposition + Richtungs-Offset.
+	var vacuum_center := (
+		ari.global_position
+		+ Vector2(facing) * vacuum_offset
 	)
 
-	var target_cell := foot_tile + facing
+	var vacuum_area := Rect2(
+		vacuum_center - vacuum_area_size * 0.5,
+		vacuum_area_size
+	)
 
-	# Pro anvisiertem Tile nur einen
-	# Staubsaugdurchgang registrieren.
-	if (
-		last_vacuum_tile_valid
-		and last_vacuum_tile == target_cell
-	):
-		return
+	var current_contacts: Dictionary = {}
+	var dust_removed := false
 
-	last_vacuum_tile = target_cell
-	last_vacuum_tile_valid = true
+	# Nur Tiles untersuchen, die sich im
+	# Bereich der Saugfläche befinden.
+	var min_cell := tile_map.local_to_map(
+		tile_map.to_local(vacuum_area.position)
+	)
 
-	if not dust_tiles.has(target_cell):
-		return
+	var max_cell := tile_map.local_to_map(
+		tile_map.to_local(vacuum_area.end)
+	)
 
-	var entry: Dictionary = dust_tiles[target_cell]
+	for y in range(min_cell.y, max_cell.y + 1):
+		for x in range(min_cell.x, max_cell.x + 1):
+			var cell := Vector2i(x, y)
 
-	var weight := float(entry["weight"])
+			if not dust_tiles.has(cell):
+				continue
 
-	var fine_passes := int(
-		entry.get("fine_passes", 0)
-	) + 1
+			var entry: Dictionary = dust_tiles[cell]
+			var old_weight := float(entry["weight"])
+			var new_weight := 0.0
 
-	var remaining_particles: Array[Sprite2D] = []
+			var remaining_particles: Array[Sprite2D] = []
 
-	for particle in entry["particles"]:
-		var dust := particle as Sprite2D
+			for particle in entry["particles"]:
+				var dust := particle as Sprite2D
 
-		if not is_instance_valid(dust):
-			continue
+				if not is_instance_valid(dust):
+					continue
 
-		var size_px := int(
-			dust.get_meta("dust_size", 20)
-		)
+				var size_px := int(
+					dust.get_meta("dust_size", 20)
+				)
 
-		# Feinstaub benötigt mehrere Durchgänge.
-		if (
-			size_px <= 4
-			and fine_passes < fine_dust_required_passes
-		):
-			remaining_particles.append(dust)
-			continue
+				var weight := _get_dust_weight(size_px)
 
-		# Alle anderen Körner verschwinden sofort.
-		dust.queue_free()
+				# Staub ausserhalb der Saugfläche
+				# bleibt unverändert.
+				if not vacuum_area.has_point(
+					dust.global_position
+				):
+					remaining_particles.append(dust)
+					new_weight += weight
+					continue
 
-	# Relevanten Staub nur einmal verrechnen.
-	if weight > 0.0:
-		remaining_dust_weight = maxf(
-			0.0,
-			remaining_dust_weight - weight
-		)
+				# Feinstaub benötigt drei
+				# separate Kontakte.
+				if size_px <= 4:
+					var dust_id := dust.get_instance_id()
 
-		remaining_coarse_tiles = maxi(
-			0,
-			remaining_coarse_tiles - 1
-		)
+					var passes := int(
+						dust.get_meta("vacuum_passes", 0)
+					)
 
-	if remaining_particles.is_empty():
-		dust_tiles.erase(target_cell)
+					if not fine_dust_contacts.has(dust_id):
+						passes += 1
 
-	else:
-		dust_tiles[target_cell] = {
-			"particles": remaining_particles,
-			"weight": 0.0,
-			"fine_passes": fine_passes
-		}
+						dust.set_meta(
+							"vacuum_passes",
+							passes
+						)
 
-	_update_cleanliness()
+					if passes < fine_dust_required_passes:
+						current_contacts[dust_id] = true
+						remaining_particles.append(dust)
+						continue
+
+				# Korn vollständig einsaugen.
+				dust.queue_free()
+				dust_removed = true
+
+			remaining_dust_weight = maxf(
+				0.0,
+				remaining_dust_weight
+				- (old_weight - new_weight)
+			)
+
+			if old_weight > 0.0 and new_weight <= 0.0:
+				remaining_coarse_tiles = maxi(
+					0,
+					remaining_coarse_tiles - 1
+				)
+
+			if remaining_particles.is_empty():
+				dust_tiles.erase(cell)
+
+			else:
+				dust_tiles[cell] = {
+					"particles": remaining_particles,
+					"weight": new_weight
+				}
+
+	fine_dust_contacts = current_contacts
+
+	if dust_removed:
+		_update_cleanliness()
 
 	if remaining_coarse_tiles == 0:
 		_finish_first_vacuum()
@@ -722,9 +756,13 @@ func _finish_first_vacuum() -> void:
 
 	finishing = true
 
-	await _play_iv_dialogue(
-		"scene3_vacuum_finished"
+	var dialogue_id := (
+		"scene3_vacuum_finished_refused"
+		if refuse_seen
+		else "scene3_vacuum_finished"
 	)
+
+	await _play_iv_dialogue(dialogue_id)
 
 	active = false
 

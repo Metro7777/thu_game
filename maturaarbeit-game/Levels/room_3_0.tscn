@@ -6,6 +6,9 @@
 [ext_resource type="PackedScene" uid="uid://ch8f80btqjnrn" path="res://system/camera/CameraWall.tscn" id="4_e60o1"]
 [ext_resource type="Script" uid="uid://dmmxq2m7jvmbo" path="res://system/interaction/interaction_area.gd" id="5_3qh0t"]
 [ext_resource type="Script" uid="uid://0ijryd8x666t" path="res://system/stages/scene3_director.gd" id="6_rugka"]
+[ext_resource type="Texture2D" uid="uid://cd3meq7yd3371" path="res://textures/objects/furniture/aritable.png" id="7_5snvv"]
+[ext_resource type="Texture2D" uid="uid://chwio1t5khs4e" path="res://textures/objects/minielecboard.png" id="8_xsw1h"]
+[ext_resource type="Texture2D" uid="uid://cesw77450jeyu" path="res://textures/objects/minicalcboard.png" id="9_bwe8j"]
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_qirca"]
 tile_data = PackedInt32Array(0, 2, 5, 1, 2, 5, 2, 2, 5, 3, 2, 5, 4, 2, 5, 5, 2, 5, 6, 2, 5, 7, 2, 5)
@@ -73,6 +76,12 @@ size = Vector2(80, 20)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1mqc5"]
 size = Vector2(80, 9.999992)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_eqcqa"]
+size = Vector2(25, 120)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_l0cr5"]
+radius = 30.0
 
 [node name="room_3_0" type="Node2D" unique_id=299015399]
 y_sort_enabled = true
@@ -184,6 +193,39 @@ debug_color = Color(0.9390266, 0.09699384, 0.56681716, 0.41960785)
 
 [node name="Scene3Director" type="Node2D" parent="." unique_id=1095494069]
 script = ExtResource("6_rugka")
+
+[node name="Desk" type="StaticBody2D" parent="." unique_id=848624697]
+position = Vector2(620, -230)
+
+[node name="Sprite2D" type="Sprite2D" parent="Desk" unique_id=1106036946]
+texture = ExtResource("7_5snvv")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Desk" unique_id=803440712]
+position = Vector2(-2.5, 0)
+shape = SubResource("RectangleShape2D_eqcqa")
+
+[node name="Elecboard" type="Area2D" parent="Desk" unique_id=809044670]
+
+[node name="Sprite2D" type="Sprite2D" parent="Desk/Elecboard" unique_id=1536420886]
+position = Vector2(0, -30)
+texture = ExtResource("8_xsw1h")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Desk/Elecboard" unique_id=1711158832]
+position = Vector2(0, -30)
+shape = SubResource("CircleShape2D_l0cr5")
+debug_color = Color(0.96081537, 0, 0.51662904, 0.41960785)
+
+[node name="Calcboard" type="Area2D" parent="Desk" unique_id=1151558586]
+position = Vector2(0, 60)
+
+[node name="Sprite2D" type="Sprite2D" parent="Desk/Calcboard" unique_id=889564243]
+position = Vector2(0, -30)
+texture = ExtResource("9_bwe8j")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Desk/Calcboard" unique_id=1402866556]
+position = Vector2(0, -30)
+shape = SubResource("CircleShape2D_l0cr5")
+debug_color = Color(0.96081537, 0, 0.51662904, 0.41960785)
 
 [editable path="CameraWall"]
 [editable path="CameraWall2"]

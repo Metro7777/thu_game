@@ -3,6 +3,7 @@ extends Control
 
 signal finished
 signal card_insertion_interrupted
+signal power_connected
 
 const GAME_CARD := preload(
 	"res://textures/electromodules/gamecard.png"
@@ -12,8 +13,18 @@ const SWITCH_ON := preload(
 	"res://textures/electromodules/switch_on.png"
 )
 
+const SOCKET_TEXTURE := preload(
+	"res://textures/sprites/steckdose.png"
+)
+
+const PLUG_TEXTURE := preload(
+	"res://textures/sprites/stecker.png"
+)
+
 const CABLE_BORDER := Color("#922b2b")
 const CABLE_INSIDE := Color("#ac3232")
+const POWER_CABLE_BORDER := Color("#27254e")
+const POWER_CABLE_INSIDE := Color("#484390")
 
 const PORT_DIRECTIONS := {
 	"l": Vector2.LEFT,
@@ -58,6 +69,16 @@ const PORT_DIRECTIONS := {
 
 @onready var card_slot: Marker2D = $Components/Slots/GameCardSlot
 
+@export_group("Socket Minigame")
+@export var socket_position := Vector2(72, -20)
+@export var plug_home := Vector2(-80, -20)
+@export var plug_target_offset := Vector2(-24, 0)
+@export var plug_snap_distance := 14.0
+@export var socket_rotation := 0.0
+@export var plug_rotation := 0.0
+@export var card_insert_offset := Vector2(0, -14)
+
+
 var cursor: Node2D
 var game_card: Sprite2D
 var display_label: Label
@@ -73,6 +94,18 @@ var selected_wire := -1
 var holding_card := false
 var powered := false
 var ending := false
+
+var socket_active := false
+var plug_held := false
+
+var socket_stage: Node2D
+var socket_sprite: Sprite2D
+var plug_sprite: Sprite2D
+
+var plug_base_scale := Vector2.ONE
+
+var plug_wire_border: Line2D
+var plug_wire_inside: Line2D
 
 
 # ==========================================
@@ -92,10 +125,38 @@ func _ready() -> void:
 	_create_shadows()
 	_create_inventory()
 	_create_circuit()
+	_create_power_cable()
 	_create_game_card()
 	_create_display()
 	_create_cursor()
 
+
+func _create_power_cable() -> void:
+	var port: Marker2D = power_module.get_node(
+		"PowerPort_r"
+	)
+
+	var start := cables.to_local(
+		port.global_position
+	).round()
+
+	var endpoint := Vector2(170, start.y)
+
+	var points := PackedVector2Array([
+		start,
+		Vector2(endpoint.x, start.y)
+	])
+
+	var border := _make_line(
+		8.0, POWER_CABLE_BORDER
+	)
+
+	var inside := _make_line(
+		6.0, POWER_CABLE_INSIDE
+	)
+
+	border.points = points
+	inside.points = points
 
 # ==========================================
 # SHADOWS
@@ -828,7 +889,7 @@ func _physics_process(delta: float) -> void:
 
 	cursor.position = cursor_position.round()
 
-	if selected_wire >= 0 or holding_card:
+	if selected_wire >= 0 or holding_card or plug_held:
 		pulse_time += delta
 
 	_update_selection()
@@ -837,6 +898,18 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_selection() -> void:
+	if socket_active:
+		if plug_held:
+			plug_sprite.position = cursor.position
+
+			plug_sprite.scale = (
+				plug_base_scale
+				* _get_selection_scale()
+			)
+
+			_update_plug_wire()
+
+		return
 	if selected_wire >= 0:
 		wires[selected_wire]["end"] = cursor.position
 
@@ -888,6 +961,9 @@ func _sprite_hit(sprite: Sprite2D) -> bool:
 
 
 func _interact() -> void:
+	if socket_active:
+		_socket_interact()
+		return
 	if selected_wire >= 0:
 		_release_wire()
 		return
@@ -938,6 +1014,7 @@ func _interact() -> void:
 # POWER ON
 # ==========================================
 
+
 func _try_power_on() -> void:
 	if powered:
 		return
@@ -949,10 +1026,12 @@ func _try_power_on() -> void:
 
 	switch.texture = SWITCH_ON
 
-	display_label.text = "READY"
-	display_label.show()
+	# Schalter ist eingeschaltet,
+	# aber das Gerät hat noch keinen Strom.
+	display_label.hide()
 
 	game_card.show()
+
 
 func _get_waypoint_route(route_name: String) -> Array:
 	var group := components.get_node_or_null(
@@ -974,11 +1053,14 @@ func _get_waypoint_route(route_name: String) -> Array:
 # GAME CARD INSERTION
 # ==========================================
 
+
 func _release_game_card() -> void:
 	holding_card = false
 	game_card.scale = Vector2.ONE
 
-	var target := _point(card_slot)
+	var target := (
+		_point(card_slot) + card_insert_offset
+	)
 
 	if game_card.position.distance_to(target) > snap_distance:
 		game_card.position = card_home
@@ -987,10 +1069,227 @@ func _release_game_card() -> void:
 	ending = true
 	cursor.hide()
 
-	# Die Karte wird bewusst NICHT eingesteckt.
-	card_insertion_interrupted.emit()
+	var tween := create_tween()
 
-	# Vorläufiges Ende für den Dev-Test.
-	await get_tree().create_timer(0.4).timeout
+	tween.tween_property(
+		game_card,
+		"position",
+		target,
+		0.25
+	)
 
+	await tween.finished
+
+	# Karte liegt teilweise hinter dem Reader.
+	game_card.z_index = 0
+
+	await get_tree().create_timer(0.3).timeout
+
+	_start_socket_minigame()
+	
+
+# ==========================================
+# SOCKET MINIGAME
+# ==========================================
+
+func _start_socket_minigame() -> void:
+	socket_active = true
+	plug_held = false
+
+	socket_stage = Node2D.new()
+	socket_stage.name = "SocketStage"
+	socket_stage.z_index = 10
+
+	add_child(socket_stage)
+
+	# Hintergrund der Nahaufnahme
+	var wall := ColorRect.new()
+
+	wall.position = Vector2(-160, -120)
+	wall.size = Vector2(320, 240)
+	wall.color = Color("#77746e")
+	wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	socket_stage.add_child(wall)
+
+	# Steckdose
+	socket_sprite = Sprite2D.new()
+
+	socket_sprite.texture = SOCKET_TEXTURE
+	socket_sprite.position = socket_position
+	socket_sprite.rotation_degrees = socket_rotation
+	socket_sprite.z_index = 2
+
+	socket_stage.add_child(socket_sprite)
+
+	_fit_socket_sprite(
+		socket_sprite,
+		Vector2(100, 100)
+	)
+
+	# Stecker
+	plug_sprite = Sprite2D.new()
+
+	plug_sprite.texture = PLUG_TEXTURE
+	plug_sprite.position = plug_home
+	plug_sprite.rotation_degrees = plug_rotation
+	plug_sprite.z_index = 3
+
+	socket_stage.add_child(plug_sprite)
+
+	_fit_socket_sprite(
+		plug_sprite,
+		Vector2(80, 80)
+	)
+
+	plug_base_scale = plug_sprite.scale
+
+	# Blaues Kabel
+	plug_wire_border = _create_socket_line(
+		8.0, POWER_CABLE_BORDER
+	)
+
+	plug_wire_inside = _create_socket_line(
+		6.0, POWER_CABLE_INSIDE
+	)
+
+	_update_plug_wire()
+
+	# Cursor zurücksetzen
+	cursor_position = Vector2(0, 77)
+	cursor.position = cursor_position
+
+	cursor_hold_time = 0.0
+	previous_direction = Vector2.ZERO
+	pulse_time = 0.0
+
+	ending = false
+
+	cursor.show()
+	cursor.queue_redraw()
+
+
+func _fit_socket_sprite(
+	sprite: Sprite2D,
+	maximum_size: Vector2
+) -> void:
+	var dimensions := sprite.texture.get_size()
+
+	var factor := minf(
+		maximum_size.x / dimensions.x,
+		maximum_size.y / dimensions.y
+	)
+
+	# Kleine Pixel-Art-Texturen nicht hochskalieren.
+	factor = minf(factor, 1.0)
+
+	sprite.scale = Vector2.ONE * factor
+
+
+func _create_socket_line(
+	width: float,
+	color: Color
+) -> Line2D:
+	var line := Line2D.new()
+
+	line.width = width
+	line.default_color = color
+
+	line.antialiased = false
+	line.joint_mode = Line2D.LINE_JOINT_SHARP
+
+	line.begin_cap_mode = Line2D.LINE_CAP_NONE
+	line.end_cap_mode = Line2D.LINE_CAP_NONE
+
+	line.z_index = 1
+
+	socket_stage.add_child(line)
+
+	return line
+
+
+func _update_plug_wire() -> void:
+	var rect := plug_sprite.get_rect()
+
+	var attachment := socket_stage.to_local(
+		plug_sprite.to_global(
+			Vector2(rect.position.x, 0)
+		)
+	).round()
+
+	var points := PackedVector2Array([
+		Vector2(-170, attachment.y),
+		attachment
+	])
+
+	plug_wire_border.points = points
+	plug_wire_inside.points = points
+
+
+func _socket_interact() -> void:
+	if plug_held:
+		_release_plug()
+		return
+
+	if _sprite_hit(plug_sprite):
+		plug_held = true
+		pulse_time = 0.0
+
+		plug_sprite.position = cursor.position
+
+		_update_plug_wire()
+
+
+func _release_plug() -> void:
+	plug_held = false
+
+	plug_sprite.scale = plug_base_scale
+
+	var target := (
+		socket_position + plug_target_offset
+	)
+
+	if plug_sprite.position.distance_to(target) > plug_snap_distance:
+		plug_sprite.position = plug_home
+
+		_update_plug_wire()
+
+		return
+
+	ending = true
+	cursor.hide()
+
+	var tween := create_tween()
+
+	tween.tween_property(
+		plug_sprite,
+		"position",
+		target,
+		0.15
+	)
+
+	tween.tween_callback(_update_plug_wire)
+
+	await tween.finished
+
+	await get_tree().create_timer(0.5).timeout
+
+	_finish_socket_minigame()
+
+
+func _finish_socket_minigame() -> void:
+	socket_active = false
+
+	socket_stage.queue_free()
+
+	# Zurück zum Calculator.
+	# Jetzt fliesst tatsächlich Strom.
+	display_label.text = "READY"
+	display_label.show()
+
+	await get_tree().create_timer(0.8).timeout
+
+	power_connected.emit()
+
+	# Vorläufiges Ende für Dev-Tests.
 	finished.emit()

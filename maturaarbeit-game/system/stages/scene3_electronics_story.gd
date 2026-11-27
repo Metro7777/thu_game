@@ -77,7 +77,7 @@ func _process(_delta: float) -> void:
 		director.dialogue_box.writer
 	)
 
-	var speaking := (
+	var speaking: bool = (
 		director.dialogue_box.active
 		and not writer.halted
 		and not writer.dialogue_choice.active

@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://bujgg4j1qeayp"]
 
 [ext_resource type="Texture2D" uid="uid://bkio1qdfo2jeo" path="res://textures/backgrounds/elecboard_metal.png" id="1_1jcnb"]
+[ext_resource type="Script" uid="uid://cpvd7jox08p8i" path="res://objects/minigames/calculator_minigame.gd" id="1_gtnft"]
 [ext_resource type="Texture2D" uid="uid://dlspehkwcf7bj" path="res://textures/electromodules/calculator.png" id="2_2sepp"]
 [ext_resource type="Texture2D" uid="uid://c3a5lu5ng6441" path="res://textures/electromodules/cardreader.png" id="3_vg6pk"]
 [ext_resource type="Texture2D" uid="uid://bygc35cgjlv75" path="res://textures/sprites/circuit.png" id="4_i5uea"]
@@ -10,6 +11,7 @@
 [node name="CalculatorMinigame" type="Control" unique_id=2136761940]
 layout_mode = 3
 anchors_preset = 0
+script = ExtResource("1_gtnft")
 
 [node name="Background" type="Sprite2D" parent="." unique_id=1276741779]
 texture = ExtResource("1_1jcnb")
@@ -93,7 +95,42 @@ position = Vector2(33, -30)
 [node name="PowerPort_r" type="Marker2D" parent="Components/PowerModule" unique_id=262161468]
 position = Vector2(40, 11.5)
 
+
 [node name="CableWaypoints" type="Node2D" parent="Components" unique_id=1916961105]
+
+[node name="Power1" type="Node2D" parent="Components/CableWaypoints"]
+
+[node name="Corner1" type="Marker2D" parent="Components/CableWaypoints/Power1"]
+position = Vector2(119, -36)
+
+[node name="Corner2" type="Marker2D" parent="Components/CableWaypoints/Power1"]
+position = Vector2(70, -36)
+
+[node name="Corner3" type="Marker2D" parent="Components/CableWaypoints/Power1"]
+position = Vector2(70, -47)
+
+[node name="Power2" type="Node2D" parent="Components/CableWaypoints"]
+
+[node name="Corner1" type="Marker2D" parent="Components/CableWaypoints/Power2"]
+position = Vector2(126, -43)
+
+[node name="Corner2" type="Marker2D" parent="Components/CableWaypoints/Power2"]
+position = Vector2(80, -43)
+
+[node name="Corner3" type="Marker2D" parent="Components/CableWaypoints/Power2"]
+position = Vector2(80, -54)
+
+[node name="Power3" type="Node2D" parent="Components/CableWaypoints"]
+
+[node name="Corner1" type="Marker2D" parent="Components/CableWaypoints/Power3"]
+position = Vector2(133, -50)
+
+[node name="Corner2" type="Marker2D" parent="Components/CableWaypoints/Power3"]
+position = Vector2(90, -50)
+
+[node name="Corner3" type="Marker2D" parent="Components/CableWaypoints/Power3"]
+position = Vector2(90, -61)
+
 
 [node name="Slots" type="Node2D" parent="Components" unique_id=714403150]
 

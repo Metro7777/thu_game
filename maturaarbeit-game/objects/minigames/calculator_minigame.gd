@@ -1,0 +1,908 @@
+
+extends Control
+
+signal finished
+signal card_insertion_interrupted
+
+const GAME_CARD := preload(
+	"res://textures/electromodules/gamecard.png"
+)
+
+const SWITCH_ON := preload(
+	"res://textures/electromodules/switch_on.png"
+)
+
+const CABLE_BORDER := Color("#922b2b")
+const CABLE_INSIDE := Color("#ac3232")
+
+const PORT_DIRECTIONS := {
+	"l": Vector2.LEFT,
+	"r": Vector2.RIGHT,
+	"u": Vector2.UP,
+	"d": Vector2.DOWN
+}
+
+@export_group("Cursor")
+@export var cursor_speed := 150.0
+@export var cursor_start_speed := 40.0
+@export var cursor_acceleration_time := 0.3
+@export var interaction_distance := 10.0
+@export var snap_distance := 14.0
+
+@export_group("Selection")
+@export var selection_scale := 1.10
+@export var selection_pulse_speed := 2.0
+
+@export_group("Shadows")
+@export var shadow_offset := Vector2(2, 3)
+@export var shadow_opacity := 0.35
+
+@export_group("Game Card")
+@export var card_home := Vector2(0, 77)
+
+@onready var background: Sprite2D = $Background
+@onready var shadows: Node2D = $Shadows
+@onready var cables: Node2D = $Cables
+@onready var components: Node2D = $Components
+@onready var inventory: Control = $Inventory
+
+@onready var calculator: Sprite2D = $Components/Calculator
+@onready var circuit: Sprite2D = $Components/CiruitBoard
+@onready var reader: Sprite2D = $Components/CardReader
+@onready var power_module: Sprite2D = $Components/PowerModule
+@onready var switch: Sprite2D = $Components/Switch
+
+@onready var card_slot: Marker2D = $Components/Slots/GameCardSlot
+
+var cursor: Node2D
+var game_card: Sprite2D
+var display_label: Label
+
+var cursor_position := Vector2(0, 77)
+var cursor_hold_time := 0.0
+var previous_direction := Vector2.ZERO
+var pulse_time := 0.0
+
+var wires: Array[Dictionary] = []
+
+var selected_wire := -1
+var holding_card := false
+var powered := false
+var ending := false
+
+
+# ==========================================
+# INITIALIZATION
+# ==========================================
+
+func _ready() -> void:
+	position = Vector2(160, 120)
+
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	background.z_index = -3
+	shadows.z_index = -2
+	cables.z_index = -1
+
+	_create_shadows()
+	_create_inventory()
+	_create_circuit()
+	_create_game_card()
+	_create_display()
+	_create_cursor()
+
+
+# ==========================================
+# SHADOWS
+# ==========================================
+
+func _create_shadows() -> void:
+	var modules: Array[Sprite2D] = [
+		calculator,
+		circuit,
+		reader,
+		power_module,
+		switch
+	]
+
+	for module in modules:
+		module.z_index = 1
+
+		var shadow := Sprite2D.new()
+
+		shadow.texture = module.texture
+		shadow.centered = module.centered
+		shadow.offset = module.offset
+		shadow.scale = module.scale
+		shadow.rotation = module.rotation
+
+		shadow.modulate = Color(
+			0, 0, 0, shadow_opacity
+		)
+
+		shadows.add_child(shadow)
+
+		shadow.position = shadows.to_local(
+			module.global_position
+		) + shadow_offset
+
+
+# ==========================================
+# PORT SYSTEM
+# ==========================================
+
+func _point(node: Node2D) -> Vector2:
+	return components.to_local(
+		node.global_position
+	).round()
+
+
+func _port_direction(port: Marker2D) -> Vector2:
+	var suffix := String(port.name).get_slice("_", 1)
+
+	if suffix.is_empty():
+		return Vector2.ZERO
+
+	# r2, r3 usw. werden als r erkannt.
+	var direction := suffix.substr(0, 1).to_lower()
+
+	return PORT_DIRECTIONS.get(
+		direction,
+		Vector2.ZERO
+	)
+
+
+func _is_positive(port: Marker2D) -> bool:
+	return String(port.name).begins_with(
+		"PortPositive_"
+	)
+
+
+func _is_negative(port: Marker2D) -> bool:
+	return String(port.name).begins_with(
+		"PortNegative_"
+	)
+
+
+# ==========================================
+# CIRCUIT CONFIGURATION
+# ==========================================
+
+func _create_circuit() -> void:
+	# Calculator -> Circuit
+	_add_wire(
+		calculator,
+		"PortPositive_r",
+		circuit,
+		"PortNegative_l",
+		true
+	)
+
+	_add_wire(
+		calculator,
+		"PortPositive_r2",
+		circuit,
+		"PortNegative_l2",
+		false,
+		[Vector2(-62, -70), Vector2(-62, -82)]
+	)
+
+	# Circuit -> Calculator
+	_add_wire(
+		circuit,
+		"PortPositive_l",
+		calculator,
+		"PortNegative_r",
+		true,
+		[Vector2(-52, -75), Vector2(-52, -40)]
+	)
+
+	# Circuit -> Switch
+	_add_wire(
+		circuit,
+		"PortPositive_l2",
+		switch,
+		"PortNegative_l",
+		true,
+		[Vector2(-44, -58), Vector2(-44, 10)]
+	)
+
+	# Switch -> PowerModule
+	_add_wire(
+		switch,
+		"PortPositive_r",
+		power_module,
+		"PortNegative_u",
+		true,
+		[
+			Vector2(55, 10),
+			Vector2(55, -35),
+			Vector2(67, -35)
+		]
+	)
+
+	# Circuit -> CardReader
+	_add_wire(
+		circuit,
+		"PortPositive_r",
+		reader,
+		"PortNegative_l",
+		true
+	)
+
+	# CardReader -> Circuit
+	_add_wire(
+		reader,
+		"PortPositive_l",
+		circuit,
+		"PortNegative_r",
+		false
+	)
+
+	# PowerModule -> Circuit
+
+	_add_wire(
+		power_module,
+		"PortPositive_u",
+		circuit,
+		"PortNegative_r4",
+		false,
+		_get_waypoint_route("Power1")
+	)
+
+	_add_wire(
+		power_module,
+		"PortPositive_u2",
+		circuit,
+		"PortNegative_r3",
+		true,
+		_get_waypoint_route("Power2")
+	)
+
+	_add_wire(
+		power_module,
+		"PortPositive_u3",
+		circuit,
+		"PortNegative_r2",
+		true,
+		_get_waypoint_route("Power3")
+	)
+
+
+func _add_wire(
+	source_module: Node2D,
+	source_name: String,
+	target_module: Node2D,
+	target_name: String,
+	connected: bool,
+	corners: Array = []
+) -> void:
+	var source := source_module.get_node_or_null(
+		source_name
+	) as Marker2D
+
+	var target := target_module.get_node_or_null(
+		target_name
+	) as Marker2D
+
+	if source == null or target == null:
+		push_error("[CALC] Missing port.")
+		return
+
+	if not _is_positive(source):
+		push_error("[CALC] Source must be positive.")
+		return
+
+	if not _is_negative(target):
+		push_error("[CALC] Target must be negative.")
+		return
+
+	var start := _point(source)
+	var direction := _port_direction(source)
+
+	var home := (
+		start + direction * 24.0
+	).round()
+	if source_module == power_module and not connected:
+		home = Vector2(98, -36)
+
+	var wire := {
+		"source": source,
+		"target": target,
+		"connected": connected,
+		"corners": corners,
+		"home": home,
+		"end": home,
+		"border": _make_line(4.0, CABLE_BORDER),
+		"inside": _make_line(2.0, CABLE_INSIDE)
+	}
+
+	wires.append(wire)
+
+	_update_wire(wires.size() - 1)
+
+
+# ==========================================
+# CABLE ROUTING
+# ==========================================
+
+func _make_line(
+	width: float,
+	color: Color
+) -> Line2D:
+	var line := Line2D.new()
+
+	line.width = width
+	line.default_color = color
+	line.antialiased = false
+
+	line.joint_mode = Line2D.LINE_JOINT_SHARP
+	line.begin_cap_mode = Line2D.LINE_CAP_NONE
+	line.end_cap_mode = Line2D.LINE_CAP_NONE
+
+	cables.add_child(line)
+
+	return line
+
+
+func _axis_direction(a: Vector2, b: Vector2) -> Vector2:
+	var difference := b - a
+
+	if difference.x == 0.0:
+		return Vector2(0, signf(difference.y))
+
+	if difference.y == 0.0:
+		return Vector2(signf(difference.x), 0)
+
+	return Vector2.ZERO
+
+
+func _automatic_route(
+	source: Marker2D,
+	target: Marker2D
+) -> PackedVector2Array:
+	var start := _point(source)
+	var goal := _point(target)
+
+	var start_dir := _port_direction(source)
+	var goal_dir := _port_direction(target)
+
+	# Direkte gerade Verbindung
+	if (
+		_axis_direction(start, goal) == start_dir
+		and start_dir == -goal_dir
+	):
+		return PackedVector2Array([start, goal])
+
+	# Ein rechtwinkliger Richtungswechsel
+	var candidates := [
+		Vector2(start.x, goal.y),
+		Vector2(goal.x, start.y)
+	]
+
+	for candidate in candidates:
+		var corner: Vector2 = candidate
+
+		if (
+			_axis_direction(start, corner) == start_dir
+			and _axis_direction(corner, goal) == -goal_dir
+		):
+			return PackedVector2Array([
+				start,
+				corner,
+				goal
+			])
+
+	# Zwei horizontale Ports
+	if start_dir.x != 0.0 and goal_dir.x != 0.0:
+		var middle_x := roundf(
+			(start.x + goal.x) * 0.5
+		)
+
+		return PackedVector2Array([
+			start,
+			Vector2(middle_x, start.y),
+			Vector2(middle_x, goal.y),
+			goal
+		])
+
+	# Zusätzliche kurze Portabschnitte
+	var exit_point := start + start_dir * 8.0
+	var entry_point := goal + goal_dir * 8.0
+
+	return PackedVector2Array([
+		start,
+		exit_point,
+		Vector2(exit_point.x, entry_point.y),
+		entry_point,
+		goal
+	])
+
+
+func _connected_route(
+	wire: Dictionary
+) -> PackedVector2Array:
+	var source: Marker2D = wire["source"]
+	var target: Marker2D = wire["target"]
+
+	var corners: Array = wire["corners"]
+
+	if corners.is_empty():
+		return _automatic_route(source, target)
+
+	var points := PackedVector2Array([
+		_point(source)
+	])
+
+	for corner in corners:
+		points.append(corner)
+
+	points.append(_point(target))
+
+	return points
+
+
+func _loose_route(
+	wire: Dictionary
+) -> PackedVector2Array:
+	var source: Marker2D = wire["source"]
+
+	var start := _point(source)
+	var direction := _port_direction(source)
+	var endpoint: Vector2 = wire["end"]
+
+	if _axis_direction(start, endpoint) == direction:
+		return PackedVector2Array([
+			start,
+			endpoint
+		])
+
+	var exit_point := start + direction * 8.0
+
+	var corner := Vector2.ZERO
+
+	if direction.x != 0.0:
+		corner = Vector2(exit_point.x, endpoint.y)
+	else:
+		corner = Vector2(endpoint.x, exit_point.y)
+
+	return PackedVector2Array([
+		start,
+		exit_point,
+		corner,
+		endpoint
+	])
+
+
+func _update_wire(index: int) -> void:
+	var wire := wires[index]
+
+	var points := PackedVector2Array()
+
+	if wire["connected"]:
+		points = _connected_route(wire)
+	else:
+		points = _loose_route(wire)
+
+	var converted := PackedVector2Array()
+
+	for point in points:
+		var local_point := cables.to_local(
+			components.to_global(point)
+		).round()
+
+		if converted.is_empty():
+			converted.append(local_point)
+
+		elif converted[converted.size() - 1] != local_point:
+			converted.append(local_point)
+
+	var border: Line2D = wire["border"]
+	var inside: Line2D = wire["inside"]
+
+	border.points = converted
+	inside.points = converted
+
+
+func _release_wire() -> void:
+	var index := selected_wire
+	var wire := wires[index]
+
+	var target: Marker2D = wire["target"]
+	var endpoint: Vector2 = wire["end"]
+
+	if endpoint.distance_to(_point(target)) <= snap_distance:
+		wire["connected"] = true
+		wire["end"] = _point(target)
+	else:
+		wire["end"] = wire["home"]
+
+	selected_wire = -1
+
+	_update_wire(index)
+
+
+func _all_wires_connected() -> bool:
+	if wires.size() != 10:
+		return false
+
+	for wire in wires:
+		if not wire["connected"]:
+			return false
+
+	return true
+
+
+# ==========================================
+# INVENTORY
+# ==========================================
+
+func _create_inventory() -> void:
+	inventory.position = Vector2(-144, 40)
+	inventory.size = Vector2(289, 76)
+	inventory.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var panel := Panel.new()
+	panel.size = Vector2(289, 76)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var style := StyleBoxFlat.new()
+
+	style.bg_color = Color.BLACK
+	style.border_color = Color.WHITE
+	style.set_border_width_all(3)
+	style.set_corner_radius_all(4)
+	style.anti_aliasing = false
+
+	panel.add_theme_stylebox_override(
+		"panel",
+		style
+	)
+
+	inventory.add_child(panel)
+
+
+func _create_game_card() -> void:
+	game_card = Sprite2D.new()
+
+	game_card.texture = GAME_CARD
+	game_card.position = card_home
+	game_card.z_index = 5
+
+	components.add_child(game_card)
+
+	game_card.hide()
+
+
+# ==========================================
+# CALCULATOR DISPLAY
+# ==========================================
+
+func _create_display() -> void:
+	display_label = Label.new()
+
+	display_label.position = (
+		calculator.position + Vector2(-27, -30)
+	)
+
+	display_label.size = Vector2(54, 18)
+
+	display_label.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+
+	display_label.vertical_alignment = (
+		VERTICAL_ALIGNMENT_CENTER
+	)
+
+	display_label.add_theme_font_override(
+		"font",
+		preload("res://fonts/8bitoperator_jve.ttf")
+	)
+
+	display_label.add_theme_font_size_override(
+		"font_size", 8
+	)
+
+	display_label.add_theme_color_override(
+		"font_color", Color("#34472d")
+	)
+
+	display_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	display_label.z_index = 3
+
+	add_child(display_label)
+
+	display_label.hide()
+
+
+# ==========================================
+# CURSOR
+# ==========================================
+
+func _create_cursor() -> void:
+	cursor = Node2D.new()
+
+	cursor.name = "Cursor"
+	cursor.position = cursor_position
+	cursor.z_index = 20
+
+	components.add_child(cursor)
+
+	cursor.draw.connect(_draw_cursor)
+	cursor.queue_redraw()
+
+
+func _get_selection_scale() -> float:
+	var wave := (
+		1.0 - cos(
+			pulse_time * TAU * selection_pulse_speed
+		)
+	) * 0.5
+
+	return lerpf(
+		1.0, selection_scale, wave
+	)
+
+
+func _draw_cursor() -> void:
+	if selected_wire >= 0:
+		var pulse := _get_selection_scale()
+
+		var outer := 5.0 * pulse
+		var inner := 3.0 * pulse
+
+		cursor.draw_rect(
+			Rect2(
+				Vector2(-outer, -outer) * 0.5,
+				Vector2(outer, outer)
+			),
+			CABLE_BORDER
+		)
+
+		cursor.draw_rect(
+			Rect2(
+				Vector2(-inner, -inner) * 0.5,
+				Vector2(inner, inner)
+			),
+			CABLE_INSIDE
+		)
+
+		return
+
+	cursor.draw_rect(
+		Rect2(-4, -1, 9, 3),
+		Color.BLACK
+	)
+
+	cursor.draw_rect(
+		Rect2(-1, -4, 3, 9),
+		Color.BLACK
+	)
+
+	cursor.draw_rect(
+		Rect2(-3, 0, 7, 1),
+		Color.WHITE
+	)
+
+	cursor.draw_rect(
+		Rect2(0, -3, 1, 7),
+		Color.WHITE
+	)
+
+
+func _physics_process(delta: float) -> void:
+	if ending or not is_instance_valid(cursor):
+		return
+
+	var direction := Input.get_vector(
+		"move_left",
+		"move_right",
+		"move_up",
+		"move_down"
+	)
+
+	if direction.is_zero_approx():
+		cursor_hold_time = 0.0
+
+	else:
+		if direction.dot(previous_direction) <= 0.0:
+			cursor_hold_time = 0.0
+
+		var acceleration := clampf(
+			cursor_hold_time / maxf(
+				cursor_acceleration_time, 0.001
+			),
+			0.0,
+			1.0
+		)
+
+		var speed := lerpf(
+			cursor_start_speed,
+			cursor_speed,
+			acceleration
+		)
+
+		cursor_position += direction * speed * delta
+
+		cursor_hold_time += delta
+
+	previous_direction = direction
+
+	cursor_position.x = clampf(
+		cursor_position.x, -156.0, 155.0
+	)
+
+	cursor_position.y = clampf(
+		cursor_position.y, -116.0, 115.0
+	)
+
+	cursor.position = cursor_position.round()
+
+	if selected_wire >= 0 or holding_card:
+		pulse_time += delta
+
+	_update_selection()
+
+	cursor.queue_redraw()
+
+
+func _update_selection() -> void:
+	if selected_wire >= 0:
+		wires[selected_wire]["end"] = cursor.position
+
+		_update_wire(selected_wire)
+
+	if holding_card:
+		game_card.position = cursor.position
+
+		game_card.scale = (
+			Vector2.ONE * _get_selection_scale()
+		)
+
+
+# ==========================================
+# INPUT
+# ==========================================
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+
+	if not is_instance_valid(cursor):
+		return
+
+	if (
+		event.is_action("move_left")
+		or event.is_action("move_right")
+		or event.is_action("move_up")
+		or event.is_action("move_down")
+	):
+		get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed("interact"):
+		get_viewport().set_input_as_handled()
+
+		if not ending:
+			_interact()
+
+
+func _sprite_hit(sprite: Sprite2D) -> bool:
+	var local_cursor := sprite.to_local(
+		cursor.global_position
+	)
+
+	return sprite.get_rect().grow(3.0).has_point(
+		local_cursor
+	)
+
+
+func _interact() -> void:
+	if selected_wire >= 0:
+		_release_wire()
+		return
+
+	if holding_card:
+		_release_game_card()
+		return
+
+	if powered:
+		if _sprite_hit(game_card):
+			holding_card = true
+			pulse_time = 0.0
+			_update_selection()
+
+		return
+
+	var nearest := -1
+	var nearest_distance := interaction_distance
+
+	for index in range(wires.size()):
+		var wire := wires[index]
+
+		if wire["connected"]:
+			continue
+
+		var endpoint: Vector2 = wire["end"]
+
+		var distance := cursor.position.distance_to(
+			endpoint
+		)
+
+		if distance <= nearest_distance:
+			nearest = index
+			nearest_distance = distance
+
+	if nearest >= 0:
+		selected_wire = nearest
+		pulse_time = 0.0
+
+		_update_selection()
+		return
+
+	if _sprite_hit(switch):
+		_try_power_on()
+
+
+# ==========================================
+# POWER ON
+# ==========================================
+
+func _try_power_on() -> void:
+	if powered:
+		return
+
+	if not _all_wires_connected():
+		return
+
+	powered = true
+
+	switch.texture = SWITCH_ON
+
+	display_label.text = "READY"
+	display_label.show()
+
+	game_card.show()
+
+func _get_waypoint_route(route_name: String) -> Array:
+	var group := components.get_node_or_null(
+		"CableWaypoints/" + route_name
+	)
+
+	var points: Array = []
+
+	if group == null:
+		return points
+
+	for child in group.get_children():
+		if child is Marker2D:
+			points.append(_point(child))
+
+	return points
+
+# ==========================================
+# GAME CARD INSERTION
+# ==========================================
+
+func _release_game_card() -> void:
+	holding_card = false
+	game_card.scale = Vector2.ONE
+
+	var target := _point(card_slot)
+
+	if game_card.position.distance_to(target) > snap_distance:
+		game_card.position = card_home
+		return
+
+	ending = true
+	cursor.hide()
+
+	# Die Karte wird bewusst NICHT eingesteckt.
+	card_insertion_interrupted.emit()
+
+	# Vorläufiges Ende für den Dev-Test.
+	await get_tree().create_timer(0.4).timeout
+
+	finished.emit()

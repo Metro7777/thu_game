@@ -20,6 +20,11 @@ const ELECTRONICS_LOCK: StringName = &"electronics"
 
 const ELECTRONICS_SCENE = preload(
 	"res://objects/minigames/electronics_minigame.tscn"
+	
+)
+
+const CALCULATOR_SCENE = preload(
+	"res://objects/minigames/calculator_minigame.tscn"
 )
 
 
@@ -132,6 +137,12 @@ func _input(event: InputEvent) -> void:
 				return
 
 			_dev_start_argument_battle("iv_voice_test")
+			
+		KEY_2:
+			if not key.shift_pressed:
+				return
+
+			_dev_start_electronics(true)
 
 		KEY_0:
 			if not key.shift_pressed:
@@ -689,7 +700,9 @@ func _on_argument_battle_finished(
 # DEV ELECTRONICS MINIGAME
 # ==========================================
 
-func _dev_start_electronics() -> void:
+func _dev_start_electronics(
+	calculator_mode: bool = false
+) -> void:
 	if not GameConfig.dev_mode:
 		return
 
@@ -702,7 +715,13 @@ func _dev_start_electronics() -> void:
 	if dialogue_box.active or subscene_transitioning:
 		return
 
-	var minigame := ELECTRONICS_SCENE.instantiate()
+	var scene := (
+		CALCULATOR_SCENE
+		if calculator_mode
+		else ELECTRONICS_SCENE
+	)
+
+	var minigame := scene.instantiate()
 
 	if not minigame.has_signal("finished"):
 		push_error("[ELEC] Minigame script missing.")

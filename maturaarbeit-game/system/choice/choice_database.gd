@@ -87,10 +87,7 @@ const CHOICES := {
 			{
 				"from": "choice:dev_shortcut",
 				"to": "dev",
-				"action": "start_argument_battle",
-				"payload": {
-					"opponent_id": "muettoh_preview"
-				}
+				"action": "start_electronics"
 			}
 		]
 

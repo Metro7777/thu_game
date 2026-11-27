@@ -91,23 +91,23 @@ const DIALOGUES := {
 	
 	
 	
-	"dev_shortcut": {
-		"messages": [
-			"* DEV-SHORTCUT ACTIVATED/",
-			"\\C4"
-		],
-		"choices": [
-			{
-				"id": "dev_shortcut",
-				"options": [
-					"room_0",
-					"room_1_2_3_4",
-					"IV Scene",
-					"Mutter"
-				]
-			}
-		]
-	},
+"dev_shortcut": {
+	"messages": [
+		"* DEV-SHORTCUT ACTIVATED/",
+		"\\C4"
+	],
+	"choices": [
+		{
+			"id": "dev_shortcut",
+			"options": [
+				"room_0",
+				"room_1_2_3_4",
+				"IV Scene",
+				"Elec"
+			]
+		}
+	]
+},
 
 
 

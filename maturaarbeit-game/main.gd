@@ -16,6 +16,11 @@ const ArgumentBattleScript = preload(
 )
 
 const BATTLE_LOCK: StringName = &"argument_battle"
+const ELECTRONICS_LOCK: StringName = &"electronics"
+
+const ELECTRONICS_SCENE = preload(
+	"res://objects/minigames/electronics_minigame.tscn"
+)
 
 
 # Maximal drei Subscenes pro Room.
@@ -63,7 +68,7 @@ var active_subscene_id := ""
 var subscene_transitioning := false
 
 var argument_battle_layer: CanvasLayer = null
-
+var electronics_layer: CanvasLayer = null
 
 
 func _ready() -> void:
@@ -87,13 +92,28 @@ func _ready() -> void:
 
 
 
+
 func _input(event: InputEvent) -> void:
 	if not GameConfig.dev_mode:
 		return
-	
-	if is_instance_valid(argument_battle_layer):
+
+	# Electronics dev mode
+	if is_instance_valid(electronics_layer):
+		if event is InputEventKey:
+			var elec_key := event as InputEventKey
+
+			if (
+				elec_key.pressed
+				and not elec_key.echo
+				and elec_key.physical_keycode == KEY_ESCAPE
+			):
+				_dev_end_electronics()
+				get_viewport().set_input_as_handled()
+
 		return
 
+	if is_instance_valid(argument_battle_layer):
+		return
 
 	if not event is InputEventKey:
 		return
@@ -112,6 +132,7 @@ func _input(event: InputEvent) -> void:
 				return
 
 			_dev_start_argument_battle("iv_voice_test")
+
 		KEY_0:
 			if not key.shift_pressed:
 				return
@@ -126,6 +147,8 @@ func _input(event: InputEvent) -> void:
 
 		_:
 			return
+
+	get_viewport().set_input_as_handled()
 
 	get_viewport().set_input_as_handled()
 
@@ -450,6 +473,9 @@ func receive_choice_packet(packet: Dictionary) -> void:
 				String(payload.get("opponent_id", "hollow"))
 			)
 
+		"start_electronics":
+			call_deferred("_dev_start_electronics")
+
 		_:
 			push_warning(
 				"[DEV] Unknown action: %s"
@@ -656,6 +682,62 @@ func _on_argument_battle_finished(
 		await tween.finished
 
 	_dev_end_argument_battle()
+
+
+
+# ==========================================
+# DEV ELECTRONICS MINIGAME
+# ==========================================
+
+func _dev_start_electronics() -> void:
+	if not GameConfig.dev_mode:
+		return
+
+	if is_instance_valid(electronics_layer):
+		return
+
+	if is_instance_valid(argument_battle_layer):
+		return
+
+	if dialogue_box.active or subscene_transitioning:
+		return
+
+	var minigame := ELECTRONICS_SCENE.instantiate()
+
+	if not minigame.has_signal("finished"):
+		push_error("[ELEC] Minigame script missing.")
+		minigame.free()
+		return
+
+	electronics_layer = CanvasLayer.new()
+	electronics_layer.name = "ElectronicsLayer"
+	electronics_layer.layer = 100
+
+	add_child(electronics_layer)
+
+	ari.request_movement_lock(ELECTRONICS_LOCK)
+
+	minigame.connect(
+		"finished",
+		Callable(self, "_dev_end_electronics"),
+		CONNECT_ONE_SHOT
+	)
+
+	electronics_layer.add_child(minigame)
+
+	print("[ELEC] Minigame started.")
+
+
+func _dev_end_electronics() -> void:
+	if not is_instance_valid(electronics_layer):
+		return
+
+	electronics_layer.queue_free()
+	electronics_layer = null
+
+	ari.release_movement_lock(ELECTRONICS_LOCK)
+
+	print("[ELEC] Returned to game.")
 
 
 func _dev_end_argument_battle() -> void:

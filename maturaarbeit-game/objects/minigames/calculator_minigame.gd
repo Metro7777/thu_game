@@ -189,7 +189,7 @@ func _create_circuit() -> void:
 		circuit,
 		"PortNegative_l2",
 		false,
-		[Vector2(-62, -70), Vector2(-62, -82)]
+		[Vector2(-60, -70), Vector2(-60, -82)]
 	)
 
 	# Circuit -> Calculator

@@ -104,10 +104,10 @@ position = Vector2(40, 11.5)
 position = Vector2(119, -36)
 
 [node name="Corner2" type="Marker2D" parent="Components/CableWaypoints/Power1"]
-position = Vector2(70, -36)
+position = Vector2(75, -36)
 
 [node name="Corner3" type="Marker2D" parent="Components/CableWaypoints/Power1"]
-position = Vector2(70, -47)
+position = Vector2(75, -47)
 
 [node name="Power2" type="Node2D" parent="Components/CableWaypoints"]
 

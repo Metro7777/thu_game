@@ -3,6 +3,9 @@
 [ext_resource type="Texture2D" uid="uid://bkio1qdfo2jeo" path="res://textures/backgrounds/elecboard_metal.png" id="1_1jcnb"]
 [ext_resource type="Texture2D" uid="uid://dlspehkwcf7bj" path="res://textures/electromodules/calculator.png" id="2_2sepp"]
 [ext_resource type="Texture2D" uid="uid://c3a5lu5ng6441" path="res://textures/electromodules/cardreader.png" id="3_vg6pk"]
+[ext_resource type="Texture2D" uid="uid://bygc35cgjlv75" path="res://textures/sprites/circuit.png" id="4_i5uea"]
+[ext_resource type="Texture2D" uid="uid://e04gqhgb6xrs" path="res://textures/sprites/power.png" id="5_gtnft"]
+[ext_resource type="Texture2D" uid="uid://dhvps5u75b2" path="res://textures/electromodules/switch_off.png" id="6_kegxl"]
 
 [node name="CalculatorMinigame" type="Control" unique_id=2136761940]
 layout_mode = 3
@@ -21,19 +24,90 @@ texture = ExtResource("1_1jcnb")
 position = Vector2(-105, -37)
 texture = ExtResource("2_2sepp")
 
+[node name="PortPositive_r" type="Marker2D" parent="Components/Calculator" unique_id=1147680964]
+position = Vector2(25, -52)
+
+[node name="PortPositive_r2" type="Marker2D" parent="Components/Calculator" unique_id=49476314]
+position = Vector2(24.99823, -33.046417)
+
+[node name="PortNegative_r" type="Marker2D" parent="Components/Calculator" unique_id=755009395]
+position = Vector2(25, -3)
+
 [node name="CardReader" type="Sprite2D" parent="Components" unique_id=2065850329]
 position = Vector2(120, -80)
 texture = ExtResource("3_vg6pk")
 
+[node name="PortNegative_l" type="Marker2D" parent="Components/CardReader" unique_id=320307086]
+position = Vector2(-20.987083, -0.011077881)
+
+[node name="PortPositive_l" type="Marker2D" parent="Components/CardReader" unique_id=1396296380]
+position = Vector2(-21, 12)
+
 [node name="CiruitBoard" type="Sprite2D" parent="Components" unique_id=230823935]
+position = Vector2(10, -60)
+texture = ExtResource("4_i5uea")
+
+[node name="PortNegative_l" type="Marker2D" parent="Components/CiruitBoard" unique_id=1014296986]
+position = Vector2(-40.00289, -29.02594)
+
+[node name="PortNegative_l2" type="Marker2D" parent="Components/CiruitBoard" unique_id=858741951]
+position = Vector2(-40, -22)
+
+[node name="PortPositive_l" type="Marker2D" parent="Components/CiruitBoard" unique_id=671772434]
+position = Vector2(-40, -15)
+
+[node name="PortPositive_l2" type="Marker2D" parent="Components/CiruitBoard" unique_id=812170649]
+position = Vector2(-40, 2)
+
+[node name="PortPositive_r" type="Marker2D" parent="Components/CiruitBoard" unique_id=1544815804]
+position = Vector2(40, -20)
+
+[node name="PortNegative_r" type="Marker2D" parent="Components/CiruitBoard" unique_id=1812004771]
+position = Vector2(40, -8)
+
+[node name="PortNegative_r2" type="Marker2D" parent="Components/CiruitBoard" unique_id=805164821]
+position = Vector2(40, -1)
+
+[node name="PortNegative_r3" type="Marker2D" parent="Components/CiruitBoard" unique_id=957659376]
+position = Vector2(40, 6)
+
+[node name="PortNegative_r4" type="Marker2D" parent="Components/CiruitBoard" unique_id=2038033474]
+position = Vector2(40, 13)
 
 [node name="PowerModule" type="Sprite2D" parent="Components" unique_id=999860654]
+position = Vector2(100, 0)
+texture = ExtResource("5_gtnft")
+
+[node name="PortNegative_u" type="Marker2D" parent="Components/PowerModule" unique_id=996138196]
+position = Vector2(-33, -30)
+
+[node name="PortPositive_u" type="Marker2D" parent="Components/PowerModule" unique_id=1219838285]
+position = Vector2(19, -30)
+
+[node name="PortPositive_u2" type="Marker2D" parent="Components/PowerModule" unique_id=1502591600]
+position = Vector2(26, -30)
+
+[node name="PortPositive_u3" type="Marker2D" parent="Components/PowerModule" unique_id=1984059052]
+position = Vector2(33, -30)
+
+[node name="PowerPort_r" type="Marker2D" parent="Components/PowerModule" unique_id=262161468]
+position = Vector2(40, 11.5)
 
 [node name="CableWaypoints" type="Node2D" parent="Components" unique_id=1916961105]
 
 [node name="Slots" type="Node2D" parent="Components" unique_id=714403150]
 
 [node name="GameCardSlot" type="Marker2D" parent="Components/Slots" unique_id=1925401951]
+position = Vector2(120, -80)
+
+[node name="Switch" type="Sprite2D" parent="Components" unique_id=1416308100]
+texture = ExtResource("6_kegxl")
+
+[node name="PortNegative_l" type="Marker2D" parent="Components/Switch" unique_id=131806536]
+position = Vector2(-20, 10)
+
+[node name="PortPositive_r" type="Marker2D" parent="Components/Switch" unique_id=682831938]
+position = Vector2(20, 10)
 
 [node name="Inventory" type="Control" parent="." unique_id=633938203]
 anchors_preset = 0

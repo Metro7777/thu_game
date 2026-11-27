@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://ocjafgly50lk" path="res://textures/tilemaps/room_0_4.png" id="2_e60o1"]
 [ext_resource type="Texture2D" uid="uid://b2gd2p11g44ow" path="res://textures/objects/furniture/shopping_empty.png" id="3_3qh0t"]
 [ext_resource type="PackedScene" uid="uid://ch8f80btqjnrn" path="res://system/camera/CameraWall.tscn" id="4_e60o1"]
+[ext_resource type="Script" uid="uid://dmmxq2m7jvmbo" path="res://system/interaction/interaction_area.gd" id="5_3qh0t"]
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_qirca"]
 tile_data = PackedInt32Array(0, 2, 5, 1, 2, 5, 2, 2, 5, 3, 2, 5, 4, 2, 5, 5, 2, 5, 6, 2, 5, 7, 2, 5)
@@ -64,6 +65,12 @@ size = Vector2(2080, 18)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_d4o7r"]
 size = Vector2(2650, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_l0cr5"]
+size = Vector2(80, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1mqc5"]
+size = Vector2(80, 9.999992)
 
 [node name="room_3_0" type="Node2D" unique_id=299015399]
 y_sort_enabled = true
@@ -155,6 +162,23 @@ position = Vector2(-250, 50)
 
 [node name="Marker2D10" type="Marker2D" parent="Markers/staubsaugen" unique_id=1447669995]
 position = Vector2(-250, -130)
+
+[node name="livingroomentry" type="Node2D" parent="." unique_id=206371058]
+
+[node name="collision" type="Area2D" parent="livingroomentry" unique_id=656576695]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="livingroomentry/collision" unique_id=684710402]
+position = Vector2(10, -260)
+shape = SubResource("RectangleShape2D_l0cr5")
+
+[node name="refuse" type="Area2D" parent="livingroomentry" unique_id=597967009]
+script = ExtResource("5_3qh0t")
+metadata/_custom_type_script = "uid://dmmxq2m7jvmbo"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="livingroomentry/refuse" unique_id=1151235232]
+position = Vector2(10, -250)
+shape = SubResource("RectangleShape2D_1mqc5")
+debug_color = Color(0.9390266, 0.09699384, 0.56681716, 0.41960785)
 
 [editable path="CameraWall"]
 [editable path="CameraWall2"]

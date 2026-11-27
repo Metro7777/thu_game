@@ -1,0 +1,41 @@
+[gd_scene format=3 uid="uid://bujgg4j1qeayp"]
+
+[ext_resource type="Texture2D" uid="uid://bkio1qdfo2jeo" path="res://textures/backgrounds/elecboard_metal.png" id="1_1jcnb"]
+[ext_resource type="Texture2D" uid="uid://dlspehkwcf7bj" path="res://textures/electromodules/calculator.png" id="2_2sepp"]
+[ext_resource type="Texture2D" uid="uid://c3a5lu5ng6441" path="res://textures/electromodules/cardreader.png" id="3_vg6pk"]
+
+[node name="CalculatorMinigame" type="Control" unique_id=2136761940]
+layout_mode = 3
+anchors_preset = 0
+
+[node name="Background" type="Sprite2D" parent="." unique_id=1276741779]
+texture = ExtResource("1_1jcnb")
+
+[node name="Shadows" type="Node2D" parent="." unique_id=1010117561]
+
+[node name="Cables" type="Node2D" parent="." unique_id=1270185363]
+
+[node name="Components" type="Node2D" parent="." unique_id=427928428]
+
+[node name="Calculator" type="Sprite2D" parent="Components" unique_id=118515699]
+position = Vector2(-105, -37)
+texture = ExtResource("2_2sepp")
+
+[node name="CardReader" type="Sprite2D" parent="Components" unique_id=2065850329]
+position = Vector2(120, -80)
+texture = ExtResource("3_vg6pk")
+
+[node name="CiruitBoard" type="Sprite2D" parent="Components" unique_id=230823935]
+
+[node name="PowerModule" type="Sprite2D" parent="Components" unique_id=999860654]
+
+[node name="CableWaypoints" type="Node2D" parent="Components" unique_id=1916961105]
+
+[node name="Slots" type="Node2D" parent="Components" unique_id=714403150]
+
+[node name="GameCardSlot" type="Marker2D" parent="Components/Slots" unique_id=1925401951]
+
+[node name="Inventory" type="Control" parent="." unique_id=633938203]
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0

@@ -40,6 +40,13 @@ const SUBSCENES_BY_ROOM := {
 			"id": "post_shopping",
 			"name": "Post-Shopping"
 		}
+	],
+	
+	"room_3_0": [
+		{
+			"id": "vacuum_first",
+			"name": "Vacuum I"
+		}
 	]
 
 }

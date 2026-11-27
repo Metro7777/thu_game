@@ -729,6 +729,22 @@ const DIALOGUES := {
 		],
 		"choices": []
 	},
+	
+	"scene3_vacuum_refuse": {
+		"messages": [
+			"Dort hattest du vorhin schon&gestaubsaugt, Ari./",
+			"Mach das Wohnzimmer fertig,&dann bist du.../",
+			"Dann bist du ein freier Vogel./%"
+		]
+	},
+
+	"scene3_vacuum_finished": {
+		"messages": [
+			"Das reicht, Ari./",
+			"Der übrige Staub ist von&blossem Auge nicht einmal&sichtbar./",
+			"Du hast gute Arbeit geleistet./%"
+		]
+	},
 
 
 	"nothing": {

@@ -32,7 +32,7 @@ const IV_BLIPS: Array[AudioStream] = [
 
 @export var minimum_dust_size := 2
 @export var maximum_dust_size := 20
-
+@export var fine_dust_required_passes := 3
 @export var minimum_large_dust_per_tile := 2
 @export var maximum_large_dust_per_tile := 4
 
@@ -103,7 +103,8 @@ var dialogue_busy := false
 var voice_override_active := false
 
 var cleanliness := 13.0
-
+var last_vacuum_tile := Vector2i.ZERO
+var last_vacuum_tile_valid := false
 var dust_tiles: Dictionary = {}
 var remaining_coarse_tiles := 0
 var initial_dust_count := 0
@@ -111,7 +112,7 @@ var initial_dust_weight := 0.0
 var remaining_dust_weight := 0.0
 var dust_layer: Node2D
 var hud_layer: CanvasLayer
-var cleanliness_bar: ProgressBar
+var cleanliness_bar: ColorRect
 var percentage_label: Label
 
 var iv_voice: AudioStreamPlayer
@@ -207,7 +208,9 @@ func _start_first_vacuum() -> void:
 # ==========================================
 
 func _spawn_dust() -> void:
+	last_vacuum_tile_valid = false
 	dust_tiles.clear()
+	remaining_coarse_tiles = 0
 	initial_dust_weight = 0.0
 	remaining_dust_weight = 0.0
 
@@ -221,11 +224,16 @@ func _spawn_dust() -> void:
 		CanvasItem.TEXTURE_FILTER_NEAREST
 	)
 
-	dust_layer.y_sort_enabled = true
+	dust_layer.y_sort_enabled = false
 
-	# Staub auf derselben Z-Ebene wie
-	# die Boden-Tiles, unter Ari.
-	tile_map.add_child(dust_layer)
+	# Drei getrennte Zeichenebenen.
+	tile_map.z_index = -2
+	dust_layer.z_index = -1
+
+	room.add_child(dust_layer)
+
+	# Identisches Koordinatensystem wie TileMap.
+	dust_layer.transform = tile_map.transform
 
 	var polygon := PackedVector2Array()
 
@@ -272,7 +280,6 @@ func _spawn_dust() -> void:
 
 	initial_dust_count = dust_tiles.size()
 	remaining_dust_weight = initial_dust_weight
-	remaining_coarse_tiles = dust_tiles.size()
 
 	print(
 		"[DUST] Generated tiles: ",
@@ -289,45 +296,48 @@ func _create_dust_tile(
 
 	var sizes: Array[int] = []
 
-	# Grosser Staub.
-	for i in range(randi_range(
-		minimum_large_dust_per_tile,
-		maximum_large_dust_per_tile
-	)):
-		sizes.append(randi_range(12, 20))
+	# Einige Tiles enthalten ausschliesslich
+	# winzigen, irrelevanten Staub.
+	if randf() < large_dust_chance:
+		for i in range(randi_range(
+			minimum_large_dust_per_tile,
+			maximum_large_dust_per_tile
+		)):
+			sizes.append(randi_range(12, 20))
 
-	# Mittelgrosser Staub.
-	for i in range(randi_range(
-		minimum_medium_dust_per_tile,
-		maximum_medium_dust_per_tile
-	)):
-		sizes.append(randi_range(6, 11))
+		for i in range(randi_range(
+			minimum_medium_dust_per_tile,
+			maximum_medium_dust_per_tile
+		)):
+			sizes.append(randi_range(6, 11))
 
-	# Winziger Reststaub.
 	for i in range(randi_range(
 		minimum_small_dust_per_tile,
 		maximum_small_dust_per_tile
 	)):
 		sizes.append(2 if randf() < 0.5 else 4)
 
-	for size_px in sizes:
-		var dust := Sprite2D.new()
+	for i in range(sizes.size()):
+		var size_px := sizes[i]
 
+		var dust := Sprite2D.new()
 		dust.texture = DUST_TEXTURE
 
-		# Nicht exakt an der Tile-Mitte.
-		dust.position = (
-			center + Vector2(
-				randf_range(
-					-dust_position_variation,
-					dust_position_variation
-				),
-				randf_range(
-					-dust_position_variation,
-					dust_position_variation
-				)
-			)
-		).round()
+		var offset := Vector2(
+			randf_range(-9.0, 9.0),
+			randf_range(-9.0, 9.0)
+		)
+
+		# Grosse Körner auch gezielt an den
+		# vertikalen Tile-Rändern verteilen.
+		if size_px >= 12:
+			if i == 0:
+				offset.y = randf_range(-9.0, -5.0)
+
+			elif i == 1:
+				offset.y = randf_range(5.0, 9.0)
+
+		dust.position = (center + offset).round()
 
 		var texture_size := float(
 			maxi(
@@ -348,18 +358,20 @@ func _create_dust_tile(
 		dust.flip_h = randf() < 0.5
 		dust.flip_v = randf() < 0.5
 
-		dust_layer.add_child(dust)
 		dust.set_meta("dust_size", size_px)
+
+		dust_layer.add_child(dust)
 		particles.append(dust)
 
-		total_weight += _get_dust_weight(
-			size_px
-		)
+		total_weight += _get_dust_weight(size_px)
 
 	dust_tiles[cell] = {
 		"particles": particles,
 		"weight": total_weight
 	}
+
+	if total_weight > 0.0:
+		remaining_coarse_tiles += 1
 
 	initial_dust_weight += total_weight
 
@@ -407,21 +419,35 @@ func _clean_front_tile() -> void:
 		"facing_direction"
 	)
 
-	var current_cell := tile_map.local_to_map(
-		tile_map.to_local(ari.global_position)
+	var foot_tile := tile_map.local_to_map(
+		tile_map.to_local(
+			ari.global_position
+		)
 	)
 
-	var target_cell := current_cell + facing
+	var target_cell := foot_tile + facing
+
+	# Pro anvisiertem Tile nur einen
+	# Staubsaugdurchgang registrieren.
+	if (
+		last_vacuum_tile_valid
+		and last_vacuum_tile == target_cell
+	):
+		return
+
+	last_vacuum_tile = target_cell
+	last_vacuum_tile_valid = true
 
 	if not dust_tiles.has(target_cell):
 		return
 
 	var entry: Dictionary = dust_tiles[target_cell]
+
 	var weight := float(entry["weight"])
 
-	# Dieses Tile wurde bereits gereinigt.
-	if weight <= 0.0:
-		return
+	var fine_passes := int(
+		entry.get("fine_passes", 0)
+	) + 1
 
 	var remaining_particles: Array[Sprite2D] = []
 
@@ -435,25 +461,38 @@ func _clean_front_tile() -> void:
 			dust.get_meta("dust_size", 20)
 		)
 
-		# Winziger Staub bleibt für den
-		# zweiten Durchgang erhalten.
-		if size_px <= 4:
+		# Feinstaub benötigt mehrere Durchgänge.
+		if (
+			size_px <= 4
+			and fine_passes < fine_dust_required_passes
+		):
 			remaining_particles.append(dust)
 			continue
 
+		# Alle anderen Körner verschwinden sofort.
 		dust.queue_free()
 
-	remaining_dust_weight = maxf(
-		0.0,
-		remaining_dust_weight - weight
-	)
+	# Relevanten Staub nur einmal verrechnen.
+	if weight > 0.0:
+		remaining_dust_weight = maxf(
+			0.0,
+			remaining_dust_weight - weight
+		)
 
-	remaining_coarse_tiles -= 1
+		remaining_coarse_tiles = maxi(
+			0,
+			remaining_coarse_tiles - 1
+		)
 
-	dust_tiles[target_cell] = {
-		"particles": remaining_particles,
-		"weight": 0.0
-	}
+	if remaining_particles.is_empty():
+		dust_tiles.erase(target_cell)
+
+	else:
+		dust_tiles[target_cell] = {
+			"particles": remaining_particles,
+			"weight": 0.0,
+			"fine_passes": fine_passes
+		}
 
 	_update_cleanliness()
 
@@ -509,42 +548,31 @@ func _create_hud() -> void:
 
 	hud_layer.add_child(title_label)
 
-	cleanliness_bar = ProgressBar.new()
+	var bar_border := ColorRect.new()
+	bar_border.position = Vector2(192, 11)
+	bar_border.size = Vector2(78, 9)
+	bar_border.color = Color.WHITE
+	bar_border.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	cleanliness_bar.position = Vector2(192, 11)
-	cleanliness_bar.size = Vector2(78, 9)
+	hud_layer.add_child(bar_border)
 
-	cleanliness_bar.min_value = 0.0
-	cleanliness_bar.max_value = 100.0
+	var background := ColorRect.new()
+	background.position = Vector2(1, 1)
+	background.size = Vector2(76, 7)
+	background.color = Color(0.16, 0.16, 0.16)
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	cleanliness_bar.show_percentage = false
-	cleanliness_bar.mouse_filter = (
-		Control.MOUSE_FILTER_IGNORE
-	)
+	bar_border.add_child(background)
 
-	var background := StyleBoxFlat.new()
+	cleanliness_bar = ColorRect.new()
+	cleanliness_bar.position = Vector2(1, 1)
+	cleanliness_bar.size = Vector2(0, 7)
+	cleanliness_bar.color = Color("#484390")
+	cleanliness_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	background.bg_color = Color("#202020")
-	background.border_color = Color.WHITE
+	bar_border.add_child(cleanliness_bar)
 
-	background.set_border_width_all(1)
-
-	var fill := StyleBoxFlat.new()
-
-	fill.bg_color = Color("#484390")
-
-	cleanliness_bar.add_theme_stylebox_override(
-		"background",
-		background
-	)
-
-	cleanliness_bar.add_theme_stylebox_override(
-		"fill",
-		fill
-	)
-
-	hud_layer.add_child(cleanliness_bar)
-
+	# Prozentanzeige rechts vom Balken.
 	percentage_label = _create_label(
 		"13%",
 		Vector2(274, 5),
@@ -603,7 +631,13 @@ func _create_label(
 
 func _update_hud() -> void:
 	if is_instance_valid(cleanliness_bar):
-		cleanliness_bar.value = cleanliness
+		cleanliness_bar.size.x = roundf(
+			76.0 * clampf(
+				cleanliness / 100.0,
+				0.0,
+				1.0
+			)
+		)
 
 	if is_instance_valid(percentage_label):
 		percentage_label.text = (

@@ -29,6 +29,10 @@ const PORT_DIRECTIONS := {
 @export var interaction_distance := 10.0
 @export var snap_distance := 14.0
 
+@export_group("Cables")
+@export var loose_cable_gap := 18.0
+@export var cable_snap_distance := 10.0
+
 @export_group("Selection")
 @export var selection_scale := 1.10
 @export var selection_pulse_speed := 2.0
@@ -270,6 +274,7 @@ func _create_circuit() -> void:
 	)
 
 
+
 func _add_wire(
 	source_module: Node2D,
 	source_name: String,
@@ -298,29 +303,69 @@ func _add_wire(
 		push_error("[CALC] Target must be negative.")
 		return
 
-	var start := _point(source)
-	var direction := _port_direction(source)
-
-	var home := (
-		start + direction * 24.0
-	).round()
-	if source_module == power_module and not connected:
-		home = Vector2(98, -36)
-
 	var wire := {
 		"source": source,
 		"target": target,
 		"connected": connected,
 		"corners": corners,
-		"home": home,
-		"end": home,
 		"border": _make_line(4.0, CABLE_BORDER),
 		"inside": _make_line(2.0, CABLE_INSIDE)
 	}
 
+	var full_route := _connected_route(wire)
+
+	var rest_route := _shorten_route(
+		full_route,
+		loose_cable_gap
+	)
+
+	var home := rest_route[rest_route.size() - 1]
+
+	wire["rest_route"] = rest_route
+	wire["home"] = home
+	wire["end"] = home
+
 	wires.append(wire)
 
 	_update_wire(wires.size() - 1)
+
+
+func _shorten_route(
+	route: PackedVector2Array,
+	gap: float
+) -> PackedVector2Array:
+
+	var result := route.duplicate()
+	var remaining := gap
+
+	while result.size() > 1:
+		var last := result.size() - 1
+
+		var a := result[last - 1]
+		var b := result[last]
+
+		var length := a.distance_to(b)
+
+		if length <= remaining:
+			remaining -= length
+			result.remove_at(last)
+
+		else:
+			result[last] = b.move_toward(
+				a,
+				remaining
+			).round()
+
+			break
+
+	if result.size() == 1 and route.size() > 1:
+		result.append(
+			route[0].move_toward(
+				route[1], 4.0
+			).round()
+		)
+
+	return result
 
 
 # ==========================================
@@ -443,36 +488,71 @@ func _connected_route(
 	return points
 
 
+
 func _loose_route(
 	wire: Dictionary
 ) -> PackedVector2Array:
-	var source: Marker2D = wire["source"]
 
-	var start := _point(source)
-	var direction := _port_direction(source)
+	var rest: PackedVector2Array = wire["rest_route"]
 	var endpoint: Vector2 = wire["end"]
+	var home: Vector2 = wire["home"]
 
-	if _axis_direction(start, endpoint) == direction:
-		return PackedVector2Array([
-			start,
-			endpoint
-		])
+	# Unberührtes Kabel:
+	# vorbereitete Route exakt beibehalten.
+	if endpoint == home:
+		return rest
 
-	var exit_point := start + direction * 8.0
+	var points := rest.duplicate()
 
-	var corner := Vector2.ZERO
+	# Richtung des letzten Kabelabschnitts.
+	var last := points.size() - 1
+
+	var direction := _axis_direction(
+		points[last - 1],
+		points[last]
+	)
+
+	# Freies Ende entfernen.
+	points.remove_at(last)
+
+	var anchor := points[points.size() - 1]
+
+	# Bei geraden Kabeln den ersten
+	# Portabschnitt unbedingt erhalten.
+	if points.size() == 1:
+		var source: Marker2D = wire["source"]
+
+		var port_direction := _port_direction(source)
+
+		var exit_point := (
+			anchor + port_direction * 6.0
+		)
+
+		points.append(exit_point)
+		anchor = exit_point
+
+	# Letztes Kabelstück folgt dem Cursor.
+	var corner: Vector2
 
 	if direction.x != 0.0:
-		corner = Vector2(exit_point.x, endpoint.y)
+		corner = Vector2(
+			endpoint.x,
+			anchor.y
+		)
 	else:
-		corner = Vector2(endpoint.x, exit_point.y)
+		corner = Vector2(
+			anchor.x,
+			endpoint.y
+		)
 
-	return PackedVector2Array([
-		start,
-		exit_point,
-		corner,
-		endpoint
-	])
+	if corner != anchor:
+		points.append(corner)
+
+	if points[points.size() - 1] != endpoint:
+		points.append(endpoint)
+
+	return points
+
 
 
 func _update_wire(index: int) -> void:
@@ -505,6 +585,7 @@ func _update_wire(index: int) -> void:
 	inside.points = converted
 
 
+
 func _release_wire() -> void:
 	var index := selected_wire
 	var wire := wires[index]
@@ -512,15 +593,22 @@ func _release_wire() -> void:
 	var target: Marker2D = wire["target"]
 	var endpoint: Vector2 = wire["end"]
 
-	if endpoint.distance_to(_point(target)) <= snap_distance:
+	if endpoint.distance_to(
+		_point(target)
+	) <= cable_snap_distance:
+
 		wire["connected"] = true
 		wire["end"] = _point(target)
+
 	else:
 		wire["end"] = wire["home"]
 
 	selected_wire = -1
+	pulse_time = 0.0
 
 	_update_wire(index)
+	cursor.queue_redraw()
+
 
 
 func _all_wires_connected() -> bool:

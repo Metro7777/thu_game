@@ -24,21 +24,55 @@ texture = ExtResource("1_syh2x")
 position = Vector2(-110, -30)
 texture = ExtResource("2_l530d")
 
+[node name="PortPositive_u" type="Marker2D" parent="Components/BatteryHolderBack" unique_id=1708809942]
+position = Vector2(0, -22)
+
+[node name="PortNegative_r" type="Marker2D" parent="Components/BatteryHolderBack" unique_id=175707941]
+position = Vector2(14, 18)
+
+[node name="BatterySlot" type="Marker2D" parent="Components/BatteryHolderBack" unique_id=1429494126]
+
 [node name="BatteryHolderFront" type="Sprite2D" parent="Components" unique_id=375202367]
 position = Vector2(-110, -30)
 texture = ExtResource("3_luomg")
 
 [node name="BulbHolderBack" type="Sprite2D" parent="Components" unique_id=1721788210]
-position = Vector2(80, -68)
+position = Vector2(80, -18)
 texture = ExtResource("4_vl1wg")
 
+[node name="PortPositive_l" type="Marker2D" parent="Components/BulbHolderBack" unique_id=1320530102]
+position = Vector2(-14, 6)
+
+[node name="PortNegative_r" type="Marker2D" parent="Components/BulbHolderBack" unique_id=2016465479]
+position = Vector2(14, 6)
+
 [node name="BulbHolderFront" type="Sprite2D" parent="Components" unique_id=1013008155]
-position = Vector2(80, -68)
+position = Vector2(80, -18)
 texture = ExtResource("5_00u6u")
 
 [node name="Switch" type="Sprite2D" parent="Components" unique_id=1581184315]
-position = Vector2(10, -22)
+position = Vector2(0, -72)
 texture = ExtResource("6_2jaos")
+
+[node name="PortNegative_l" type="Marker2D" parent="Components/Switch" unique_id=335762529]
+position = Vector2(-20, 10)
+
+[node name="PortPositive_r" type="Marker2D" parent="Components/Switch" unique_id=2116947625]
+position = Vector2(20, 10)
+
+[node name="CableWaypoints" type="Node2D" parent="Components" unique_id=1552454416]
+
+[node name="PossibleCorner1" type="Marker2D" parent="Components/CableWaypoints" unique_id=1779816392]
+position = Vector2(-110, -62)
+
+[node name="PossibleCorner2" type="Marker2D" parent="Components/CableWaypoints" unique_id=1467964960]
+position = Vector2(110, -62)
+
+[node name="PossibleCorner3" type="Marker2D" parent="Components/CableWaypoints" unique_id=2122953801]
+position = Vector2(110, -62)
+
+[node name="Node2D" type="Node2D" parent="Components/CableWaypoints/PossibleCorner3" unique_id=815799558]
+position = Vector2(0, 50)
 
 [node name="Inventory" type="Control" parent="." unique_id=2061313744]
 anchors_preset = 0

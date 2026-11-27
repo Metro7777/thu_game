@@ -1,4 +1,5 @@
 
+
 extends Control
 
 signal finished
@@ -20,25 +21,20 @@ enum DragType {
 	CABLE
 }
 
-@export_group("Placement")
-@export var battery_offset := Vector2.ZERO
-@export var bulb_offset := Vector2(0, -16)
-@export var snap_distance := 20.0
+@export_group("Cursor")
+@export var cursor_speed := 180.0
+@export var interaction_distance := 10.0
+@export var snap_distance := 14.0
 
-@export_group("Battery contacts")
-@export var battery_positive_offset := Vector2(0, -20)
-@export var battery_negative_offset := Vector2(0, 20)
-
-@export_group("Bulb contacts")
-@export var bulb_left_offset := Vector2(-15, 0)
-@export var bulb_right_offset := Vector2(15, 0)
-
-@export_group("Switch contacts")
-@export var switch_left_offset := Vector2(-18, 0)
-@export var switch_right_offset := Vector2(18, 0)
-
-@export_group("Cable")
+@export_group("Cable routing")
+@export var upper_route_y := -84.0
+@export var right_route_x := 115.0
+@export var return_route_y := 12.0
 @export var loose_cable_position := Vector2(-45, 5)
+
+@export_group("Inventory")
+@export var battery_home := Vector2(-65, 77)
+@export var bulb_home := Vector2(65, 77)
 
 @onready var background: Sprite2D = $Background
 @onready var cables: Node2D = $Cables
@@ -53,8 +49,43 @@ enum DragType {
 
 @onready var switch: Sprite2D = $Components/Switch
 
+@onready var port_positive := get_node_or_null(
+	"Components/BatteryHolderBack/PortPositive"
+) as Marker2D
+
+@onready var port_negative := get_node_or_null(
+	"Components/BatteryHolderBack/PortNegative"
+) as Marker2D
+
+@onready var port_bulb_left := get_node_or_null(
+	"Components/BulbHolderBack/PortLeft"
+) as Marker2D
+
+@onready var port_bulb_right := get_node_or_null(
+	"Components/BulbHolderBack/PortRight"
+) as Marker2D
+
+@onready var port_switch_left := get_node_or_null(
+	"Components/Switch/PortLeft"
+) as Marker2D
+
+@onready var port_switch_right := get_node_or_null(
+	"Components/Switch/PortRight"
+) as Marker2D
+
+@onready var battery_slot := get_node_or_null(
+	"Components/BatteryHolderBack/BatterySlot"
+) as Marker2D
+
+@onready var bulb_slot := get_node_or_null(
+	"Components/BulbHolderBack/BulbSlot"
+) as Marker2D
+
 var battery: Sprite2D
 var bulb: Sprite2D
+var cursor: Node2D
+
+var cursor_position := Vector2.ZERO
 
 var battery_placed := false
 var bulb_placed := false
@@ -66,20 +97,26 @@ var dragging: DragType = DragType.NONE
 var drag_offset := Vector2.ZERO
 var cable_end := Vector2.ZERO
 
-var battery_home := Vector2(-65, 77)
-var bulb_home := Vector2(65, 77)
-
 var wire_border: Line2D
 var wire_inside: Line2D
 
+
+# ==========================================
+# INITIALIZATION
+# ==========================================
 
 func _ready() -> void:
 	position = Vector2(160, 120)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	background.z_index = -2
-	cables.z_index = -1
+	if not _validate_markers():
+		set_process_input(false)
+		set_physics_process(false)
+		return
+
+	background.z_index = -3
+	cables.z_index = -2
 
 	battery_back.z_index = 1
 	bulb_back.z_index = 1
@@ -92,10 +129,40 @@ func _ready() -> void:
 	_create_inventory()
 	_create_components()
 	_create_circuit()
+	_create_cursor()
 
 	cable_end = loose_cable_position
 	_update_cable()
 
+
+func _validate_markers() -> bool:
+	var required := {
+		"PortPositive": port_positive,
+		"PortNegative": port_negative,
+		"Bulb/PortLeft": port_bulb_left,
+		"Bulb/PortRight": port_bulb_right,
+		"Switch/PortLeft": port_switch_left,
+		"Switch/PortRight": port_switch_right,
+		"BatterySlot": battery_slot,
+		"BulbSlot": bulb_slot
+	}
+
+	var valid := true
+
+	for marker_name in required:
+		if required[marker_name] == null:
+			push_error(
+				"[ELEC] Missing Marker2D: %s"
+				% marker_name
+			)
+			valid = false
+
+	return valid
+
+
+# ==========================================
+# INVENTORY AND COMPONENTS
+# ==========================================
 
 func _create_inventory() -> void:
 	inventory.position = Vector2(-144, 40)
@@ -131,135 +198,177 @@ func _create_components() -> void:
 	components.add_child(bulb)
 
 
-func _make_line(
-	width: float,
-	color: Color
-) -> Line2D:
-	var line := Line2D.new()
+# ==========================================
+# CURSOR
+# ==========================================
 
-	line.width = width
-	line.default_color = color
-	line.antialiased = false
-	line.joint_mode = Line2D.LINE_JOINT_SHARP
-	line.begin_cap_mode = Line2D.LINE_CAP_NONE
-	line.end_cap_mode = Line2D.LINE_CAP_NONE
+func _create_cursor() -> void:
+	cursor = Node2D.new()
+	cursor.name = "Cursor"
+	cursor.z_index = 20
 
-	cables.add_child(line)
-	return line
+	cursor_position = Vector2(0, 77)
+	cursor.position = cursor_position
 
+	add_child(cursor)
 
-func _add_fixed_wire(points: PackedVector2Array) -> void:
-	var border := _make_line(4.0, CABLE_BORDER)
-	var inside := _make_line(2.0, CABLE_INSIDE)
-
-	border.points = points
-	inside.points = points
+	cursor.draw.connect(_draw_cursor)
+	cursor.queue_redraw()
 
 
-func _create_circuit() -> void:
-	var positive := battery_back.position + battery_positive_offset
-	var bulb_left := bulb_back.position + bulb_left_offset
-	var bulb_right := bulb_back.position + bulb_right_offset
-	var switch_right := switch.position + switch_right_offset
+func _draw_cursor() -> void:
+	# Schwarzer Rand, 9 x 9 px
+	cursor.draw_rect(
+		Rect2(-4, -1, 9, 3),
+		Color.BLACK
+	)
 
-	# Batterie zu Glühbirne
-	_add_fixed_wire(PackedVector2Array([
-		positive,
-		Vector2(positive.x, -84),
-		Vector2(bulb_left.x, -84),
-		bulb_left
-	]))
+	cursor.draw_rect(
+		Rect2(-1, -4, 3, 9),
+		Color.BLACK
+	)
 
-	# Glühbirne zu Schalter
-	_add_fixed_wire(PackedVector2Array([
-		bulb_right,
-		Vector2(115, bulb_right.y),
-		Vector2(115, switch_right.y),
-		switch_right
-	]))
+	# Weisses Fadenkreuz
+	cursor.draw_rect(
+		Rect2(-3, 0, 7, 1),
+		Color.WHITE
+	)
 
-	# Bewegliches Kabel
-	wire_border = _make_line(4.0, CABLE_BORDER)
-	wire_inside = _make_line(2.0, CABLE_INSIDE)
-
-
-func _update_cable() -> void:
-	var start := switch.position + switch_left_offset
-
-	var points := PackedVector2Array([
-		start,
-		Vector2(start.x - 8, start.y),
-		Vector2(start.x - 8, cable_end.y),
-		cable_end
-	])
-
-	wire_border.points = points
-	wire_inside.points = points
-
-
-func _sprite_hit(sprite: Sprite2D) -> bool:
-	return sprite.get_rect().has_point(
-		sprite.get_local_mouse_position()
+	cursor.draw_rect(
+		Rect2(0, -3, 1, 7),
+		Color.WHITE
 	)
 
 
-func _input(event: InputEvent) -> void:
-	if powered or animating or not is_visible_in_tree():
+func _physics_process(delta: float) -> void:
+	if powered or not is_instance_valid(cursor):
 		return
 
-	var mouse := get_local_mouse_position()
+	var direction := Input.get_vector(
+		"move_left",
+		"move_right",
+		"move_up",
+		"move_down"
+	)
 
-	if event is InputEventMouseButton:
-		if event.button_index != MOUSE_BUTTON_LEFT:
-			return
+	cursor_position += direction * cursor_speed * delta
 
-		if event.pressed:
-			_begin_drag(mouse)
-		else:
-			_end_drag(mouse)
+	# Bildschirmgrenzen inklusive Cursor-Rand
+	cursor_position.x = clampf(
+		cursor_position.x,
+		-156.0,
+		155.0
+	)
 
+	cursor_position.y = clampf(
+		cursor_position.y,
+		-116.0,
+		115.0
+	)
+
+	cursor.position = cursor_position.round()
+
+	_update_held_component()
+
+
+func _update_held_component() -> void:
+	var held_position := (
+		cursor.position + drag_offset
+	).round()
+
+	match dragging:
+		DragType.BATTERY:
+			battery.position = held_position
+
+		DragType.BULB:
+			bulb.position = held_position
+
+		DragType.CABLE:
+			cable_end = held_position
+			_update_cable()
+
+
+# ==========================================
+# KEYBOARD INPUT
+# ==========================================
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+
+	if not is_instance_valid(cursor):
+		return
+
+	if (
+		event.is_action("move_left")
+		or event.is_action("move_right")
+		or event.is_action("move_up")
+		or event.is_action("move_down")
+	):
+		get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
 
-	elif event is InputEventMouseMotion:
-		if dragging == DragType.NONE:
+		if powered or animating:
 			return
 
-		match dragging:
-			DragType.BATTERY:
-				battery.position = (mouse + drag_offset).round()
-
-			DragType.BULB:
-				bulb.position = (mouse + drag_offset).round()
-
-			DragType.CABLE:
-				cable_end = mouse.round()
-				_update_cable()
-
-		get_viewport().set_input_as_handled()
+		_interact()
 
 
-func _begin_drag(mouse: Vector2) -> void:
+func _interact() -> void:
+	if dragging != DragType.NONE:
+		_release_component()
+		return
+
 	if not battery_placed and _sprite_hit(battery):
 		dragging = DragType.BATTERY
-		drag_offset = battery.position - mouse
+		drag_offset = battery.position - cursor.position
 		return
 
 	if not bulb_placed and _sprite_hit(bulb):
 		dragging = DragType.BULB
-		drag_offset = bulb.position - mouse
+		drag_offset = bulb.position - cursor.position
 		return
 
 	if not cable_connected:
-		if mouse.distance_to(cable_end) <= 10.0:
+		if cursor.position.distance_to(cable_end) <= interaction_distance:
 			dragging = DragType.CABLE
+			drag_offset = cable_end - cursor.position
 			return
 
 	if _sprite_hit(switch):
 		_try_switch()
 
 
-func _end_drag(mouse: Vector2) -> void:
-	match dragging:
+func _sprite_hit(sprite: Sprite2D) -> bool:
+	var local_cursor := sprite.to_local(
+		cursor.global_position
+	)
+
+	return sprite.get_rect().grow(3.0).has_point(
+		local_cursor
+	)
+
+
+# ==========================================
+# COMPONENT PLACEMENT
+# ==========================================
+
+func _marker_position(marker: Marker2D) -> Vector2:
+	return components.to_local(
+		marker.global_position
+	).round()
+
+
+func _release_component() -> void:
+	var released := dragging
+
+	dragging = DragType.NONE
+	drag_offset = Vector2.ZERO
+
+	match released:
 		DragType.BATTERY:
 			_place_battery()
 
@@ -267,35 +376,23 @@ func _end_drag(mouse: Vector2) -> void:
 			_place_bulb()
 
 		DragType.CABLE:
-			var target := (
-				battery_back.position
-				+ battery_negative_offset
-			)
-
-			if mouse.distance_to(target) <= snap_distance:
-				cable_connected = true
-				cable_end = target
-			else:
-				cable_end = loose_cable_position
-
-			_update_cable()
-
-	dragging = DragType.NONE
+			_connect_cable()
 
 
 func _place_battery() -> void:
-	var target := battery_back.position + battery_offset
+	var target := _marker_position(battery_slot)
 
-	if battery.position.distance_to(target) <= snap_distance:
-		battery_placed = true
-		battery.position = target
-		battery.z_index = 2
-	else:
+	if battery.position.distance_to(target) > snap_distance:
 		battery.position = battery_home
+		return
+
+	battery_placed = true
+	battery.position = target
+	battery.z_index = 2
 
 
 func _place_bulb() -> void:
-	var target := bulb_back.position + bulb_offset
+	var target := _marker_position(bulb_slot)
 
 	if bulb.position.distance_to(target) > snap_distance:
 		bulb.position = bulb_home
@@ -305,26 +402,171 @@ func _place_bulb() -> void:
 	bulb.z_index = 2
 	animating = true
 
-	bulb.position = target + Vector2(0, -5)
+	var start := target + Vector2(0, -5)
+	bulb.position = start
 
 	var tween := create_tween()
 
-	# Simulierte Einschraubbewegung
-	for i in range(3):
+	# Glühbirne einschrauben
+	for i in range(6):
+		var scale_x := 0.8 if i % 2 == 0 else 1.0
+		var progress := float(i + 1) / 6.0
+
+		var step_position := start.lerp(
+			target,
+			progress
+		).round()
+
 		tween.tween_property(
-			bulb, "scale:x", 0.8, 0.07
-		)
-		tween.tween_property(
-			bulb, "scale:x", 1.0, 0.07
+			bulb,
+			"scale:x",
+			scale_x,
+			0.07
 		)
 
-	tween.parallel().tween_property(
-		bulb, "position", target, 0.07
-	)
+		tween.parallel().tween_property(
+			bulb,
+			"position",
+			step_position,
+			0.07
+		)
 
 	await tween.finished
+
+	bulb.position = target
+	bulb.scale = Vector2.ONE
 	animating = false
 
+
+func _connect_cable() -> void:
+	var target := _marker_position(port_negative)
+
+	if cable_end.distance_to(target) <= snap_distance:
+		cable_connected = true
+		cable_end = target
+	else:
+		cable_end = loose_cable_position
+
+	_update_cable()
+
+
+# ==========================================
+# CABLE RENDERING
+# ==========================================
+
+func _make_line(
+	width: float,
+	color: Color,
+	layer: int
+) -> Line2D:
+	var line := Line2D.new()
+
+	line.width = width
+	line.default_color = color
+	line.antialiased = false
+
+	line.joint_mode = Line2D.LINE_JOINT_SHARP
+	line.begin_cap_mode = Line2D.LINE_CAP_NONE
+	line.end_cap_mode = Line2D.LINE_CAP_NONE
+
+	line.z_index = layer
+
+	cables.add_child(line)
+
+	return line
+
+
+func _clean_points(
+	points: PackedVector2Array
+) -> PackedVector2Array:
+	var result := PackedVector2Array()
+
+	for point in points:
+		if result.is_empty():
+			result.append(point)
+		elif result[result.size() - 1] != point:
+			result.append(point)
+
+	return result
+
+
+func _add_fixed_wire(
+	points: PackedVector2Array
+) -> void:
+	var border := _make_line(
+		4.0,
+		CABLE_BORDER,
+		0
+	)
+
+	var inside := _make_line(
+		2.0,
+		CABLE_INSIDE,
+		1
+	)
+
+	var cleaned := _clean_points(points)
+
+	border.points = cleaned
+	inside.points = cleaned
+
+
+func _create_circuit() -> void:
+	var positive := _marker_position(port_positive)
+	var lamp_left := _marker_position(port_bulb_left)
+	var lamp_right := _marker_position(port_bulb_right)
+	var switch_right := _marker_position(port_switch_right)
+
+	# Batterie Pluspol -> Glühbirne
+	_add_fixed_wire(PackedVector2Array([
+		positive,
+		Vector2(positive.x, upper_route_y),
+		Vector2(lamp_left.x, upper_route_y),
+		lamp_left
+	]))
+
+	# Glühbirne -> Schalter
+	_add_fixed_wire(PackedVector2Array([
+		lamp_right,
+		Vector2(right_route_x, lamp_right.y),
+		Vector2(right_route_x, switch_right.y),
+		switch_right
+	]))
+
+	# Schalter -> Batterie Minuspol
+	# Dieses Kabel muss der Spieler verbinden.
+	wire_border = _make_line(
+		4.0,
+		CABLE_BORDER,
+		0
+	)
+
+	wire_inside = _make_line(
+		2.0,
+		CABLE_INSIDE,
+		1
+	)
+
+
+func _update_cable() -> void:
+	var start := _marker_position(port_switch_left)
+
+	var points := PackedVector2Array([
+		start,
+		Vector2(start.x, return_route_y),
+		Vector2(cable_end.x, return_route_y),
+		cable_end
+	])
+
+	var cleaned := _clean_points(points)
+
+	wire_border.points = cleaned
+	wire_inside.points = cleaned
+
+
+# ==========================================
+# POWER AND COMPLETION
+# ==========================================
 
 func _try_switch() -> void:
 	if not battery_placed:
@@ -337,8 +579,11 @@ func _try_switch() -> void:
 		return
 
 	powered = true
+
 	switch.texture = SWITCH_ON
 	bulb.texture = BULB_ON
+
+	cursor.hide()
 
 	await get_tree().create_timer(1.0).timeout
 

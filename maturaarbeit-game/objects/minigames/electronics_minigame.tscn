@@ -69,10 +69,7 @@ position = Vector2(-110, -62)
 position = Vector2(110, -62)
 
 [node name="PossibleCorner3" type="Marker2D" parent="Components/CableWaypoints" unique_id=2122953801]
-position = Vector2(110, -62)
-
-[node name="Node2D" type="Node2D" parent="Components/CableWaypoints/PossibleCorner3" unique_id=815799558]
-position = Vector2(0, 50)
+position = Vector2(110, -12)
 
 [node name="Inventory" type="Control" parent="." unique_id=2061313744]
 anchors_preset = 0

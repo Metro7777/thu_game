@@ -58,6 +58,10 @@ func get_preset(
 			preset["rate"] = 5.0
 			preset["special"] = 1
 
+		"9":
+			# Starkes Zittern mit Glow.
+			preset["shake"] = 2.0
+			preset["special"] = 2
 
 		_:
 			preset["valid"] = false

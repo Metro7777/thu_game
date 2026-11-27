@@ -1,11 +1,16 @@
 extends Node
 
 signal first_vacuum_finished
+signal father_subscene_requested
 
 const SUBSCENE_ID := "vacuum_first"
 
 const DUST_TEXTURE: Texture2D = preload(
 	"res://textures/tilemaps/dust.png"
+)
+
+const ElectronicsStoryScript := preload(
+	"res://system/stages/scene3_electronics_story.gd"
 )
 
 const IV_BLIPS: Array[AudioStream] = [
@@ -29,7 +34,7 @@ const BOARD_LOCK: StringName = &"scene3_boards"
 )
 
 var board_choice_manager: ChoiceManager
-
+var electronics_story: Node
 var boards_unlocked := false
 var board_busy := false
 
@@ -992,6 +997,19 @@ func _interact_calcboard() -> void:
 
 func _interact_elecboard() -> void:
 	if lamp_repaired:
+		var story = _get_electronics_story()
+
+		await story.talk(
+			[
+				"Das blaue Licht der Lampe ist immer noch visuell hinreißend."
+			],
+			[],
+			false,
+			false,
+			false,
+			false
+		)
+
 		return
 
 	# Ari hat bereits zugestimmt,
@@ -1114,10 +1132,15 @@ func _handle_repair_retry() -> void:
 # LAMP MINIGAME
 # ==========================================
 
+
 func _start_lamp_story() -> void:
 	var main = get_tree().current_scene
+	var story = _get_electronics_story()
 
-	if not main.start_story_electronics(false):
+	if not main.start_story_electronics(
+		false,
+		Callable(story, "handle_event")
+	):
 		return
 
 	var completed: bool = await main.electronics_closed
@@ -1129,18 +1152,24 @@ func _start_lamp_story() -> void:
 
 	print("[SCENE 3] Lamp repaired.")
 
-	# Platz für IVs Dialog nach der
-	# erfolgreichen Lampenreparatur.
-
 
 # ==========================================
 # CALCULATOR MINIGAME
 # ==========================================
 
+
 func _start_calculator_story() -> void:
 	var main = get_tree().current_scene
+	var story = _get_electronics_story()
 
-	if not main.start_story_electronics(true):
+	await story.talk([
+		"Okay, kommen wir zur richtigen Sache, Ari."
+	])
+
+	if not main.start_story_electronics(
+		true,
+		Callable(story, "handle_event")
+	):
 		return
 
 	var completed: bool = await main.electronics_closed
@@ -1150,10 +1179,10 @@ func _start_calculator_story() -> void:
 
 	calculator_finished = true
 
-	print("[SCENE 3] Calculator completed.")
+	print("[SCENE 3] Father interruption reached.")
 
-	# Hier wird später der Vater-Crashout
-	# in die Story eingebunden.
+	father_subscene_requested.emit()
+
 
 # ==========================================
 # COMPLETION
@@ -1196,7 +1225,17 @@ func _finish_first_vacuum() -> void:
 	boards_unlocked = true
 	first_vacuum_finished.emit()
 
+func _get_electronics_story() -> Node:
+	if is_instance_valid(electronics_story):
+		return electronics_story
 
+	electronics_story = ElectronicsStoryScript.new()
+
+	add_child(electronics_story)
+
+	electronics_story.setup(self)
+
+	return electronics_story
 
 func _exit_tree() -> void:
 	_restore_voice()

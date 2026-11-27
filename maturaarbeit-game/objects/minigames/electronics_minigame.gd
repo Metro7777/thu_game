@@ -74,11 +74,12 @@ var bulb_negative: Marker2D
 
 var switch_positive: Marker2D
 var switch_negative: Marker2D
-
+var parts_announced := false
 var battery: Sprite2D
 var bulb: Sprite2D
 var cursor: Node2D
-
+var story_handler: Callable
+var story_busy := false
 var cursor_position := Vector2.ZERO
 var cursor_hold_time := 0.0
 var previous_direction := Vector2.ZERO
@@ -137,6 +138,18 @@ func _ready() -> void:
 	_create_inventory()
 	_create_components()
 	_create_cursor()
+	if story_handler.is_valid():
+		story_busy = true
+
+		inventory.hide()
+		battery.hide()
+		bulb.hide()
+		cursor.hide()
+
+		call_deferred(
+			"_story_event",
+			"lamp_intro"
+		)
 
 
 func _disable_minigame() -> void:
@@ -145,6 +158,22 @@ func _disable_minigame() -> void:
 
 	push_error("[ELEC] Circuit initialization failed.")
 
+
+
+func _story_event(event: String) -> bool:
+	if not story_handler.is_valid():
+		return false
+
+	story_busy = true
+
+	var result: Variant = await story_handler.call(
+		event,
+		self
+	)
+
+	story_busy = false
+
+	return bool(result)
 
 # ==========================================
 # MODULAR PORT SYSTEM
@@ -716,6 +745,8 @@ func _draw_cursor() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if story_busy:
+		return
 	if powered or not is_instance_valid(cursor):
 		return
 
@@ -813,6 +844,8 @@ func _update_held_component() -> void:
 # ==========================================
 
 func _input(event: InputEvent) -> void:
+	if story_busy:
+		return
 	if not is_visible_in_tree():
 		return
 
@@ -906,6 +939,7 @@ func _get_slot_position(
 
 
 
+
 func _release_component() -> void:
 	var released := dragging
 
@@ -919,12 +953,27 @@ func _release_component() -> void:
 
 		DragType.BULB:
 			bulb.scale = Vector2.ONE
-			_place_bulb()
+			await _place_bulb()
 
 		DragType.CABLE:
 			_connect_cable()
 
 	cursor.queue_redraw()
+
+	if not story_handler.is_valid():
+		return
+
+	if battery_placed and bulb_placed:
+		if not parts_announced:
+			parts_announced = true
+
+			await _story_event("lamp_parts")
+
+		elif (
+			released == DragType.CABLE
+			and cable_connected
+		):
+			await _story_event("lamp_cable")
 
 
 
@@ -999,6 +1048,7 @@ func _place_bulb() -> void:
 # POWER
 # ==========================================
 
+
 func _try_switch() -> void:
 	if not battery_placed:
 		return
@@ -1013,13 +1063,22 @@ func _try_switch() -> void:
 
 	switch.texture = SWITCH_ON
 	bulb.texture = BULB_ON
+
 	bulb.position = _get_bulb_target()
 
 	cursor.hide()
 
+	if story_handler.is_valid():
+		await _story_event("lamp_lit")
+
+		finished.emit()
+		return
+
+	# Bisheriges Verhalten im Dev-Modus.
 	await get_tree().create_timer(1.0).timeout
 
 	finished.emit()
+
 	
 
 func _get_texture_bottom(sprite: Sprite2D) -> float:

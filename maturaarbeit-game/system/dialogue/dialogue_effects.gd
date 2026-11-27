@@ -95,7 +95,9 @@ func draw_character(
 				font,
 				font_size,
 				character,
-				char_position,
+				char_position + _get_shake_offset(
+					entry_shake
+				),
 				color
 			)
 

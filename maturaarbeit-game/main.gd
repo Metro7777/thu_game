@@ -716,13 +716,18 @@ func _dev_start_electronics(
 
 
 func start_story_electronics(
-	calculator_mode: bool = false
+	calculator_mode: bool = false,
+	story_handler: Callable = Callable()
 ) -> bool:
-	return _open_electronics(calculator_mode)
+	return _open_electronics(
+		calculator_mode,
+		story_handler
+	)
 
 
 func _open_electronics(
-	calculator_mode: bool
+	calculator_mode: bool,
+	story_handler: Callable = Callable()
 ) -> bool:
 	if is_instance_valid(electronics_layer):
 		return false
@@ -759,7 +764,10 @@ func _open_electronics(
 		_on_electronics_finished,
 		CONNECT_ONE_SHOT
 	)
-
+	minigame.set(
+		"story_handler",
+		story_handler
+	)
 	electronics_layer.add_child(minigame)
 
 	print("[ELEC] Minigame started.")
@@ -772,6 +780,9 @@ func _on_electronics_finished() -> void:
 
 
 func _dev_end_electronics() -> void:
+	if dialogue_box.active:
+		return
+
 	_close_electronics(false)
 
 

@@ -381,3 +381,26 @@ func _shake_actor(actor: Node2D) -> void:
 		home,
 		0.04
 	)
+
+
+func start_local_dialogue(
+	messages: Array[String],
+	choices: Array = []
+) -> void:
+	if active:
+		return
+
+	runtime_choice_active = true
+	runtime_choice_packets.clear()
+
+	current_dialogue_id = "local_story_dialogue"
+
+	active = true
+
+	movement_lock_requested.emit(
+		MOVEMENT_LOCK_SOURCE
+	)
+
+	show()
+
+	writer.start(messages, choices)

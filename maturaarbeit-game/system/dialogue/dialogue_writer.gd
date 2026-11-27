@@ -26,7 +26,7 @@ var dialogue_choice: DialogueChoice = DialogueChoice.new()
 
 # Nur für die einzelne Proceed-Choice im Battle.
 var single_choice_bottom_right := false
-
+var story_vertical_choices := false
 var choice_sets: Array = []
 var choice_set_no := 0
 var custom_blip: Callable
@@ -313,7 +313,9 @@ func _add_choice_character(
 		grid_row = floori(
 			float(option_index) / 2.0
 		) * 2
-
+	if story_vertical_choices:
+		grid_column = 0
+		grid_row = option_index * 2
 	var option: String = dialogue_choice.options[
 		option_index
 	]

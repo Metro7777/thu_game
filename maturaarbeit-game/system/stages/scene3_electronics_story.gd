@@ -1,0 +1,607 @@
+
+extends Node
+
+const IV_PATH := "res://textures/dialogue/innervoice/"
+
+const EYES_IDLE := preload(IV_PATH + "iv_eyes_idle.png")
+const MOUTH_IDLE := preload(IV_PATH + "iv_mouth_smile.png")
+const MOUTH_TALK := preload(IV_PATH + "iv_mouth_smiletalk.png")
+
+const AQUA_GLOW := "\\T3\\c#00FFFFSCHALTKREIS\\c0\\T0"
+
+var director
+
+var portrait: Node2D
+var eyes: Sprite2D
+var mouth: Sprite2D
+
+var portrait_enabled := false
+var choice_page := -1
+var selected_option := -1
+
+var normal_writer_position := Vector2.ZERO
+
+
+func setup(scene_director: Node) -> void:
+	director = scene_director
+
+	_create_portrait()
+
+
+# ==========================================
+# IV PORTRAIT
+# ==========================================
+
+func _create_portrait() -> void:
+	portrait = Node2D.new()
+	portrait.name = "IVPortrait"
+	portrait.scale = Vector2(0.5, 0.5)
+	portrait.z_index = 1
+
+	director.dialogue_box.add_child(portrait)
+
+	eyes = Sprite2D.new()
+	eyes.texture = EYES_IDLE
+	eyes.centered = false
+	eyes.position = Vector2(-40, -40)
+
+	portrait.add_child(eyes)
+
+	mouth = Sprite2D.new()
+	mouth.centered = false
+
+	portrait.add_child(mouth)
+
+	_set_mouth(MOUTH_IDLE)
+
+	portrait.hide()
+
+
+func _set_mouth(texture: Texture2D) -> void:
+	mouth.texture = texture
+
+	mouth.position = Vector2(
+		-40,
+		40 - texture.get_height()
+	)
+
+
+func _process(_delta: float) -> void:
+	if not is_instance_valid(portrait):
+		return
+
+	if not portrait.visible:
+		return
+
+	var writer: DialogueWriter = (
+		director.dialogue_box.writer
+	)
+
+	var speaking := (
+		director.dialogue_box.active
+		and not writer.halted
+		and not writer.dialogue_choice.active
+		and writer.pause_timer <= 0.0
+	)
+
+	if speaking:
+		var frame := (
+			floori(Time.get_ticks_msec() / 120.0) % 2
+		)
+
+		_set_mouth(
+			MOUTH_TALK if frame == 0 else MOUTH_IDLE
+		)
+
+	else:
+		_set_mouth(MOUTH_IDLE)
+
+
+# ==========================================
+# LOCAL DIALOGUE SYSTEM
+# ==========================================
+
+func talk(
+	pages: Array[String],
+	options: Array[String] = [],
+	show_portrait: bool = true,
+	auto_end: bool = false,
+	shout: bool = false,
+	use_iv_voice: bool = true
+) -> int:
+
+	var box: DialogueBox = director.dialogue_box
+	var writer: DialogueWriter = box.writer
+
+	if box.active:
+		return -1
+
+	var old_layer := box.layer
+	var old_position := writer.position
+	var old_scale := writer.scale
+	var old_charline := writer.charline
+	var old_skippable := writer.skippable
+	var old_blip := writer.custom_blip
+	var old_vertical := writer.story_vertical_choices
+
+	normal_writer_position = old_position
+
+	# Dialogbox muss über dem Minigame liegen.
+	box.layer = 101
+
+	selected_option = -1
+	portrait_enabled = show_portrait and not shout
+
+	if portrait_enabled:
+		var normalized_pages: Array[String] = []
+
+		for page in pages:
+			var formatted := (
+				writer.markup.format_message(
+					page,
+					26
+				)
+			)
+
+			var rows := formatted.split("&", true)
+
+			for i in range(0, rows.size(), 3):
+				var page_rows := rows.slice(
+					i,
+					mini(i + 3, rows.size())
+				)
+
+				normalized_pages.append(
+					"&".join(page_rows)
+				)
+
+		pages = normalized_pages
+
+	choice_page = (
+		pages.size()
+		if not options.is_empty()
+		else -1
+	)
+
+	var messages: Array[String] = []
+	var choices: Array = []
+
+	for i in range(pages.size()):
+		var suffix := "/"
+
+		if (
+			i == pages.size() - 1
+			and options.is_empty()
+		):
+			suffix = "/%"
+
+		messages.append(pages[i] + suffix)
+
+	if not options.is_empty():
+		messages.append("\\C2")
+
+		choices.append({
+			"id": "local_electronics_choice",
+			"options": options
+		})
+
+	writer.story_vertical_choices = (
+		not options.is_empty()
+	)
+
+	writer.skippable = not auto_end
+
+	if use_iv_voice:
+		writer.custom_blip = Callable(
+			director,
+			"_play_iv_blip"
+		)
+
+	else:
+		writer.custom_blip = Callable()
+
+	if portrait_enabled:
+		writer.charline = 27
+
+		writer.position = Vector2(
+			80,
+			old_position.y
+		)
+
+		portrait.position = Vector2(
+			52,
+			box.panel.position.y + 38
+		)
+
+		portrait.show()
+
+	else:
+		portrait.hide()
+		writer.charline = 33
+
+	if shout:
+		writer.scale = Vector2(3, 3)
+
+		writer.position = Vector2(
+			76,
+			box.panel.position.y + 14
+		)
+
+	writer.choice_selected.connect(
+		_on_local_choice
+	)
+
+	writer.message_started.connect(
+		_on_local_message_started
+	)
+
+	box.start_local_dialogue(
+		messages,
+		choices
+	)
+
+	if auto_end:
+		writer.set_process_unhandled_input(false)
+
+		call_deferred("_auto_finish_dialogue")
+
+	if box.active:
+		await writer.finished
+
+	writer.choice_selected.disconnect(
+		_on_local_choice
+	)
+
+	writer.message_started.disconnect(
+		_on_local_message_started
+	)
+
+	portrait.hide()
+
+	writer.position = old_position
+	writer.scale = old_scale
+	writer.charline = old_charline
+	writer.skippable = old_skippable
+	writer.custom_blip = old_blip
+	writer.story_vertical_choices = old_vertical
+
+	box.layer = old_layer
+
+	return selected_option
+
+
+func _on_local_choice(
+	_choice_set: int,
+	option_index: int,
+	_option: String
+) -> void:
+	selected_option = option_index
+
+
+func _on_local_message_started(
+	message_index: int
+) -> void:
+	if message_index != choice_page:
+		return
+
+	portrait.hide()
+
+	var writer: DialogueWriter = (
+		director.dialogue_box.writer
+	)
+
+	writer.position = normal_writer_position
+	writer.charline = 33
+
+
+func _auto_finish_dialogue() -> void:
+	var box: DialogueBox = director.dialogue_box
+	var writer: DialogueWriter = box.writer
+
+	while box.active and not writer.halted:
+		await get_tree().process_frame
+
+	if not box.active:
+		return
+
+	await get_tree().create_timer(0.12).timeout
+
+	if box.active:
+		writer._finish()
+
+
+# ==========================================
+# MINIGAME EVENT ROUTER
+# ==========================================
+
+func handle_event(
+	event: String,
+	game: Node
+) -> bool:
+
+	match event:
+		"lamp_intro":
+			await _lamp_intro(game)
+
+		"lamp_parts":
+			await _lamp_parts(game)
+
+		"lamp_cable":
+			await _lamp_cable(game)
+
+		"lamp_lit":
+			await _lamp_lit(game)
+
+		"calc_intro":
+			await _calc_intro(game)
+
+		"calc_wire_1":
+			await _calc_wire_1(game)
+
+		"calc_wire_2":
+			await _calc_wire_2(game)
+
+		"calc_wire_3":
+			await _calc_wire_3(game)
+
+		"calc_switch":
+			await _calc_switch(game)
+
+		"calc_card":
+			return await _calc_card(game)
+
+		"socket_intro":
+			await _socket_intro(game)
+
+		"socket_connected":
+			await _socket_connected()
+
+	return false
+
+
+# ==========================================
+# LAMP STORY
+# ==========================================
+
+func _lamp_intro(game) -> void:
+	var answer := await talk(
+		[
+			"Die Batterie fehlt, ein Kabel ist zerstört und die Glühbirne fehlt.",
+			"Wunderbar.",
+			"Man frage sich, was dein Vater damit zu erreichen vermochte,",
+			"aber Ersatzteile haben wir.",
+			"Schau mal in der Schublade unter dem Tisch nach."
+		],
+		[
+			"Nachschauen",
+			"Welche Schublade?"
+		]
+	)
+
+	if answer == 1:
+		await talk([
+			"Na die direkt unter dem Tisch, Ari."
+		])
+
+	await talk([
+		"Oh! Genau passend!",
+		"Nimm die Ersatzteile und baue sie korrekt ein.",
+		"Dazu kannst du den Cursor nutzen."
+	])
+
+	game.inventory.show()
+	game.battery.show()
+	game.bulb.show()
+	game.cursor.show()
+
+
+func _lamp_parts(game) -> void:
+	game.inventory.hide()
+
+	if game.cable_connected:
+		await talk([
+			"Kabel auch wieder verbunden, perfekt.",
+			"Aktiviere nun den Schalter, Ari!"
+		])
+
+	else:
+		await talk([
+			"Verbinde nun noch das Kabel, Ari."
+		])
+
+
+func _lamp_cable(game) -> void:
+	game.inventory.hide()
+
+	await talk([
+		"Kabel auch wieder verbunden, perfekt.",
+		"Aktiviere nun den Schalter, Ari!"
+	])
+
+
+func _lamp_lit(game) -> void:
+	game.inventory.hide()
+
+	var answer := await talk(
+		[
+			"Woah! Wir haben es geschafft!",
+			"Du hast deinen Schaltkreis wieder repariert!",
+			"...",
+			"Lass uns noch ein Weilchen auf dieses...",
+			"\\T5\\c#00FFFFhinreissende Leuchtlein\\c0\\T0 blicken..."
+		],
+		[
+			"Lampe betrachten",
+			"Keine Zeit"
+		]
+	)
+
+	while answer == 0:
+		# Leere Dialogbox. Ari kann so
+		# lange schauen, wie er möchte.
+		await talk(
+			[""],
+			[],
+			false
+		)
+
+		answer = await talk(
+			[
+				"Schon fertig?",
+				"Willst du nicht noch ein bisschen länger ins Licht starren?"
+			],
+			[
+				"Lampe betrachten",
+				"Keine Zeit"
+			]
+		)
+
+
+# ==========================================
+# CALCULATOR STORY
+# ==========================================
+
+func _calc_intro(game) -> void:
+	game.inventory.hide()
+	game.cursor.hide()
+
+	await talk([
+		"Ach ja, dein Schultaschenrechner.",
+		"Dein \\T5modifizierter\\T0 Schultaschenrechner.",
+		"Diesen hier hat dein Vater WIRKLICH auseinandergenommen.",
+		"Die Platinen und Module sind alle aus dem Inneren rausgerissen.",
+		"Lass uns zuerst wieder die Kabel reparieren."
+	])
+
+	game.cursor.show()
+
+
+func _calc_wire_1(game) -> void:
+	game.inventory.hide()
+
+	await talk([
+		"Deine Eltern haben offenbar große Freude daran, dir Verbote auszustellen."
+	])
+
+	game._set_story_footer("...")
+
+
+func _calc_wire_2(game) -> void:
+	game.inventory.hide()
+
+	await talk([
+		"Aber sobald man merkt, dass Autorität nicht gleich Gerechtigkeit bedeutet...",
+		"Dann..."
+	])
+
+	game._set_story_footer("...")
+
+
+func _calc_wire_3(game) -> void:
+	game.inventory.hide()
+
+	await talk([
+		"Dann baut man sich eben die Videospiele in den Taschenrechner ein, HA HA HA.",
+		"",
+		"Okay, hau den Schalter an, Ari."
+	])
+
+	game._set_story_footer("")
+
+
+func _calc_switch(game) -> void:
+	game.inventory.hide()
+
+	await talk([
+		"...",
+		"Hmm.",
+		"Vielleicht...",
+		"Ä-Ähm...",
+		"Vielleicht ist der Schaden doch größer, als ich vermutete, hahaha...",
+		"...",
+		"A-Ah! Ich habs! Pack mal eine der Videospielchips rein!",
+		"D-Dann funktionierts, bestimmt!"
+	])
+
+	game._set_story_footer("")
+	game.game_card.show()
+
+
+func _calc_card(game) -> bool:
+	game.inventory.hide()
+
+	var answer := await talk(
+		[
+			"...",
+			"So viel dazu.",
+			"Ari...",
+			"Vielleicht ist es vorbei mit den Videospielen."
+		],
+		[
+			"Schicksal akzeptieren",
+			"Stromversorgung prüfen"
+		]
+	)
+
+	if answer == 1:
+		await talk([
+			"Stromversorgung? Oh Tiger, Ari, du könntest recht haben!"
+		])
+
+		return true
+
+	await _father_shout()
+
+	return false
+
+
+# ==========================================
+# SOCKET STORY
+# ==========================================
+
+func _socket_intro(game) -> void:
+	game.cursor.hide()
+
+	await talk([
+		"Das ist es doch tatsächlich!",
+		"Aber pass auf...",
+		"Der ist nicht zur Dauerversorgung, der ist nur zum schnell die Batterie laden.",
+		"Wenn du ihn jetzt einsteckst, musst du ihn so nach etwa 30 Sekunden wieder rausziehen.",
+		"Sonst...",
+		"Ja, sonst ist es halt vorbei damit, Ari.",
+		"...",
+		"Auf dein Kommando"
+	])
+
+	game.cursor.show()
+
+
+func _socket_connected() -> void:
+	await talk(
+		["Okay, zählen wir ab jet-"],
+		[],
+		true,
+		true
+	)
+
+	await _father_shout()
+
+
+# ==========================================
+# FATHER INTERRUPTION
+# ==========================================
+
+func _father_shout() -> void:
+	await talk(
+		["\\T9\\c#FF2020ARI!!!!\\c0\\T0"],
+		[],
+		false,
+		false,
+		true,
+		false
+	)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(portrait):
+		portrait.queue_free()

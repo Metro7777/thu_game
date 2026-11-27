@@ -99,7 +99,8 @@ var previous_direction := Vector2.ZERO
 var pulse_time := 0.0
 
 var wires: Array[Dictionary] = []
-
+var story_repaired_wires := 0
+var story_footer: Label
 var selected_wire := -1
 var holding_card := false
 var powered := false
@@ -107,7 +108,8 @@ var ending := false
 
 var socket_active := false
 var plug_held := false
-
+var story_handler: Callable
+var story_busy := false
 var socket_stage: Node2D
 var socket_sprite: Sprite2D
 var plug_sprite: Sprite2D
@@ -139,6 +141,65 @@ func _ready() -> void:
 	_create_game_card()
 	_create_display()
 	_create_cursor()
+	if story_handler.is_valid():
+		story_busy = true
+
+		inventory.hide()
+		cursor.hide()
+
+		call_deferred(
+			"_story_event",
+			"calc_intro"
+		)
+
+
+func _set_story_footer(value: String) -> void:
+	if not is_instance_valid(story_footer):
+		story_footer = Label.new()
+
+		story_footer.position = Vector2(13, 10)
+		story_footer.size = Vector2(264, 54)
+
+		story_footer.mouse_filter = (
+			Control.MOUSE_FILTER_IGNORE
+		)
+
+		story_footer.add_theme_font_override(
+			"font",
+			DialogueWriter.DIALOGUE_FONT
+		)
+
+		story_footer.add_theme_font_size_override(
+			"font_size",
+			16
+		)
+
+		story_footer.add_theme_color_override(
+			"font_color",
+			Color.WHITE
+		)
+
+		inventory.add_child(story_footer)
+
+	story_footer.text = value
+
+	inventory.show()
+
+
+func _story_event(event: String) -> bool:
+	if not story_handler.is_valid():
+		return false
+
+	story_busy = true
+
+	var result: Variant = await story_handler.call(
+		event,
+		self
+	)
+
+	story_busy = false
+
+	return bool(result)
 
 
 func _create_power_cable() -> void:
@@ -657,6 +718,7 @@ func _update_wire(index: int) -> void:
 
 
 
+
 func _release_wire() -> void:
 	var index := selected_wire
 	var wire := wires[index]
@@ -664,12 +726,16 @@ func _release_wire() -> void:
 	var target: Marker2D = wire["target"]
 	var endpoint: Vector2 = wire["end"]
 
+	var connected_now := false
+
 	if endpoint.distance_to(
 		_point(target)
 	) <= cable_snap_distance:
 
 		wire["connected"] = true
 		wire["end"] = _point(target)
+
+		connected_now = true
 
 	else:
 		wire["end"] = wire["home"]
@@ -679,6 +745,16 @@ func _release_wire() -> void:
 
 	_update_wire(index)
 	cursor.queue_redraw()
+
+	if not story_handler.is_valid():
+		return
+
+	if connected_now:
+		story_repaired_wires += 1
+
+		await _story_event(
+			"calc_wire_%d" % story_repaired_wires
+		)
 
 
 
@@ -852,6 +928,8 @@ func _draw_cursor() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if story_busy:
+		return
 	if ending or not is_instance_valid(cursor):
 		return
 
@@ -938,6 +1016,8 @@ func _update_selection() -> void:
 # ==========================================
 
 func _input(event: InputEvent) -> void:
+	if story_busy:
+		return
 	if not is_visible_in_tree():
 		return
 
@@ -1025,6 +1105,7 @@ func _interact() -> void:
 # ==========================================
 
 
+
 func _try_power_on() -> void:
 	if powered:
 		return
@@ -1036,11 +1117,16 @@ func _try_power_on() -> void:
 
 	switch.texture = SWITCH_ON
 
-	# Schalter ist eingeschaltet,
-	# aber das Gerät hat noch keinen Strom.
+	# Schalter an, aber kein Strom.
 	display_label.hide()
 
+	if story_handler.is_valid():
+		await _story_event("calc_switch")
+		return
+
+	# Bisheriger Dev-Modus.
 	game_card.show()
+
 
 
 func _get_waypoint_route(route_name: String) -> Array:
@@ -1071,23 +1157,36 @@ func _release_game_card() -> void:
 
 	var target := _point(card_slot)
 
-	if game_card.position.distance_to(target) > snap_distance:
+	if game_card.position.distance_to(
+		target
+	) > snap_distance:
+
 		game_card.position = card_home
 		return
 
 	ending = true
 	cursor.hide()
 
-	# Karte liegt direkt auf dem Kartenleser.
 	game_card.position = target
 	game_card.z_index = reader.z_index + 1
+
+	if story_handler.is_valid():
+		var check_power := await _story_event(
+			"calc_card"
+		)
+
+		if check_power:
+			_start_socket_minigame()
+
+		else:
+			finished.emit()
+
+		return
 
 	await get_tree().create_timer(0.5).timeout
 
 	_start_socket_minigame()
 
-
-	
 
 # ==========================================
 # SOCKET MINIGAME
@@ -1168,6 +1267,12 @@ func _start_socket_minigame() -> void:
 
 	cursor.show()
 	cursor.queue_redraw()
+	if story_handler.is_valid():
+		socket_inventory.hide()
+
+		await _story_event("socket_intro")
+
+		socket_inventory.show()
 
 
 
@@ -1327,6 +1432,13 @@ func _release_plug() -> void:
 	)
 
 	await tween.finished
+
+	if story_handler.is_valid():
+		await _story_event("socket_connected")
+
+		finished.emit()
+		return
+
 	await get_tree().create_timer(0.5).timeout
 
 	_finish_socket_minigame()

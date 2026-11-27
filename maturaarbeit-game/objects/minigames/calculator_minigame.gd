@@ -17,13 +17,17 @@ const SOCKET_TEXTURE := preload(
 	"res://textures/sprites/steckdose.png"
 )
 
+const SOCKET_BACKGROUND := preload(
+	"res://textures/backgrounds/elecboard.png"
+)
+
 const PLUG_TEXTURE := preload(
 	"res://textures/sprites/stecker.png"
 )
 
 const CABLE_BORDER := Color("#922b2b")
 const CABLE_INSIDE := Color("#ac3232")
-const POWER_CABLE_BORDER := Color("#27254e")
+const POWER_CABLE_BORDER := Color("#423d84")
 const POWER_CABLE_INSIDE := Color("#484390")
 
 const PORT_DIRECTIONS := {
@@ -32,6 +36,8 @@ const PORT_DIRECTIONS := {
 	"u": Vector2.UP,
 	"d": Vector2.DOWN
 }
+
+
 
 @export_group("Cursor")
 @export var cursor_speed := 150.0
@@ -72,11 +78,15 @@ const PORT_DIRECTIONS := {
 @export_group("Socket Minigame")
 @export var socket_position := Vector2(72, -20)
 @export var plug_home := Vector2(-80, -20)
-@export var plug_target_offset := Vector2(-24, 0)
-@export var plug_snap_distance := 14.0
+@export var plug_target_offset := Vector2(-28, 0)
+@export var plug_snap_distance := 20.0
 @export var socket_rotation := 0.0
 @export var plug_rotation := 0.0
-@export var card_insert_offset := Vector2(0, -14)
+@export var socket_scale := 2.0
+@export var plug_scale := 2.0
+
+@export var socket_cable_offset := Vector2(0, 0.5)
+@export var plug_cable_offset := Vector2(0, 0.5)
 
 
 var cursor: Node2D
@@ -1054,13 +1064,12 @@ func _get_waypoint_route(route_name: String) -> Array:
 # ==========================================
 
 
+
 func _release_game_card() -> void:
 	holding_card = false
 	game_card.scale = Vector2.ONE
 
-	var target := (
-		_point(card_slot) + card_insert_offset
-	)
+	var target := _point(card_slot)
 
 	if game_card.position.distance_to(target) > snap_distance:
 		game_card.position = card_home
@@ -1069,28 +1078,21 @@ func _release_game_card() -> void:
 	ending = true
 	cursor.hide()
 
-	var tween := create_tween()
+	# Karte liegt direkt auf dem Kartenleser.
+	game_card.position = target
+	game_card.z_index = reader.z_index + 1
 
-	tween.tween_property(
-		game_card,
-		"position",
-		target,
-		0.25
-	)
-
-	await tween.finished
-
-	# Karte liegt teilweise hinter dem Reader.
-	game_card.z_index = 0
-
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.5).timeout
 
 	_start_socket_minigame()
+
+
 	
 
 # ==========================================
 # SOCKET MINIGAME
 # ==========================================
+
 
 func _start_socket_minigame() -> void:
 	socket_active = true
@@ -1102,58 +1104,57 @@ func _start_socket_minigame() -> void:
 
 	add_child(socket_stage)
 
-	# Hintergrund der Nahaufnahme
-	var wall := ColorRect.new()
+	# Normales Elecboard als Hintergrund
+	var board := Sprite2D.new()
+	board.texture = SOCKET_BACKGROUND
+	board.position = Vector2.ZERO
+	board.z_index = 0
 
-	wall.position = Vector2(-160, -120)
-	wall.size = Vector2(320, 240)
-	wall.color = Color("#77746e")
-	wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	socket_stage.add_child(board)
 
-	socket_stage.add_child(wall)
+	# Inventarrahmen übernehmen
+	var socket_inventory := inventory.duplicate() as Control
+	socket_inventory.z_index = 4
+
+	socket_stage.add_child(socket_inventory)
 
 	# Steckdose
 	socket_sprite = Sprite2D.new()
-
 	socket_sprite.texture = SOCKET_TEXTURE
 	socket_sprite.position = socket_position
 	socket_sprite.rotation_degrees = socket_rotation
-	socket_sprite.z_index = 2
+	socket_sprite.scale = Vector2.ONE * socket_scale
+
+	# Steckdose liegt ÜBER dem Stecker.
+	socket_sprite.z_index = 3
 
 	socket_stage.add_child(socket_sprite)
 
-	_fit_socket_sprite(
-		socket_sprite,
-		Vector2(100, 100)
-	)
-
 	# Stecker
 	plug_sprite = Sprite2D.new()
-
 	plug_sprite.texture = PLUG_TEXTURE
 	plug_sprite.position = plug_home
 	plug_sprite.rotation_degrees = plug_rotation
-	plug_sprite.z_index = 3
+	plug_sprite.scale = Vector2.ONE * plug_scale
+	plug_sprite.z_index = 2
 
 	socket_stage.add_child(plug_sprite)
 
-	_fit_socket_sprite(
-		plug_sprite,
-		Vector2(80, 80)
-	)
-
 	plug_base_scale = plug_sprite.scale
 
-	# Blaues Kabel
+	# Bewegliches Kabel des Steckers
 	plug_wire_border = _create_socket_line(
-		8.0, POWER_CABLE_BORDER
+		18.0, POWER_CABLE_BORDER
 	)
 
 	plug_wire_inside = _create_socket_line(
-		6.0, POWER_CABLE_INSIDE
+		14.0, POWER_CABLE_INSIDE
 	)
 
 	_update_plug_wire()
+
+	# Festes Kabel der Steckdose
+	_create_socket_wire()
 
 	# Cursor zurücksetzen
 	cursor_position = Vector2(0, 77)
@@ -1167,6 +1168,37 @@ func _start_socket_minigame() -> void:
 
 	cursor.show()
 	cursor.queue_redraw()
+
+
+
+func _create_socket_wire() -> void:
+	var rect := socket_sprite.get_rect()
+
+	var local_attachment := Vector2(
+		rect.end.x,
+		rect.get_center().y
+	) + socket_cable_offset
+
+	var attachment := socket_stage.to_local(
+		socket_sprite.to_global(local_attachment)
+	).round()
+
+	var points := PackedVector2Array([
+		attachment,
+		Vector2(170, attachment.y)
+	])
+
+	var border := _create_socket_line(
+		18.0, POWER_CABLE_INSIDE
+	)
+
+	var inside := _create_socket_line(
+		14.0, POWER_CABLE_BORDER
+	)
+
+	border.points = points
+	inside.points = points
+
 
 
 func _fit_socket_sprite(
@@ -1208,13 +1240,17 @@ func _create_socket_line(
 	return line
 
 
+
 func _update_plug_wire() -> void:
 	var rect := plug_sprite.get_rect()
 
+	var local_attachment := Vector2(
+		rect.position.x,
+		rect.get_center().y
+	) + plug_cable_offset
+
 	var attachment := socket_stage.to_local(
-		plug_sprite.to_global(
-			Vector2(rect.position.x, 0)
-		)
+		plug_sprite.to_global(local_attachment)
 	).round()
 
 	var points := PackedVector2Array([
@@ -1224,8 +1260,15 @@ func _update_plug_wire() -> void:
 
 	plug_wire_border.points = points
 	plug_wire_inside.points = points
+	
 
-
+func _move_plug_with_wire(
+	new_position: Vector2
+) -> void:
+	plug_sprite.position = new_position.round()
+	_update_plug_wire()
+	
+	
 func _socket_interact() -> void:
 	if plug_held:
 		_release_plug()
@@ -1240,20 +1283,35 @@ func _socket_interact() -> void:
 		_update_plug_wire()
 
 
+
 func _release_plug() -> void:
 	plug_held = false
-
 	plug_sprite.scale = plug_base_scale
 
 	var target := (
-		socket_position + plug_target_offset
+		socket_sprite.position + plug_target_offset
 	)
 
-	if plug_sprite.position.distance_to(target) > plug_snap_distance:
+	# Cursorposition relativ zur Steckdose.
+	var local_cursor := socket_sprite.to_local(
+		cursor.global_position
+	)
+
+	# Die gesamte Steckdose ist ein Einsetzbereich.
+	var socket_rect := socket_sprite.get_rect().grow(3.0)
+
+	var over_socket := socket_rect.has_point(
+		local_cursor
+	)
+
+	var near_target := (
+		plug_sprite.position.distance_to(target)
+		<= plug_snap_distance
+	)
+
+	if not over_socket and not near_target:
 		plug_sprite.position = plug_home
-
 		_update_plug_wire()
-
 		return
 
 	ending = true
@@ -1261,20 +1319,18 @@ func _release_plug() -> void:
 
 	var tween := create_tween()
 
-	tween.tween_property(
-		plug_sprite,
-		"position",
+	tween.tween_method(
+		_move_plug_with_wire,
+		plug_sprite.position,
 		target,
 		0.15
 	)
 
-	tween.tween_callback(_update_plug_wire)
-
 	await tween.finished
-
 	await get_tree().create_timer(0.5).timeout
 
 	_finish_socket_minigame()
+
 
 
 func _finish_socket_minigame() -> void:

@@ -95,42 +95,40 @@ position = Vector2(33, -30)
 [node name="PowerPort_r" type="Marker2D" parent="Components/PowerModule" unique_id=262161468]
 position = Vector2(40, 11.5)
 
-
 [node name="CableWaypoints" type="Node2D" parent="Components" unique_id=1916961105]
 
-[node name="Power1" type="Node2D" parent="Components/CableWaypoints"]
+[node name="Power1" type="Node2D" parent="Components/CableWaypoints" unique_id=1461188726]
 
-[node name="Corner1" type="Marker2D" parent="Components/CableWaypoints/Power1"]
+[node name="Corner1" type="Marker2D" parent="Components/CableWaypoints/Power1" unique_id=1728152367]
 position = Vector2(119, -36)
 
-[node name="Corner2" type="Marker2D" parent="Components/CableWaypoints/Power1"]
+[node name="Corner2" type="Marker2D" parent="Components/CableWaypoints/Power1" unique_id=395118397]
 position = Vector2(75, -36)
 
-[node name="Corner3" type="Marker2D" parent="Components/CableWaypoints/Power1"]
+[node name="Corner3" type="Marker2D" parent="Components/CableWaypoints/Power1" unique_id=472552901]
 position = Vector2(75, -47)
 
-[node name="Power2" type="Node2D" parent="Components/CableWaypoints"]
+[node name="Power2" type="Node2D" parent="Components/CableWaypoints" unique_id=456369656]
 
-[node name="Corner1" type="Marker2D" parent="Components/CableWaypoints/Power2"]
+[node name="Corner1" type="Marker2D" parent="Components/CableWaypoints/Power2" unique_id=1423731608]
 position = Vector2(126, -43)
 
-[node name="Corner2" type="Marker2D" parent="Components/CableWaypoints/Power2"]
+[node name="Corner2" type="Marker2D" parent="Components/CableWaypoints/Power2" unique_id=1998290657]
 position = Vector2(80, -43)
 
-[node name="Corner3" type="Marker2D" parent="Components/CableWaypoints/Power2"]
+[node name="Corner3" type="Marker2D" parent="Components/CableWaypoints/Power2" unique_id=767660816]
 position = Vector2(80, -54)
 
-[node name="Power3" type="Node2D" parent="Components/CableWaypoints"]
+[node name="Power3" type="Node2D" parent="Components/CableWaypoints" unique_id=1830196037]
 
-[node name="Corner1" type="Marker2D" parent="Components/CableWaypoints/Power3"]
+[node name="Corner1" type="Marker2D" parent="Components/CableWaypoints/Power3" unique_id=1912059515]
 position = Vector2(133, -50)
 
-[node name="Corner2" type="Marker2D" parent="Components/CableWaypoints/Power3"]
+[node name="Corner2" type="Marker2D" parent="Components/CableWaypoints/Power3" unique_id=818004339]
 position = Vector2(90, -50)
 
-[node name="Corner3" type="Marker2D" parent="Components/CableWaypoints/Power3"]
+[node name="Corner3" type="Marker2D" parent="Components/CableWaypoints/Power3" unique_id=1760185211]
 position = Vector2(90, -61)
-
 
 [node name="Slots" type="Node2D" parent="Components" unique_id=714403150]
 

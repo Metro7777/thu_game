@@ -17,6 +17,38 @@ const IV_BLIPS: Array[AudioStream] = [
 	preload("res://audio/voices/iv/iv_blip_06.wav")
 ]
 
+
+const BOARD_LOCK: StringName = &"scene3_boards"
+
+@onready var elecboard: Area2D = (
+	get_parent().get_node("Desk/Elecboard") as Area2D
+)
+
+@onready var calcboard: Area2D = (
+	get_parent().get_node("Desk/Calcboard") as Area2D
+)
+
+var board_choice_manager: ChoiceManager
+
+var boards_unlocked := false
+var board_busy := false
+
+var calc_inspected := false
+var calc_scolded := false
+
+var repair_authorized := false
+var repair_dismissed := false
+var repair_choice := -1
+
+var dismissed_at_ms := -1
+
+var iv_remembers_hesitation := false
+var repair_refusal_count := 0
+
+var lamp_repaired := false
+var calculator_finished := false
+
+
 # ==========================================
 # SETTINGS
 # ==========================================
@@ -127,6 +159,7 @@ func _ready() -> void:
 	iv_voice.volume_db = voice_volume
 
 	add_child(iv_voice)
+	_initialize_boards()
 
 	# Refuse wird durch Betreten ausgelöst,
 	# nicht durch manuelle Interaktion.
@@ -158,14 +191,50 @@ func _ready() -> void:
 		call_deferred("_start_first_vacuum")
 
 
+
+func _initialize_boards() -> void:
+	elecboard.collision_layer = 0
+	calcboard.collision_layer = 0
+
+	elecboard.collision_mask = ari.collision_layer
+	calcboard.collision_mask = ari.collision_layer
+
+	elecboard.monitoring = true
+	calcboard.monitoring = true
+
+	var main := get_tree().current_scene
+
+	board_choice_manager = (
+		main.get_node("ChoiceManager") as ChoiceManager
+	)
+
+	board_choice_manager.register_receiver(
+		"scene3_director",
+		self
+	)
+
+	main.set("scene3_repair_hesitated", false)
+
+
 func _on_subscene_start_requested(
 	subscene_id: String
 ) -> void:
 	if not is_inside_tree() or is_queued_for_deletion():
 		return
 
-	if subscene_id == SUBSCENE_ID:
-		_start_first_vacuum()
+	match subscene_id:
+		"vacuum_first":
+			_start_first_vacuum()
+
+		"electronics_story":
+			boards_unlocked = true
+
+			barrier_shape.set_deferred(
+				"disabled",
+				true
+			)
+
+			print("[SCENE 3] Electronics story unlocked.")
 
 
 func _start_first_vacuum() -> void:
@@ -699,6 +768,7 @@ func _on_refuse_entered(body: Node2D) -> void:
 # IV DIALOGUE
 # ==========================================
 
+
 func _play_iv_dialogue(dialogue_id: String) -> void:
 	if dialogue_box.active or dialogue_busy:
 		return
@@ -707,17 +777,54 @@ func _play_iv_dialogue(dialogue_id: String) -> void:
 
 	previous_blip = dialogue_box.writer.custom_blip
 
+	var previous_skippable := (
+		dialogue_box.writer.skippable
+	)
+
 	dialogue_box.writer.custom_blip = _play_iv_blip
+
 	voice_override_active = true
 
 	dialogue_box.start_dialogue(dialogue_id)
 
+	if dialogue_id == "scene3_repair_retry_fast":
+		call_deferred("_auto_advance_iv_cutoff")
+
 	if dialogue_box.active:
 		await dialogue_box.writer.finished
+
+	dialogue_box.writer.skippable = previous_skippable
 
 	_restore_voice()
 
 	dialogue_busy = false
+
+
+func _auto_advance_iv_cutoff() -> void:
+	var writer := dialogue_box.writer
+
+	while (
+		dialogue_box.active
+		and dialogue_box.current_dialogue_id
+			== "scene3_repair_retry_fast"
+		and writer.msg_no == 0
+	):
+		if writer.halted:
+			await get_tree().create_timer(
+				0.12
+			).timeout
+
+			if (
+				dialogue_box.active
+				and dialogue_box.current_dialogue_id
+					== "scene3_repair_retry_fast"
+				and writer.msg_no == 0
+			):
+				writer._next_message()
+
+			return
+
+		await get_tree().process_frame
 
 
 func _play_iv_blip() -> void:
@@ -745,6 +852,308 @@ func _restore_voice() -> void:
 
 	if is_instance_valid(iv_voice):
 		iv_voice.stop()
+
+
+
+# ==========================================
+# SCENE 3 - ELECTRONICS STORY
+# ==========================================
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("interact"):
+		return
+
+	if not boards_unlocked or board_busy:
+		return
+
+	if dialogue_busy or dialogue_box.active:
+		return
+
+	if calculator_finished:
+		return
+
+	var locks: Dictionary = ari.get("movement_locks")
+
+	if not locks.is_empty():
+		return
+
+	var board := _get_interacted_board()
+
+	if board == null:
+		return
+
+	get_viewport().set_input_as_handled()
+
+	board_busy = true
+
+	ari.request_movement_lock(BOARD_LOCK)
+
+	if board == elecboard:
+		await _interact_elecboard()
+
+	elif board == calcboard:
+		await _interact_calcboard()
+
+	board_busy = false
+
+	ari.release_movement_lock(BOARD_LOCK)
+
+
+func _get_interacted_board() -> Area2D:
+	var candidates: Array[Area2D] = [
+		elecboard,
+		calcboard
+	]
+
+	var nearest: Area2D = null
+	var nearest_distance := INF
+
+	for board in candidates:
+		if not board.get_overlapping_bodies().has(ari):
+			continue
+
+		var visual := board.get_node("Sprite2D") as Sprite2D
+
+		var distance := ari.global_position.distance_to(
+			visual.global_position
+		)
+
+		if distance < nearest_distance:
+			nearest = board
+			nearest_distance = distance
+
+	return nearest
+
+
+# ==========================================
+# CHOICE RECEIVER
+# ==========================================
+
+func receive_choice_packet(packet: Dictionary) -> void:
+	if not board_busy:
+		return
+
+	var action := String(
+		packet.get("action", "")
+	)
+
+	match action:
+		"repair_accept":
+			repair_choice = 0
+
+		"repair_refuse":
+			repair_choice = 1
+
+
+# ==========================================
+# CALCBOARD INTERACTION
+# ==========================================
+
+func _interact_calcboard() -> void:
+	# Nach der Lampenreparatur ist das
+	# Calculator-Minispiel freigeschaltet.
+	if lamp_repaired:
+		await _start_calculator_story()
+		return
+
+	# Ari hat IV vollständig widersprochen.
+	if repair_dismissed:
+		if not calc_scolded:
+			calc_scolded = true
+
+			await _play_iv_dialogue(
+				"scene3_calc_refused"
+			)
+
+		else:
+			await _play_iv_dialogue(
+				"scene3_calc_reminder"
+			)
+
+		return
+
+	# Erste Untersuchung des Lebenswerks.
+	if not calc_inspected:
+		calc_inspected = true
+
+		await _play_iv_dialogue(
+			"scene3_calc_first"
+		)
+
+	else:
+		await _play_iv_dialogue(
+			"scene3_calc_reminder"
+		)
+
+
+# ==========================================
+# ELECBOARD INTERACTION
+# ==========================================
+
+func _interact_elecboard() -> void:
+	if lamp_repaired:
+		return
+
+	# Ari hat bereits zugestimmt,
+	# das Minigame aber z.B. per Escape beendet.
+	if repair_authorized:
+		await _start_lamp_story()
+		return
+
+	# Erneute Interaktion nach der
+	# vollständigen Weigerung.
+	if repair_dismissed:
+		await _handle_repair_retry()
+		return
+
+	# Unterschiedlicher Dialog je nach
+	# zuerst untersuchtem Board.
+	var first_dialogue := (
+		"scene3_repair_after_calc"
+		if calc_inspected
+		else "scene3_repair_direct"
+	)
+
+	await _run_repair_choices(first_dialogue)
+
+
+# ==========================================
+# REPAIR CHOICE ESCALATION
+# ==========================================
+
+func _run_repair_choices(
+	first_dialogue: String
+) -> void:
+
+	var dialogue_ids: Array[String] = [
+		first_dialogue,
+		"scene3_repair_refuse_1",
+		"scene3_repair_refuse_2",
+		"scene3_repair_refuse_3"
+	]
+
+	for dialogue_id in dialogue_ids:
+		repair_choice = -1
+
+		await _play_iv_dialogue(dialogue_id)
+
+		# Ari entscheidet sich fürs Reparieren.
+		if repair_choice == 0:
+			repair_authorized = true
+
+			await _start_lamp_story()
+			return
+
+		# Ari weigert sich erneut.
+		if repair_choice == 1:
+			_remember_hesitation()
+			continue
+
+		# Sicherheit, falls keine Choice
+		# übermittelt werden konnte.
+		push_warning(
+			"[SCENE 3] Repair choice missing."
+		)
+
+		return
+
+	# Ari hat alle vier Reparaturaufforderungen
+	# abgelehnt.
+	await _play_iv_dialogue(
+		"scene3_repair_dismissed"
+	)
+
+	repair_dismissed = true
+
+	# Timer beginnt erst nach Abschluss
+	# des gesamten Dialogs.
+	dismissed_at_ms = Time.get_ticks_msec()
+
+
+func _remember_hesitation() -> void:
+	iv_remembers_hesitation = true
+	repair_refusal_count += 1
+
+	var main := get_tree().current_scene
+
+	main.set("scene3_repair_hesitated", true)
+
+	print(
+		"[IV] Ari hesitated. Refusals: ",
+		repair_refusal_count
+	)
+
+
+# ==========================================
+# REPAIR RETRY
+# ==========================================
+
+func _handle_repair_retry() -> void:
+	var elapsed_ms := (
+		Time.get_ticks_msec()
+		- dismissed_at_ms
+	)
+
+	if elapsed_ms <= 3000:
+		await _play_iv_dialogue(
+			"scene3_repair_retry_fast"
+		)
+
+	else:
+		await _play_iv_dialogue(
+			"scene3_repair_retry_late"
+		)
+
+	repair_dismissed = false
+	repair_authorized = true
+
+	await _start_lamp_story()
+
+
+# ==========================================
+# LAMP MINIGAME
+# ==========================================
+
+func _start_lamp_story() -> void:
+	var main = get_tree().current_scene
+
+	if not main.start_story_electronics(false):
+		return
+
+	var completed: bool = await main.electronics_closed
+
+	if not completed:
+		return
+
+	lamp_repaired = true
+
+	print("[SCENE 3] Lamp repaired.")
+
+	# Platz für IVs Dialog nach der
+	# erfolgreichen Lampenreparatur.
+
+
+# ==========================================
+# CALCULATOR MINIGAME
+# ==========================================
+
+func _start_calculator_story() -> void:
+	var main = get_tree().current_scene
+
+	if not main.start_story_electronics(true):
+		return
+
+	var completed: bool = await main.electronics_closed
+
+	if not completed:
+		return
+
+	calculator_finished = true
+
+	print("[SCENE 3] Calculator completed.")
+
+	# Hier wird später der Vater-Crashout
+	# in die Story eingebunden.
 
 # ==========================================
 # COMPLETION
@@ -778,14 +1187,25 @@ func _finish_first_vacuum() -> void:
 
 	if main != null:
 		main.call(
-			"finish_subscene",
-			SUBSCENE_ID
+			"advance_subscene_to",
+			SUBSCENE_ID,
+			"electronics_story"
 		)
 
 	print("[SCENE 3] First vacuum completed.")
-
+	boards_unlocked = true
 	first_vacuum_finished.emit()
+
 
 
 func _exit_tree() -> void:
 	_restore_voice()
+
+	if is_instance_valid(board_choice_manager):
+		board_choice_manager.unregister_receiver(
+			"scene3_director",
+			self
+		)
+
+	if is_instance_valid(ari):
+		ari.release_movement_lock(BOARD_LOCK)

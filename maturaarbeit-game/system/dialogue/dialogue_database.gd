@@ -755,6 +755,140 @@ const DIALOGUES := {
 			"So, JETZT können wir endlich&zurück auf dein Zimmer und die&\\T3\\c#00FFFFExperimente\\c0\\T0 fortsetzen./%"
 		]
 	},
+	
+
+	"scene3_calc_first": {
+		"messages": [
+			"Ah da ist es, unser&\\T5Lebenswerk.\\T0/",
+			"Blick es genauer an, und du&merkst.../",
+			"Dass dein Vater mal wieder&ohne dich im Zimmer gewesen&ist./",
+			"/",
+			"Schau mal beim oberen Brett&nach, ob dein Vater dort auch&was verändert hat./%"
+		]
+	},
+
+	"scene3_repair_direct": {
+		"messages": [
+			"Oh Tigerswillen.../",
+			"Dein Vater ist mal wieder in&deinem Zimmer gewesen, als du&in der Schule warst./",
+			"E-Er hat deinen ganzen&\\T3\\c#00FFFFSCHALTKREIS\\c0\\T0 beschädigt.../",
+			"Lass uns das sofort wieder in&Ordnung bringen!/",
+			"\\C2"
+		],
+		"choices": [
+			{
+				"id": "scene3_repair_choice",
+				"options": [
+					"Reparieren",
+					"Noch nicht"
+				]
+			}
+		]
+	},
+
+	"scene3_repair_after_calc": {
+		"messages": [
+			"Oh Tigerswillen.../",
+			"Er kann es einfach nicht&lassen./",
+			"Wir müssen das unverzüglich&wieder reparieren./",
+			"\\C2"
+		],
+		"choices": [
+			{
+				"id": "scene3_repair_choice",
+				"options": [
+					"Reparieren",
+					"Noch nicht"
+				]
+			}
+		]
+	},
+
+	"scene3_repair_refuse_1": {
+		"messages": [
+			"N-Noch nicht?! Warum zögern&wir?!/",
+			"\\C2"
+		],
+		"choices": [
+			{
+				"id": "scene3_repair_choice",
+				"options": [
+					"Reparieren",
+					"Nein, stopp!"
+				]
+			}
+		]
+	},
+
+	"scene3_repair_refuse_2": {
+		"messages": [
+			"Ari./",
+			"\\C2"
+		],
+		"choices": [
+			{
+				"id": "scene3_repair_choice",
+				"options": [
+					"Reparieren",
+					"Bro, nein"
+				]
+			}
+		]
+	},
+
+	"scene3_repair_refuse_3": {
+		"messages": [
+			"\\T7A R I\\T0/",
+			"\\C2"
+		],
+		"choices": [
+			{
+				"id": "scene3_repair_choice",
+				"options": [
+					"Reparieren",
+					"WARUM?!"
+				]
+			}
+		]
+	},
+
+	"scene3_repair_dismissed": {
+		"messages": [
+			"Oke, weißt du was?/",
+			"Dein Körper, dein Wille,&dein Alles. Mach was du willst,&hmpf./%"
+		]
+	},
+
+	"scene3_repair_retry_fast": {
+		"messages": [
+			"\\s0Okay jetzt hör gut zu du&kleines Stück Schei-/",
+			"\\s1I-Ich meine okay. Schauen wir&uns den \\T3\\c#00FFFFSCHALTKREIS\\c0\\T0 mal an.../%"
+		]
+	},
+
+	"scene3_repair_retry_late": {
+		"messages": [
+			"Okay, reparieren wir es jetzt&oder nicht?/",
+			"Ach, wen frag ich überhaupt.../",
+			"Komm, Schauen wir uns den&\\T3\\c#00FFFFSCHALTKREIS\\c0\\T0 mal an.../%"
+		]
+	},
+
+	"scene3_calc_refused": {
+		"messages": [
+			"NEIN!/",
+			"Uh-/",
+			"S-Sorry, wollte meine Stimme&nicht heben./",
+			"Ähm also aber anyways und so:&Schauen wir uns zuerst das&andere Brettlein an./%"
+		]
+	},
+
+	"scene3_calc_reminder": {
+		"messages": [
+			"Schauen wir uns zuerst das&Teil oben an, Ari./%"
+		]
+	},
+
 
 
 	"nothing": {

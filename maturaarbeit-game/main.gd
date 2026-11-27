@@ -3,6 +3,7 @@ extends Node2D
 signal subscene_start_requested(subscene_id: String)
 signal subscene_terminated(subscene_id: String)
 signal scene3_requested
+signal electronics_closed(completed: bool)
 
 @export var scene3_room: PackedScene = preload(
 	"res://Levels/room_3_0.tscn"
@@ -56,6 +57,10 @@ const SUBSCENES_BY_ROOM := {
 		{
 			"id": "vacuum_first",
 			"name": "Vacuum I"
+		},
+		{
+			"id": "electronics_story",
+			"name": "Electronics"
 		}
 	]
 
@@ -71,7 +76,7 @@ const SUBSCENES_BY_ROOM := {
 
 var active_subscene_id := ""
 var subscene_transitioning := false
-
+var scene3_repair_hesitated := false
 var argument_battle_layer: CanvasLayer = null
 var electronics_layer: CanvasLayer = null
 
@@ -700,20 +705,33 @@ func _on_argument_battle_finished(
 # DEV ELECTRONICS MINIGAME
 # ==========================================
 
+
 func _dev_start_electronics(
 	calculator_mode: bool = false
 ) -> void:
 	if not GameConfig.dev_mode:
 		return
 
+	_open_electronics(calculator_mode)
+
+
+func start_story_electronics(
+	calculator_mode: bool = false
+) -> bool:
+	return _open_electronics(calculator_mode)
+
+
+func _open_electronics(
+	calculator_mode: bool
+) -> bool:
 	if is_instance_valid(electronics_layer):
-		return
+		return false
 
 	if is_instance_valid(argument_battle_layer):
-		return
+		return false
 
 	if dialogue_box.active or subscene_transitioning:
-		return
+		return false
 
 	var scene := (
 		CALCULATOR_SCENE
@@ -726,7 +744,7 @@ func _dev_start_electronics(
 	if not minigame.has_signal("finished"):
 		push_error("[ELEC] Minigame script missing.")
 		minigame.free()
-		return
+		return false
 
 	electronics_layer = CanvasLayer.new()
 	electronics_layer.name = "ElectronicsLayer"
@@ -738,7 +756,7 @@ func _dev_start_electronics(
 
 	minigame.connect(
 		"finished",
-		Callable(self, "_dev_end_electronics"),
+		_on_electronics_finished,
 		CONNECT_ONE_SHOT
 	)
 
@@ -746,17 +764,31 @@ func _dev_start_electronics(
 
 	print("[ELEC] Minigame started.")
 
+	return true
+
+
+func _on_electronics_finished() -> void:
+	_close_electronics(true)
+
 
 func _dev_end_electronics() -> void:
+	_close_electronics(false)
+
+
+func _close_electronics(completed: bool) -> void:
 	if not is_instance_valid(electronics_layer):
 		return
 
+	electronics_layer.hide()
 	electronics_layer.queue_free()
 	electronics_layer = null
 
 	ari.release_movement_lock(ELECTRONICS_LOCK)
 
+	electronics_closed.emit(completed)
+
 	print("[ELEC] Returned to game.")
+
 
 
 func _dev_end_argument_battle() -> void:

@@ -163,6 +163,26 @@ const CHOICES := {
 	},
 	
 	
+
+	"scene3_repair_choice": {
+		0: [
+			{
+				"from": "choice:scene3_repair_choice",
+				"to": "scene3_director",
+				"action": "repair_accept"
+			}
+		],
+		1: [
+			{
+				"from": "choice:scene3_repair_choice",
+				"to": "scene3_director",
+				"action": "repair_refuse"
+			}
+		]
+	},
+
+	
+	
 	"scene1_rvlin_garten_choice": {
 		0: [
 			{

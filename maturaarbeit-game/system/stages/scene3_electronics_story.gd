@@ -25,7 +25,7 @@ var expression_mouth: Texture2D = MOUTH_IDLE
 var expression_talk: Texture2D = MOUTH_TALK
 
 var blink_elapsed := 0.0
-
+var local_talk_serial := 0
 
 const AQUA_GLOW := "\\T3\\c#00FFFFSCHALTKREIS\\c0\\T0"
 
@@ -205,7 +205,8 @@ func talk(
 	show_portrait: bool = true,
 	auto_end: bool = false,
 	shout: bool = false,
-	use_iv_voice: bool = true
+	use_iv_voice: bool = true,
+	choice_timeout: float = 0.0
 ) -> int:
 
 	var box: DialogueBox = director.dialogue_box
@@ -213,6 +214,17 @@ func talk(
 
 	if box.active:
 		return -1
+	local_talk_serial += 1
+
+	var talk_serial := local_talk_serial
+
+	var old_single_choice := (
+		writer.single_choice_bottom_right
+	)
+
+	writer.single_choice_bottom_right = (
+		options.size() == 1
+	)
 
 	var old_layer := box.layer
 	var old_position := writer.position
@@ -276,7 +288,7 @@ func talk(
 		messages.append(pages[i] + suffix)
 
 	if not options.is_empty():
-		messages.append("\\C2")
+		messages.append("\\C%d" % options.size())
 
 		choices.append({
 			"id": "local_electronics_choice",
@@ -317,26 +329,39 @@ func talk(
 		portrait.hide()
 		writer.charline = 33
 
-	if shout:
-		writer.scale = Vector2(3, 3)
 
-		writer.position = Vector2(
-			76,
-			box.panel.position.y + 14
+	if shout:
+		var character_count := (
+			writer.markup.get_max_visible_line_length(
+				String(pages[0])
+			)
+		)
+		writer.charline = maxi(
+			33,
+			character_count + 1
 		)
 
-	writer.choice_selected.connect(
-		_on_local_choice
-	)
+		var text_width := maxf(
+			8.0,
+			float(character_count) * 8.0
+		)
 
-	writer.message_started.connect(
-		_on_local_message_started
-	)
+		var factor := minf(
+			3.0,
+			264.0 / text_width
+		)
 
-	box.start_local_dialogue(
-		messages,
-		choices
-	)
+		writer.scale = Vector2.ONE * factor
+
+		writer.position = Vector2(
+			box.panel.position.x
+				+ box.panel.size.x * 0.5
+				- text_width * factor * 0.5,
+
+			box.panel.position.y
+				+ (box.panel.size.y - 16.0 * factor) * 0.5
+		).round()
+
 
 	if auto_end:
 		writer.set_process_unhandled_input(false)
@@ -365,6 +390,7 @@ func talk(
 
 	box.layer = old_layer
 
+	writer.single_choice_bottom_right = old_single_choice
 	return selected_option
 
 
@@ -375,6 +401,45 @@ func _on_local_choice(
 ) -> void:
 	selected_option = option_index
 
+
+func _expire_local_choice(
+	talk_serial: int,
+	seconds: float
+) -> void:
+	var box: DialogueBox = director.dialogue_box
+	var writer: DialogueWriter = box.writer
+
+	while (
+		box.active
+		and local_talk_serial == talk_serial
+	):
+		if (
+			writer.dialogue_choice.active
+			and not writer.choice_typing
+		):
+			break
+
+		await get_tree().process_frame
+
+	if not box.active:
+		return
+
+	if local_talk_serial != talk_serial:
+		return
+
+	await get_tree().create_timer(seconds).timeout
+
+	if (
+		box.active
+		and local_talk_serial == talk_serial
+		and writer.dialogue_choice.active
+	):
+		writer.dialogue_choice.stop()
+		writer.choice_typing = false
+
+		selected_option = -1
+
+		writer._finish()
 
 
 func _on_local_message_started(
@@ -635,6 +700,7 @@ func _calc_switch(game) -> void:
 	game.game_card.show()
 
 
+
 func _calc_card(game) -> bool:
 	game.inventory.hide()
 
@@ -656,11 +722,16 @@ func _calc_card(game) -> bool:
 			"Stromversorgung? Oh Tiger, Ari, du könntest recht haben!"
 		])
 
-		return true
+	else:
+		await talk([
+			"...",
+			"Warte mal, Ari.",
+			"Die Stromversorgung! Die haben wir noch gar nicht überprüft!",
+			"Vielleicht ist doch noch nicht alles verloren."
+		])
 
-	await _father_shout()
+	return true
 
-	return false
 
 
 # ==========================================

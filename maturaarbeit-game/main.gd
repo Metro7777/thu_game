@@ -61,6 +61,14 @@ const SUBSCENES_BY_ROOM := {
 		{
 			"id": "electronics_story",
 			"name": "Electronics"
+		},
+		{
+			"id": "vacuum_second",
+			"name": "Vacuum II"
+		},
+		{
+			"id": "father_final",
+			"name": "Father"
 		}
 	]
 

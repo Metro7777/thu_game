@@ -62,6 +62,17 @@ func get_preset(
 			# Starkes Zittern mit Glow.
 			preset["shake"] = 2.0
 			preset["special"] = 2
+			
+		"F":
+			# Normaler Vater: roter Glow und leichtes Zittern.
+			preset["shake"] = 0.6
+			preset["special"] = 2
+
+		"L":
+			# Langsamer Vater.
+			preset["rate"] = 5.0
+			preset["shake"] = 0.6
+			preset["special"] = 2
 
 		_:
 			preset["valid"] = false

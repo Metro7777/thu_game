@@ -2,6 +2,7 @@ extends Node
 
 signal first_vacuum_finished
 signal father_subscene_requested
+signal scene3_finished
 
 const SUBSCENE_ID := "vacuum_first"
 
@@ -11,6 +12,10 @@ const DUST_TEXTURE: Texture2D = preload(
 
 const ElectronicsStoryScript := preload(
 	"res://system/stages/scene3_electronics_story.gd"
+)
+
+const FatherStoryScript := preload(
+	"res://system/stages/scene3_father_story.gd"
 )
 
 const IV_BLIPS: Array[AudioStream] = [
@@ -37,7 +42,7 @@ var board_choice_manager: ChoiceManager
 var electronics_story: Node
 var boards_unlocked := false
 var board_busy := false
-
+var father_story: Node
 var calc_inspected := false
 var calc_scolded := false
 
@@ -221,6 +226,36 @@ func _initialize_boards() -> void:
 	main.set("scene3_repair_hesitated", false)
 
 
+
+func _get_father_story() -> Node:
+	if is_instance_valid(father_story):
+		return father_story
+
+	father_story = FatherStoryScript.new()
+
+	add_child(father_story)
+
+	father_story.setup(self)
+
+	father_story.connect(
+		"sequence_finished",
+		_on_father_sequence_finished
+	)
+
+	return father_story
+
+
+func _on_father_sequence_finished() -> void:
+	var main := get_tree().current_scene
+
+	main.call(
+		"finish_subscene",
+		"father_final"
+	)
+
+	scene3_finished.emit()
+
+
 func _on_subscene_start_requested(
 	subscene_id: String
 ) -> void:
@@ -240,6 +275,24 @@ func _on_subscene_start_requested(
 			)
 
 			print("[SCENE 3] Electronics story unlocked.")
+			
+		"vacuum_second":
+			calculator_finished = true
+
+			var controller := _get_father_story()
+
+			controller.call_deferred(
+				"start_vacuum_dev"
+			)
+
+		"father_final":
+			calculator_finished = true
+
+			var controller := _get_father_story()
+
+			controller.call_deferred(
+				"start_final_dev"
+			)
 
 
 func _start_first_vacuum() -> void:
@@ -1182,6 +1235,9 @@ func _start_calculator_story() -> void:
 	print("[SCENE 3] Father interruption reached.")
 
 	father_subscene_requested.emit()
+	var father_controller := _get_father_story()
+
+	father_controller.call_deferred("start")
 
 
 # ==========================================

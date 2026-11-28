@@ -77,8 +77,13 @@ const SUBSCENES_BY_ROOM := {
 			"id": "bye_home",
 			"name": "Bye Home"
 		}
+	],
+	"room_4_1": [
+		{
+			"id": "station",
+			"name": "Station"
+		}
 	]
-
 }
 
 
@@ -971,5 +976,9 @@ func enter_scene4_station(
 	)
 
 	subscene_transitioning = false
+	active_subscene_id = "station"
+
+	subscene_start_requested.emit("station")
 
 	print("[SCENE 4] Station entered.")
+	

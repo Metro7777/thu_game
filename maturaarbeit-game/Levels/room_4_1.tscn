@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://54p0l2ldqf58" path="res://textures/backgrounds/bahnsteig_additions.png" id="4_xkkfe"]
 [ext_resource type="Texture2D" uid="uid://bdyvgja5y2q7w" path="res://textures/backgrounds/landschaft.png" id="5_ycbmq"]
 [ext_resource type="PackedScene" uid="uid://ch8f80btqjnrn" path="res://system/camera/CameraWall.tscn" id="6_ywxxg"]
+[ext_resource type="Script" uid="uid://cw5nj0t5y6s6c" path="res://system/stages/scene4_station_director.gd" id="7_ycbmq"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_s463p"]
 size = Vector2(10, 480)
@@ -46,10 +47,10 @@ texture = ExtResource("4_xkkfe")
 [node name="Trainline" type="Node2D" parent="." unique_id=1100869667]
 
 [node name="1" type="Marker2D" parent="Trainline" unique_id=2055421229]
-position = Vector2(-640, -71)
+position = Vector2(-640, -70)
 
 [node name="2" type="Marker2D" parent="Trainline" unique_id=1788401517]
-position = Vector2(0, -71)
+position = Vector2(0, -70)
 
 [node name="Landschaft" type="Sprite2D" parent="." unique_id=1931732652]
 z_index = -5
@@ -80,6 +81,11 @@ shape = SubResource("RectangleShape2D_owvs4")
 
 [node name="treppe_oben" type="Marker2D" parent="Waypoints" unique_id=591320844]
 position = Vector2(-70, -30)
+
+[node name="PlatformCollision" type="Node2D" parent="." unique_id=927946190]
+
+[node name="StationDirector" type="Node2D" parent="." unique_id=1960425593]
+script = ExtResource("7_ycbmq")
 
 [editable path="CameraWalls/CameraWall"]
 [editable path="CameraWalls/CameraWall2"]

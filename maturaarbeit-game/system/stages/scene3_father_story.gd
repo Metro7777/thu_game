@@ -1844,22 +1844,6 @@ func _throw_table_into_camera(
 
 	print("[SCENE 3] Father sequence completed.")
 
-	await get_tree().create_timer(0.8).timeout
-
-	# Blackscreen unter die IV-Dialogbox verschieben.
-	crack_layer.layer = 100
-
-	await _iv([
-		"Siehst du, Ari?",
-		"Sie wollten dich zerstören.",
-		"Wer weiss, warum...",
-		"Aber sieh nur, was sie aus dir gemacht haben.",
-		"Wenn ich nicht gewesen wäre...",
-		"...wärst du innerlich längst tot.",
-		"Aber ich habe dich geführt.",
-		"Und ich werde dich IMMER weiterhin führen."
-	])
-
 	await _run_scene3_5(crack_layer)
 
 # ==========================================
@@ -1883,7 +1867,7 @@ func _run_scene3_5(
 
 	# IV ohne Dialogbox.
 	var greeting: Array[String] = [
-		"\\acSiehst du, Ari?/%"
+		"\\ac\\T3\\c#FF3030Siehst du, Ari?/%"
 	]
 
 	await _play_centered_iv(

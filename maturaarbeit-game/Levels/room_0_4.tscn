@@ -1,4 +1,4 @@
-[gd_scene format=4 uid="uid://44u13yxtoenf"]
+[gd_scene format=4 uid="uid://d3gmaqbavn10v"]
 
 [ext_resource type="Texture2D" uid="uid://ocjafgly50lk" path="res://textures/tilemaps/room_0_4.png" id="1_ifihd"]
 [ext_resource type="Texture2D" uid="uid://um6beb2vstck" path="res://textures/tilemaps/dead_tiles.png" id="2_v3dvc"]

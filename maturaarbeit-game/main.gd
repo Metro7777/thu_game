@@ -70,6 +70,13 @@ const SUBSCENES_BY_ROOM := {
 			"id": "father_final",
 			"name": "Father"
 		}
+	],
+	
+	"room_4_0": [
+		{
+			"id": "bye_home",
+			"name": "Bye Home"
+		}
 	]
 
 }
@@ -863,3 +870,41 @@ func finish_scene3_transition(
 
 	print("[SCENE 3.5] Finished.")
 	print("[SCENE 4] Entered.")
+	
+	active_subscene_id = "bye_home"
+
+	subscene_start_requested.emit("bye_home")
+	
+func enter_scene4_station() -> void:
+	if subscene_transitioning:
+		return
+
+	var station := load(
+		"res://Levels/room_4_1.tscn"
+	) as PackedScene
+
+	if station == null:
+		push_error("[SCENE 4] Station could not be loaded.")
+		return
+	finish_subscene("bye_home")
+
+	subscene_transitioning = true
+
+	ari.request_movement_lock(
+		&"station_transition"
+	)
+
+	await level_loader.load_room(
+		station,
+		&"default"
+	)
+
+	await get_tree().process_frame
+
+	ari.release_movement_lock(
+		&"station_transition"
+	)
+
+	subscene_transitioning = false
+
+	print("[SCENE 4] Station entered.")

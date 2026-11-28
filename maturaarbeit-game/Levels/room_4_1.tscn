@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://c73a6t55p4c6x"]
+
+[node name="room_4_1" type="Node2D" unique_id=827077009]
+
+[node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=879033924]
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=554611053]
+
+[node name="default" type="Marker2D" parent="SpawnPoints" unique_id=795663874]

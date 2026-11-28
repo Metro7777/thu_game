@@ -7,6 +7,26 @@ const EYES_IDLE := preload(IV_PATH + "iv_eyes_idle.png")
 const MOUTH_IDLE := preload(IV_PATH + "iv_mouth_smile.png")
 const MOUTH_TALK := preload(IV_PATH + "iv_mouth_smiletalk.png")
 
+const EYES_GLAD := preload(IV_PATH + "iv_eyes_glad.png")
+const EYES_GRIN := preload(IV_PATH + "iv_eyes_grin.png")
+const EYES_ANGRY := preload(IV_PATH + "iv_eyes_angry.png")
+const EYES_DEADPAN := preload(IV_PATH + "iv_eyes_deadpan.png")
+const EYES_SUSPECT := preload(IV_PATH + "iv_eyes_suspect.png")
+const EYES_BIG := preload(IV_PATH + "iv_eyes_bigeyes.png")
+const EYES_RAISEBROW := preload(IV_PATH + "iv_eyes_raisebrow.png")
+const EYES_CLOSED := preload(IV_PATH + "iv_eyes_closeddown.png")
+const EYES_SAD := preload(IV_PATH + "iv_eyes_sad.png")
+
+const MOUTH_SAD := preload(IV_PATH + "iv_mouth_sad.png")
+const MOUTH_SAD_TALK := preload(IV_PATH + "iv_mouth_sadtalk.png")
+
+var expression_eyes: Texture2D = EYES_IDLE
+var expression_mouth: Texture2D = MOUTH_IDLE
+var expression_talk: Texture2D = MOUTH_TALK
+
+var blink_elapsed := 0.0
+
+
 const AQUA_GLOW := "\\T3\\c#00FFFFSCHALTKREIS\\c0\\T0"
 
 var director
@@ -66,7 +86,68 @@ func _set_mouth(texture: Texture2D) -> void:
 	)
 
 
-func _process(_delta: float) -> void:
+func _set_portrait_expression(page: String) -> void:
+	var line := page.to_lower().replace("&", " ")
+
+	expression_eyes = EYES_IDLE
+	expression_mouth = MOUTH_IDLE
+	expression_talk = MOUTH_TALK
+
+	if "wunderbar" in line:
+		expression_eyes = EYES_DEADPAN
+
+	elif "woah" in line or "geschafft" in line:
+		expression_eyes = EYES_BIG
+
+	elif (
+		"hinreissende" in line
+		or "leuchtlein" in line
+		or "ins licht starren" in line
+		or "genau passend" in line
+	):
+		expression_eyes = EYES_GLAD
+
+	elif "ha ha ha" in line:
+		expression_eyes = EYES_GRIN
+
+	elif (
+		"vielleicht" in line
+		or "ähm" in line
+		or "hahaha" in line
+		or "hmm." in line
+	):
+		expression_eyes = EYES_SUSPECT
+		expression_mouth = MOUTH_SAD
+		expression_talk = MOUTH_SAD_TALK
+
+	elif "vorbei" in line or "so viel dazu" in line:
+		expression_eyes = EYES_SAD
+		expression_mouth = MOUTH_SAD
+		expression_talk = MOUTH_SAD_TALK
+
+	elif (
+		"verbote" in line
+		or "autorität" in line
+		or "auseinandergenommen" in line
+		or "zerstört" in line
+	):
+		expression_eyes = EYES_ANGRY
+
+	elif (
+		"stromversorgung" in line
+		or "ich habs" in line
+		or "aber pass auf" in line
+	):
+		expression_eyes = EYES_RAISEBROW
+
+	blink_elapsed = 0.0
+
+	eyes.texture = expression_eyes
+	_set_mouth(expression_mouth)
+
+
+
+func _process(delta: float) -> void:
 	if not is_instance_valid(portrait):
 		return
 
@@ -84,17 +165,34 @@ func _process(_delta: float) -> void:
 		and writer.pause_timer <= 0.0
 	)
 
+	# IV blinzelt gelegentlich.
+	blink_elapsed += delta
+
+	if blink_elapsed >= 3.8:
+		eyes.texture = EYES_CLOSED
+
+		if blink_elapsed >= 3.92:
+			blink_elapsed = 0.0
+			eyes.texture = expression_eyes
+
+	else:
+		eyes.texture = expression_eyes
+
+	# Mundbewegung abhängig von der Emotion.
 	if speaking:
 		var frame := (
 			floori(Time.get_ticks_msec() / 120.0) % 2
 		)
 
 		_set_mouth(
-			MOUTH_TALK if frame == 0 else MOUTH_IDLE
+			expression_talk
+			if frame == 0
+			else expression_mouth
 		)
 
 	else:
-		_set_mouth(MOUTH_IDLE)
+		_set_mouth(expression_mouth)
+
 
 
 # ==========================================
@@ -102,8 +200,8 @@ func _process(_delta: float) -> void:
 # ==========================================
 
 func talk(
-	pages: Array[String],
-	options: Array[String] = [],
+	pages: Array,
+	options: Array = [],
 	show_portrait: bool = true,
 	auto_end: bool = false,
 	shout: bool = false,
@@ -278,20 +376,30 @@ func _on_local_choice(
 	selected_option = option_index
 
 
+
 func _on_local_message_started(
 	message_index: int
 ) -> void:
-	if message_index != choice_page:
-		return
-
-	portrait.hide()
-
 	var writer: DialogueWriter = (
 		director.dialogue_box.writer
 	)
 
-	writer.position = normal_writer_position
-	writer.charline = 33
+	if message_index == choice_page:
+		portrait.hide()
+
+		writer.position = normal_writer_position
+		writer.charline = 33
+
+		return
+
+	if not portrait_enabled:
+		return
+
+	if message_index < writer.messages.size():
+		_set_portrait_expression(
+			writer.messages[message_index]
+		)
+
 
 
 func _auto_finish_dialogue() -> void:

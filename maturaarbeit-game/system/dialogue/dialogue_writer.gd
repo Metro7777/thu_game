@@ -990,6 +990,8 @@ func _start_choice(option_count: int) -> bool:
 
 	if not dialogue_choice.start(options):
 		return false
+	if story_vertical_choices:
+		dialogue_choice.command.columns = 1
 	if battle_long_choices:
 		dialogue_choice.command.columns = 1
 	

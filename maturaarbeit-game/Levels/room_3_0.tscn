@@ -227,6 +227,20 @@ position = Vector2(0, -30)
 shape = SubResource("CircleShape2D_l0cr5")
 debug_color = Color(0.96081537, 0, 0.51662904, 0.41960785)
 
+[node name="FatherWaypoints" type="Node2D" parent="." unique_id=314593148]
+
+[node name="1" type="Marker2D" parent="FatherWaypoints" unique_id=1632547815]
+position = Vector2(370, -460)
+
+[node name="2" type="Marker2D" parent="FatherWaypoints" unique_id=2004353786]
+position = Vector2(370, -230)
+
+[node name="3" type="Marker2D" parent="FatherWaypoints" unique_id=1445990159]
+position = Vector2(10, -460)
+
+[node name="4" type="Marker2D" parent="FatherWaypoints" unique_id=381342895]
+position = Vector2(9.959999, -199.81801)
+
 [editable path="CameraWall"]
 [editable path="CameraWall2"]
 [editable path="CameraWall4"]

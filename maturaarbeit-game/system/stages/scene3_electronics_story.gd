@@ -363,9 +363,28 @@ func talk(
 		).round()
 
 
+	writer.choice_selected.connect(
+		_on_local_choice
+	)
+
+	writer.message_started.connect(
+		_on_local_message_started
+	)
+
+	box.start_local_dialogue(
+		messages,
+		choices
+	)
+
+	if choice_timeout > 0.0:
+		call_deferred(
+			"_expire_local_choice",
+			talk_serial,
+			choice_timeout
+		)
+
 	if auto_end:
 		writer.set_process_unhandled_input(false)
-
 		call_deferred("_auto_finish_dialogue")
 
 	if box.active:
@@ -387,11 +406,12 @@ func talk(
 	writer.skippable = old_skippable
 	writer.custom_blip = old_blip
 	writer.story_vertical_choices = old_vertical
+	writer.single_choice_bottom_right = old_single_choice
 
 	box.layer = old_layer
 
-	writer.single_choice_bottom_right = old_single_choice
 	return selected_option
+
 
 
 func _on_local_choice(

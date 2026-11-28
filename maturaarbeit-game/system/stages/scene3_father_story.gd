@@ -1628,6 +1628,7 @@ func _run_final_confrontation() -> void:
 				true
 			)
 
+	table_object.rotation_degrees += 90.0
 	await _lift_object(table_object)
 
 	# Vater geht in die Mitte der Szene.

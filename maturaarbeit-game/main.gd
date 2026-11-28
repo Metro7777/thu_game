@@ -875,7 +875,9 @@ func finish_scene3_transition(
 
 	subscene_start_requested.emit("bye_home")
 	
-func enter_scene4_station() -> void:
+func enter_scene4_station(
+	light_material: ShaderMaterial
+) -> void:
 	if subscene_transitioning:
 		return
 
@@ -885,8 +887,12 @@ func enter_scene4_station() -> void:
 
 	if station == null:
 		push_error("[SCENE 4] Station could not be loaded.")
+
+		ari.release_movement_lock(
+			&"scene4_wrongway"
+		)
+
 		return
-	finish_subscene("bye_home")
 
 	subscene_transitioning = true
 
@@ -894,12 +900,71 @@ func enter_scene4_station() -> void:
 		&"station_transition"
 	)
 
+	# Persistente Weissblende.
+	var white_layer := CanvasLayer.new()
+	white_layer.name = "StationWhiteout"
+	white_layer.layer = 130
+
+	add_child(white_layer)
+
+	var white := ColorRect.new()
+
+	white.color = Color(1, 1, 1, 0)
+	white.size = get_viewport().get_visible_rect().size
+	white.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	white_layer.add_child(white)
+
+	# Alle Lichtringe innerhalb von 0.8 Sekunden
+	# vollständig aufleuchten lassen.
+	var flash := create_tween()
+	flash.set_parallel(true)
+
+	flash.tween_property(
+		light_material,
+		"shader_parameter/flash_amount",
+		1.0,
+		0.8
+	)
+
+	# Auch eventuell sichtbare Bildschirmecken
+	# vollständig weiss werden lassen.
+	flash.tween_property(
+		white,
+		"color:a",
+		1.0,
+		0.2
+	).set_delay(0.6)
+
+	await flash.finished
+
+	white.color = Color.WHITE
+
+	await get_tree().process_frame
+
+	# Roomwechsel erst bei komplett weissem Bild.
+	finish_subscene("bye_home")
+
 	await level_loader.load_room(
 		station,
 		&"default"
 	)
 
 	await get_tree().process_frame
+
+	# Bahnhof aus dem Weissbild einblenden.
+	var fade := create_tween()
+
+	fade.tween_property(
+		white,
+		"color:a",
+		0.0,
+		0.8
+	)
+
+	await fade.finished
+
+	white_layer.queue_free()
 
 	ari.release_movement_lock(
 		&"station_transition"

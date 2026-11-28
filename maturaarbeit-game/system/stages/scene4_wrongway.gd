@@ -12,7 +12,6 @@ const DOOR_CLOSED := preload("res://textures/aridoor_closed.png")
 @export var station_light_radius := 400
 @export var station_light_energy := 1.5
 @export var station_dialogue_radius := 200.0
-@export var station_entrance_y := -1160.0
 
 @export var hiding_speed := 520.0
 
@@ -22,11 +21,13 @@ var gasse_attempts: int = 0
 var station_announced := false
 var station_loading := false
 var scene4_ready := false
-
+var engeweg_oben: Area2D
+var alley_resolved := false
 var bahnhof: Marker2D
 var deckung: Marker2D
 var engeweg_unten: Area2D
 var house_door: Sprite2D
+var door_blocker: StaticBody2D
 
 const IVStory = preload(
 	"res://system/stages/scene3_electronics_story.gd"
@@ -522,10 +523,29 @@ func _setup_scene4() -> void:
 	engeweg_unten = room.get_node_or_null(
 		"PosDetect/Engeweg_unten"
 	) as Area2D
+	
+	engeweg_oben = room.get_node_or_null(
+		"PosDetect/Engeweg_oben"
+	) as Area2D
+
+	if is_instance_valid(engeweg_oben):
+		engeweg_oben.body_entered.connect(
+			_on_engeweg_oben_entered
+		)
 
 	house_door = room.get_node_or_null(
 		"ArisDoor"
 	) as Sprite2D
+	
+	door_blocker = room.find_child(
+		"DoorBlocker",
+		true,
+		false
+	) as StaticBody2D
+
+	if is_instance_valid(door_blocker):
+		door_blocker.collision_layer = 0
+		door_blocker.collision_mask = 0
 
 	if is_instance_valid(bahnhof):
 		_create_station_light()
@@ -546,6 +566,48 @@ func _setup_scene4() -> void:
 		"subscene_start_requested",
 		_on_subscene_start_requested
 	)
+	
+	
+func _on_engeweg_oben_entered(body: Node2D) -> void:
+	if body != ari:
+		return
+
+	if not scene4_ready:
+		return
+
+	if busy or dialogue_box.active or horror_active:
+		return
+
+	if alley_resolved or gassemeiden == 0:
+		return
+
+	busy = true
+	alley_resolved = true
+	gassemeiden = 0
+
+	# Unteren Gassentrigger permanent deaktivieren.
+	if is_instance_valid(engeweg_unten):
+		engeweg_unten.set_deferred("monitoring", false)
+
+	ari.call("request_movement_lock", LOCK)
+
+	call_deferred("_resolve_alley")
+
+
+func _resolve_alley() -> void:
+	await iv.talk([
+		"Schon wieder diese Gasse...",
+		"Aber ich glaub, der von vorhin ist jetzt weg.",
+		"...",
+		"Beeil dich zum Bahnhof, Ari."
+	])
+
+	ari.call("release_movement_lock", LOCK)
+
+	busy = false
+
+	print("[GASSE] Resolved. Lower trigger disabled.")
+
 
 func _on_subscene_start_requested(
 	subscene_id: String
@@ -601,6 +663,12 @@ func _scene4_intro() -> void:
 	# Haustür schliessen.
 	if is_instance_valid(house_door):
 		house_door.texture = DOOR_CLOSED
+	if is_instance_valid(door_blocker):
+		door_blocker.collision_layer = 1
+
+		for child in door_blocker.get_children():
+			if child is CollisionShape2D:
+				child.set_deferred("disabled", false)
 
 	await get_tree().create_timer(0.8).timeout
 
@@ -691,8 +759,33 @@ func _create_station_light() -> void:
 
 	light.z_index = 50
 
-	var material := CanvasItemMaterial.new()
-	material.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	var shader := Shader.new()
+
+	shader.code = """
+shader_type canvas_item;
+render_mode unshaded;
+
+uniform float flash_amount : hint_range(0.0, 1.0) = 0.0;
+
+void fragment() {
+	vec4 base = COLOR;
+
+	float visible_pixel = step(0.001, base.a);
+
+	COLOR = vec4(
+		mix(base.rgb, vec3(1.0), flash_amount),
+		mix(base.a, 1.0, flash_amount) * visible_pixel
+	);
+}
+"""
+
+	var material := ShaderMaterial.new()
+	material.shader = shader
+
+	material.set_shader_parameter(
+		"flash_amount",
+		0.0
+	)
 
 	light.material = material
 
@@ -740,22 +833,43 @@ func _process(_delta: float) -> void:
 				return
 
 	# Bahnhof betreten.
-	if ari.global_position.y < station_entrance_y:
+	# Bahnhof betreten, sobald Ari den Lichtkern erreicht.
+	if not is_instance_valid(bahnhof):
+		return
+
+	var core_radius := float(station_light_radius) * 0.15
+
+	var core_distance := ari.global_position.distance_to(
+		bahnhof.global_position
+	)
+
+	if core_distance <= core_radius:
 		if not ResourceLoader.exists(STATION_PATH):
-			station_loading = true
+			return
 
-			push_warning(
-				"[SCENE 4] room_4_1.tscn missing."
-			)
+		var light := bahnhof.get_node_or_null(
+			"StationLight"
+		) as Sprite2D
 
+		if not is_instance_valid(light):
+			return
+
+		var material := light.material as ShaderMaterial
+
+		if material == null:
 			return
 
 		station_loading = true
 		busy = true
 
+		ari.call("request_movement_lock", LOCK)
+
 		var main := get_tree().current_scene
 
-		main.call_deferred("enter_scene4_station")
+		main.call_deferred(
+			"enter_scene4_station",
+			material
+		)
 
 
 func _announce_station() -> void:
@@ -774,6 +888,8 @@ func _announce_station() -> void:
 # ==========================================
 
 func _on_engeweg_entered(body: Node2D) -> void:
+	if alley_resolved:
+		return
 	if body != ari:
 		return
 

@@ -51,6 +51,9 @@ size = Vector2(170, 140)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_3h0gg"]
 size = Vector2(170, 140)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1mqc5"]
+size = Vector2(39.99997, 10)
+
 [node name="room_4_0" type="Node2D" unique_id=1310951304]
 y_sort_enabled = true
 
@@ -274,5 +277,11 @@ texture = ExtResource("13_7fbyf")
 [node name="Randombuildingtop10" type="Sprite2D" parent="." unique_id=764546493]
 position = Vector2(-360, 490)
 texture = ExtResource("9_3h0gg")
+
+[node name="DoorBlocker" type="StaticBody2D" parent="." unique_id=339101593]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DoorBlocker" unique_id=13330594]
+position = Vector2(-660, -345)
+shape = SubResource("RectangleShape2D_1mqc5")
 
 [editable path="CameraWalls/CameraWall"]

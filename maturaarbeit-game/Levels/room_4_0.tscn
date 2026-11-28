@@ -1,8 +1,11 @@
 [gd_scene format=4 uid="uid://44u13yxtoenf"]
 
 [ext_resource type="Texture2D" uid="uid://dmfcb2vsitux6" path="res://textures/tilemaps/street.png" id="1_ifihd"]
+[ext_resource type="Script" uid="uid://cgds3wfaeaxhu" path="res://system/stages/scene4_ground_collision.gd" id="2_0wque"]
 [ext_resource type="Texture2D" uid="uid://bdh41qtlai6mt" path="res://textures/buildings/arihouse_night.png" id="2_v3dvc"]
 [ext_resource type="Texture2D" uid="uid://dnwvmtcu2ta3f" path="res://textures/buildings/tigermart.png" id="3_v3dvc"]
+[ext_resource type="Texture2D" uid="uid://b8rbthqcyfh7g" path="res://textures/buildings/tallbuilding.png" id="5_mphnj"]
+[ext_resource type="Texture2D" uid="uid://he7lofii5hm6" path="res://textures/buildings/longbuilding.png" id="6_prtiu"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_swp61"]
 texture = ExtResource("1_ifihd")
@@ -23,6 +26,9 @@ texture_region_size = Vector2i(20, 20)
 tile_size = Vector2i(20, 20)
 sources/3 = SubResource("TileSetAtlasSource_swp61")
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_l0cr5"]
+size = Vector2(140, 145)
+
 [node name="room_4_0" type="Node2D" unique_id=1310951304]
 y_sort_enabled = true
 
@@ -33,6 +39,7 @@ tile_map_data = PackedByteArray("AAAAAAAAAwADAAMAAFD//wAAAwADAAMAAFAAAAEAAwAAAAI
 tile_set = SubResource("TileSet_l0cr5")
 rendering_quadrant_size = 20
 physics_quadrant_size = 20
+script = ExtResource("2_0wque")
 
 [node name="SpawnPoints" type="Node2D" parent="." unique_id=2131723584]
 
@@ -45,10 +52,39 @@ position = Vector2(-660, -330)
 
 [node name="Waypoints" type="Node2D" parent="." unique_id=1119117247]
 
+[node name="bahnhof" type="Marker2D" parent="Waypoints" unique_id=18728256]
+position = Vector2(10, -1140)
+
 [node name="ArihouseNight" type="Sprite2D" parent="." unique_id=763837101]
 position = Vector2(-640, -460)
 texture = ExtResource("2_v3dvc")
 
 [node name="Tigermart" type="Sprite2D" parent="." unique_id=1992916906]
-position = Vector2(370, -820)
+position = Vector2(170, -820)
 texture = ExtResource("3_v3dvc")
+
+[node name="Tallbuilding" type="Sprite2D" parent="." unique_id=1850025347]
+position = Vector2(200, -300)
+texture = ExtResource("5_mphnj")
+
+[node name="Longbuilding" type="Sprite2D" parent="." unique_id=36925468]
+position = Vector2(540, -520)
+texture = ExtResource("6_prtiu")
+
+[node name="Longbuilding" type="Sprite2D" parent="Longbuilding" unique_id=1369030439]
+position = Vector2(-940, 320)
+texture = ExtResource("6_prtiu")
+
+[node name="PosDetect" type="Node2D" parent="." unique_id=855940594]
+
+[node name="Engeweg_unten" type="Area2D" parent="PosDetect" unique_id=8543594]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PosDetect/Engeweg_unten" unique_id=1675718924]
+position = Vector2(370, -335)
+shape = SubResource("RectangleShape2D_l0cr5")
+
+[node name="Engeweg_oben" type="Area2D" parent="PosDetect" unique_id=1422282984]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PosDetect/Engeweg_oben" unique_id=484304260]
+position = Vector2(370, -647.5)
+shape = SubResource("RectangleShape2D_l0cr5")

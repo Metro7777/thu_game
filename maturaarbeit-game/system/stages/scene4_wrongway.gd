@@ -9,7 +9,7 @@ const DOOR_CLOSED := preload("res://textures/aridoor_closed.png")
 
 @export_group("Scene 4 Story")
 
-@export var station_light_radius := 160.0
+@export var station_light_radius := 400
 @export var station_light_energy := 1.5
 @export var station_dialogue_radius := 200.0
 @export var station_entrance_y := -1160.0
@@ -623,51 +623,82 @@ func _scene4_intro() -> void:
 # ==========================================
 
 func _create_station_light() -> void:
-	var gradient := Gradient.new()
+	var resolution := 200
+	var center := Vector2(99.5, 99.5)
 
-	gradient.offsets = PackedFloat32Array([
-		0.0,
-		0.30,
-		0.65,
-		1.0
-	])
+	var image := Image.create_empty(
+		resolution,
+		resolution,
+		false,
+		Image.FORMAT_RGBA8
+	)
 
-	gradient.colors = PackedColorArray([
-		Color(1.0, 1.0, 0.92, 1.0),
-		Color(0.85, 0.68, 0.32, 1.0),
-		Color(0.28, 0.17, 0.04, 1.0),
-		Color(0.0, 0.0, 0.0, 0.0)
-	])
+	image.fill(Color.TRANSPARENT)
 
-	var texture := GradientTexture2D.new()
+	for x in range(resolution):
+		for y in range(resolution):
+			var distance := Vector2(x, y).distance_to(center)
 
-	texture.width = 320
-	texture.height = 320
-	texture.gradient = gradient
+			var pixel_color := Color.TRANSPARENT
 
-	texture.fill = GradientTexture2D.FILL_RADIAL
+			if distance <= 15.0:
+				pixel_color = Color("#FFFFFF")
 
-	texture.fill_from = Vector2(0.5, 0.5)
-	texture.fill_to = Vector2(1.0, 0.5)
+			elif distance <= 25.0:
+				pixel_color = Color("#FFFBE9EB")
 
-	var light := PointLight2D.new()
+			elif distance <= 35.0:
+				pixel_color = Color("#FFF5CFD4")
+
+			elif distance <= 45.0:
+				pixel_color = Color("#FFF0B2B8")
+
+			elif distance <= 55.0:
+				pixel_color = Color("#FFE58F9C")
+
+			elif distance <= 65.0:
+				pixel_color = Color("#FFDA7380")
+
+			elif distance <= 75.0:
+				pixel_color = Color("#F5C65A63")
+
+			elif distance <= 85.0:
+				pixel_color = Color("#E5AF4447")
+
+			elif distance <= 95.0:
+				pixel_color = Color("#CE96372B")
+
+			elif distance <= 100.0:
+				pixel_color = Color("#BA822B14")
+
+			image.set_pixel(x, y, pixel_color)
+
+	var texture := ImageTexture.create_from_image(image)
+
+	var light := Sprite2D.new()
 
 	light.name = "StationLight"
 	light.texture = texture
+	light.centered = true
 
-	light.energy = station_light_energy
-	light.texture_scale = station_light_radius / 160.0
-
-	light.range_z_min = -100
-	light.range_z_max = 100
+	light.scale = Vector2.ONE * (
+		station_light_radius * 2.0 / float(resolution)
+	)
 
 	light.texture_filter = (
 		CanvasItem.TEXTURE_FILTER_NEAREST
 	)
 
+	light.z_index = 50
+
+	var material := CanvasItemMaterial.new()
+	material.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+
+	light.material = material
+
 	bahnhof.add_child(light)
 
-	print("[SCENE 4] Station light created.")
+	print("[SCENE 4] Pixelated station light created.")
 
 
 # ==========================================

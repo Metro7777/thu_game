@@ -377,7 +377,7 @@ puddle_size = Vector2i(55, 40)
 [node name="Puddle17" type="Sprite2D" parent="Puddles" unique_id=1572622790]
 position = Vector2(870.6151, -387.23917)
 script = ExtResource("15_l0sc6")
-puddle_size = Vector2i(55, 30)
+puddle_size = Vector2i(22, 12)
 
 [node name="Puddle18" type="Sprite2D" parent="Puddles" unique_id=1236545545]
 position = Vector2(832.6692, -424.0266)

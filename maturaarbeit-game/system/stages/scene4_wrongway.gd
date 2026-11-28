@@ -672,10 +672,29 @@ func _scene4_intro() -> void:
 
 	await get_tree().create_timer(0.8).timeout
 
-	# IV spricht.
+		# IV spricht.
+	var writer: DialogueWriter = dialogue_box.writer
+
+	writer.message_started.connect(
+		_on_intro_message_started
+	)
+
 	await iv.talk([
-		"Wir werden uns nicht mehr so behandeln lassen."
+		"Wir werden uns so nicht mehr behandeln lassen, Ari.",
+		"Es ist Zeit, dich von deinem Zuhause für eine Weile zu verabschieden.",
+		"...",
+		"Ich weiß, es muss sich schwer anfühlen.",
+		"Aber du machst das Richtige.",
+		"Für dich. Für mi-",
+		"I-Ich meine okay, laufen wir mal los.",
+		"Bald geht die Sonne auf, wir müssen den ersten Zug erwischen.",
+		"...",
+		"Auf zum Bahnhof, Ari!"
 	])
+
+	writer.message_started.disconnect(
+		_on_intro_message_started
+	)
 
 	ari.set("facing_direction", Vector2i.DOWN)
 
@@ -1163,3 +1182,37 @@ func _on_creepy_message_started(
 	_message_index: int
 ) -> void:
 	_set_creepy_face()
+
+func _on_intro_message_started(
+	message_index: int
+) -> void:
+	var writer: DialogueWriter = dialogue_box.writer
+
+	var page: String = writer.messages[message_index]
+
+	if not page.begins_with("Für dich. Für mi-"):
+		return
+
+	# Diese Dialogseite darf nicht geskippt werden.
+	writer.set_process_unhandled_input(false)
+
+	# Warten, bis IV den Satz ausgesprochen hat.
+	while not writer.halted:
+		await get_tree().process_frame
+
+	# Abrupter Abbruch.
+	await get_tree().create_timer(0.08).timeout
+
+	if not dialogue_box.active:
+		return
+
+	if writer.msg_no != message_index:
+		return
+
+	iv_voice.stop()
+
+	# Sofort zur nächsten Dialogseite wechseln.
+	writer._next_message()
+
+	# Normale Dialogsteuerung wiederherstellen.
+	writer.set_process_unhandled_input(true)

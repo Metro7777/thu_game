@@ -2,13 +2,8 @@ extends Sprite2D
 
 @export var puddle_size := Vector2i(64, 28)
 
-@export var puddle_color := Color(
-	0.18, 0.21, 0.30, 1.0
-)
-
-@export var edge_color := Color(
-	0.31, 0.35, 0.43, 1.0
-)
+@export var puddle_color := Color("#29263FE6")
+@export var edge_color := Color("#44405DF2")
 
 @export_range(0.0, 1.0)
 var reflection_opacity := 0.42
@@ -53,7 +48,7 @@ func _ready() -> void:
 	)
 
 	reflection.modulate = Color(
-		0.72, 0.82, 1.0, reflection_opacity
+		0.63, 0.63, 0.87, reflection_opacity
 	)
 
 	add_child(reflection)
@@ -186,8 +181,8 @@ func _update_ripples(delta: float) -> void:
 		])
 
 		ripples[i].default_color = Color(
-			0.66,
+			0.56,
+			0.56,
 			0.75,
-			0.90,
 			(1.0 - progress) * 0.35
 		)

@@ -296,7 +296,152 @@ script = ExtResource("14_yx1mg")
 [node name="Puddles" type="Node2D" parent="." unique_id=534444170]
 
 [node name="Puddle" type="Sprite2D" parent="Puddles" unique_id=801697510]
-position = Vector2(-599.9513, -229.90337)
+position = Vector2(-640.0215, -259.99554)
 script = ExtResource("15_l0sc6")
+
+[node name="Puddle2" type="Sprite2D" parent="Puddles" unique_id=1434985550]
+position = Vector2(-569.6581, 20.714905)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(77, 55)
+
+[node name="Puddle3" type="Sprite2D" parent="Puddles" unique_id=53856222]
+position = Vector2(-549.48193, -97.13797)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(23, 21)
+
+[node name="Puddle4" type="Sprite2D" parent="Puddles" unique_id=1783334195]
+position = Vector2(-569.9149, 190.47318)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(77, 90)
+
+[node name="Puddle5" type="Sprite2D" parent="Puddles" unique_id=617712622]
+position = Vector2(-179.90186, 19.416733)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(55, 15)
+
+[node name="Puddle6" type="Sprite2D" parent="Puddles" unique_id=1576646232]
+position = Vector2(-109.6077, 82.31153)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(43, 25)
+
+[node name="Puddle7" type="Sprite2D" parent="Puddles" unique_id=1612023774]
+position = Vector2(28.398438, 16.120758)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(45, 12)
+
+[node name="Puddle8" type="Sprite2D" parent="Puddles" unique_id=1790301028]
+position = Vector2(88.64859, 79.26756)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(120, 67)
+
+[node name="Puddle9" type="Sprite2D" parent="Puddles" unique_id=70479318]
+position = Vector2(385.2649, 183.54672)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(45, 67)
+
+[node name="Puddle10" type="Sprite2D" parent="Puddles" unique_id=152017030]
+position = Vector2(53.019867, 155.44928)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(127, 77)
+
+[node name="Puddle11" type="Sprite2D" parent="Puddles" unique_id=394453434]
+position = Vector2(-220.42325, 228.44467)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(60, 45)
+
+[node name="Puddle12" type="Sprite2D" parent="Puddles" unique_id=356832766]
+position = Vector2(369.96982, -80.16159)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(56, 26)
+
+[node name="Puddle13" type="Sprite2D" parent="Puddles" unique_id=1566359846]
+position = Vector2(360.87292, -240.07541)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(56, 26)
+
+[node name="Puddle14" type="Sprite2D" parent="Puddles" unique_id=1734146854]
+position = Vector2(389.83936, -408.36786)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(78, 45)
+
+[node name="Puddle15" type="Sprite2D" parent="Puddles" unique_id=403032532]
+position = Vector2(469.5569, -269.28113)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(55, 40)
+
+[node name="Puddle16" type="Sprite2D" parent="Puddles" unique_id=1717590771]
+position = Vector2(836.43475, -319.74738)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(55, 40)
+
+[node name="Puddle17" type="Sprite2D" parent="Puddles" unique_id=1572622790]
+position = Vector2(870.6151, -387.23917)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(55, 30)
+
+[node name="Puddle18" type="Sprite2D" parent="Puddles" unique_id=1236545545]
+position = Vector2(832.6692, -424.0266)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(20, 10)
+
+[node name="Puddle19" type="Sprite2D" parent="Puddles" unique_id=1217078253]
+position = Vector2(858.4493, -448.06873)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(10, 7)
+
+[node name="Puddle20" type="Sprite2D" parent="Puddles" unique_id=325945168]
+position = Vector2(832.6691, -500.4979)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(44, 33)
+
+[node name="Puddle21" type="Sprite2D" parent="Puddles" unique_id=665062861]
+position = Vector2(802.25433, -628.2401)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(43, 33)
+
+[node name="Puddle22" type="Sprite2D" parent="Puddles" unique_id=593294917]
+position = Vector2(675.38135, -660.6825)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(204, 60)
+
+[node name="Puddle23" type="Sprite2D" parent="Puddles" unique_id=1278158425]
+position = Vector2(178.89671, -663.57935)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(103, 44)
+
+[node name="Puddle24" type="Sprite2D" parent="Puddles" unique_id=1223895378]
+position = Vector2(18.422699, -794.7974)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(43, 22)
+
+[node name="Puddle25" type="Sprite2D" parent="Puddles" unique_id=1059798838]
+position = Vector2(-10.254089, -896.46967)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(23, 12)
+
+[node name="Puddle26" type="Sprite2D" parent="Puddles" unique_id=1172286962]
+position = Vector2(370.41666, -633.25214)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(67, 34)
+
+[node name="Puddle27" type="Sprite2D" parent="Puddles" unique_id=206220803]
+position = Vector2(-846.15186, -321.5063)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(67, 34)
+
+[node name="Puddle28" type="Sprite2D" parent="Puddles" unique_id=2014060698]
+position = Vector2(-977.7807, -357.34763)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(89, 45)
+
+[node name="Puddle29" type="Sprite2D" parent="Puddles" unique_id=156755111]
+position = Vector2(345.61688, -488.50568)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(46, 22)
+
+[node name="Puddle30" type="Sprite2D" parent="Puddles" unique_id=1042539851]
+position = Vector2(386.27417, -563.16077)
+script = ExtResource("15_l0sc6")
+puddle_size = Vector2i(46, 22)
 
 [editable path="CameraWalls/CameraWall"]

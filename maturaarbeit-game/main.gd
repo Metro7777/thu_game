@@ -819,3 +819,47 @@ func _dev_end_argument_battle() -> void:
 	argument_battle_layer = null
 
 	print("[BATTLE] Returned to game.")
+
+# ==========================================
+# SCENE 3.5 -> SCENE 4
+# ==========================================
+
+func finish_scene3_transition(
+	white_layer: CanvasLayer,
+	white: ColorRect
+) -> void:
+	ari.request_movement_lock(
+		&"scene4_transition"
+	)
+
+	active_subscene_id = ""
+
+	await level_loader.call(
+		"load_room_from_path",
+		"res://Levels/room_4_0.tscn",
+		&"default"
+	)
+
+	await get_tree().process_frame
+
+	var fade := create_tween()
+
+	fade.tween_property(
+		white,
+		"color:a",
+		0.0,
+		1.8
+	)
+
+	await fade.finished
+
+	white_layer.queue_free()
+
+	ari.release_movement_lock(
+		&"scene4_transition"
+	)
+
+	subscene_transitioning = false
+
+	print("[SCENE 3.5] Finished.")
+	print("[SCENE 4] Entered.")

@@ -3,6 +3,10 @@ extends Node
 
 signal sequence_finished
 
+const WRITER_SCENE := preload(
+	"res://system/dialogue/DialogueWriter.tscn"
+)
+
 const FATHER_TEXTURE := preload(
 	"res://textures/sprites/father.png"
 )
@@ -1829,6 +1833,7 @@ func _throw_table_into_camera(
 	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	crack_layer.add_child(black)
+	black.z_index = -1
 
 	table_object.queue_free()
 
@@ -1841,8 +1846,184 @@ func _throw_table_into_camera(
 
 	await get_tree().create_timer(0.8).timeout
 
+	# Blackscreen unter die IV-Dialogbox verschieben.
+	crack_layer.layer = 100
+
+	await _iv([
+		"Siehst du, Ari?",
+		"Sie wollten dich zerstören.",
+		"Wer weiss, warum...",
+		"Aber sieh nur, was sie aus dir gemacht haben.",
+		"Wenn ich nicht gewesen wäre...",
+		"...wärst du innerlich längst tot.",
+		"Aber ich habe dich geführt.",
+		"Und ich werde dich IMMER weiterhin führen."
+	])
+
+	await _run_scene3_5(crack_layer)
+
+# ==========================================
+# SCENE 3.5 - THE DECISION
+# ==========================================
+
+func _run_scene3_5(
+	crack_layer: CanvasLayer
+) -> void:
+	var main := get_tree().current_scene
+
+	main.set("subscene_transitioning", true)
+
+	music.stop()
+	director.iv_voice.stop()
+
+	print("[SCENE 3.5] Started.")
+
+	# Drei Sekunden absolute Stille.
+	await get_tree().create_timer(3.0).timeout
+
+	# IV ohne Dialogbox.
+	var greeting: Array[String] = [
+		"\\acSiehst du, Ari?/%"
+	]
+
+	await _play_centered_iv(
+		crack_layer,
+		greeting,
+		Color.WHITE,
+		10.8,
+		false
+	)
+
+	# Bestehende IV-Dialogbox liegt auf Layer 101.
+	crack_layer.layer = 100
+
+	await _iv([
+		"Deine Mutter",
+		"Dein Vater",
+		"\\T5Sie wollten dich \\c#FF3030zerstören.\\c0\\T0",
+		"...",
+		"Ich habe es nicht zugelassen.",
+		"Wenn es nicht ich gewesen wäre, Ari...",
+		"...ich weiß nicht, ob du es durchgehalten hättest.",
+		"Aber ich habe dich geführt."
+	])
+
+	director.iv_voice.stop()
+
+	# Weisse Überblendung.
+	var white_layer := CanvasLayer.new()
+
+	white_layer.name = "Scene35Whiteout"
+	white_layer.layer = 130
+
+	add_child(white_layer)
+
+	var white := ColorRect.new()
+
+	white.size = Vector2(320, 240)
+	white.color = Color(1, 1, 1, 0)
+	white.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	white_layer.add_child(white)
+
+	var fade := create_tween()
+
+	fade.tween_property(
+		white,
+		"color:a",
+		1.0,
+		1.8
+	)
+
+	await fade.finished
+
+	# Risse erst nach vollständiger Überblendung
+	# entfernen.
+	crack_layer.queue_free()
+
+	var decision: Array[String] = [
+		"\\acIrgendwann war es genug Ari./",
+
+		"\\acIrgendwann...&Gab es keine andere Möglichkeit/",
+
+		"\\acDu hast die \\T3\\c#FF3030ENTSCHEIDUNG\\c0\\T0 gefällt./%"
+	]
+
+	await _play_centered_iv(
+		white_layer,
+		decision,
+		Color.BLACK
+	)
+
+	# Blende muss den Roomwechsel überleben.
+	white_layer.reparent(main)
+
 	sequence_finished.emit()
 
+	main.call_deferred(
+		"finish_scene3_transition",
+		white_layer,
+		white
+	)
+
+func _play_centered_iv(
+	parent: CanvasLayer,
+	messages: Array[String],
+	text_color: Color,
+	rate_multiplier: float = 1.0,
+	can_skip: bool = true
+) -> void:
+	var writer := (
+		WRITER_SCENE.instantiate()
+		as DialogueWriter
+	)
+
+	parent.add_child(writer)
+
+	writer.z_index = 10
+	writer.position = Vector2.ZERO
+
+	writer.charline = 36
+	writer.center_each_line = true
+	writer.default_color = text_color
+	writer.custom_rate_multiplier = rate_multiplier
+	writer.skippable = can_skip
+
+	writer.custom_blip = Callable(
+		director,
+		"_play_iv_blip"
+	)
+
+	writer.message_started.connect(
+		_center_iv_page.bind(writer)
+	)
+
+	writer.start(messages)
+
+	await writer.finished
+
+	writer.hide()
+	writer.queue_free()
+
+
+func _center_iv_page(
+	_message_index: int,
+	writer: DialogueWriter
+) -> void:
+	var font := DialogueWriter.DIALOGUE_FONT
+	var font_size := DialogueWriter.FONT_SIZE
+
+	var line_count := writer.text.split("&").size()
+
+	writer.position.y = roundf(
+		120.0
+		+ (
+			font.get_ascent(font_size)
+			- font.get_descent(font_size)
+		) * 0.5
+		- float(line_count - 1)
+		* writer.vspace * 0.5
+	)
 
 func _create_crack(
 	parent: Node,

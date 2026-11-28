@@ -509,7 +509,7 @@ func _exit_tree() -> void:
 # ==========================================
 
 func _setup_scene4() -> void:
-	var room := get_parent()
+	var room := get_parent().get_parent()
 
 	bahnhof = room.get_node_or_null(
 		"Waypoints/bahnhof"
@@ -567,29 +567,49 @@ func _on_subscene_start_requested(
 func _scene4_intro() -> void:
 	var main := get_tree().current_scene
 
-	# Warten, bis die Weissblende aus Szene 3.5
-	# abgeschlossen ist.
 	while bool(main.get("subscene_transitioning")):
 		await get_tree().process_frame
 
 	ari.call("request_movement_lock", LOCK)
 
-	var exit_marker := get_parent().get_node_or_null(
+	var room := get_parent().get_parent()
+
+	var exit_marker := room.get_node_or_null(
 		"Waypoints/haustuer_ausgang"
 	) as Marker2D
 
+	# Haustür geöffnet.
 	if is_instance_valid(house_door):
-		if is_instance_valid(exit_marker):
-			await _move_ari_to(
-				exit_marker.global_position,
-				100.0
-			)
+		house_door.texture = DOOR_OPEN
 
-		await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.5).timeout
 
+	# Ari verlässt das Haus.
+	if is_instance_valid(exit_marker):
+		await _move_ari_to(
+			exit_marker.global_position,
+			100.0
+		)
+
+	await get_tree().create_timer(0.4).timeout
+
+	# Ari dreht sich zur Haustür um.
+	ari.set("facing_direction", Vector2i.UP)
+
+	await get_tree().create_timer(0.3).timeout
+
+	# Haustür schliessen.
+	if is_instance_valid(house_door):
 		house_door.texture = DOOR_CLOSED
 
-		await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.8).timeout
+
+	# IV spricht.
+	await iv.talk([
+		"Wir werden uns nicht mehr so behandeln lassen."
+	])
+
+	ari.set("facing_direction", Vector2i.DOWN)
 
 	ari.call("release_movement_lock", LOCK)
 
@@ -597,7 +617,6 @@ func _scene4_intro() -> void:
 	scene4_ready = true
 
 	print("[SCENE 4] Intro finished.")
-
 
 # ==========================================
 # STATION LIGHT

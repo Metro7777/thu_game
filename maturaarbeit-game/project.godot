@@ -20,6 +20,8 @@ config/icon="uid://c1ijbctp26umf"
 GlobalInput="*uid://dbbhl7evs2q1x"
 GameConfig="*uid://gn2yl0gxbe2m"
 Stats="*uid://1g6msq7tba2t"
+PauseMenu="*uid://b7j3eby83rf28"
+MusicDirector="*uid://d017wkor0rnw2"
 
 [display]
 

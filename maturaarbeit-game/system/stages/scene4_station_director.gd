@@ -23,6 +23,32 @@ const DOOR_SINGLE := preload(
 	"res://textures/other/train_doubledoors_singledoor.png"
 )
 
+const IVStory = preload(
+	"res://system/stages/scene3_electronics_story.gd"
+)
+
+const IV_BLIPS: Array[AudioStream] = [
+	preload("res://audio/voices/iv/iv_blip_01.wav"),
+	preload("res://audio/voices/iv/iv_blip_02.wav"),
+	preload("res://audio/voices/iv/iv_blip_03.wav"),
+	preload("res://audio/voices/iv/iv_blip_04.wav"),
+	preload("res://audio/voices/iv/iv_blip_05.wav"),
+	preload("res://audio/voices/iv/iv_blip_06.wav")
+]
+
+const BOUNDARY_LOCK := &"station_boundary"
+
+var dialogue_box: DialogueBox
+var iv
+var iv_voice: AudioStreamPlayer
+
+var platform_ready := false
+var boundary_busy := false
+var return_attempts := 0
+var return_resolved := false
+
+var arrival_started := false
+
 @export_group("Train Doors")
 
 @export var door_outward_distance := 3.0
@@ -37,7 +63,7 @@ var door_pairs: Array[Node2D] = []
 var doors_open := false
 
 @export var stairs_speed := 90.0
-@export var train_wait := 2.0
+@export var train_wait := 12.0
 @export var arrival_duration := 5.0
 
 var ari: CharacterBody2D
@@ -76,6 +102,29 @@ func _ready() -> void:
 		"subscene_start_requested",
 		_on_subscene_started
 	)
+	
+	dialogue_box = get_tree().get_first_node_in_group(
+		"dialogue_box"
+	) as DialogueBox
+
+	iv_voice = AudioStreamPlayer.new()
+	iv_voice.volume_db = -3.0
+
+	add_child(iv_voice)
+
+	iv = IVStory.new()
+	add_child(iv)
+	iv.setup(self)
+
+func _play_iv_blip() -> void:
+	iv_voice.stream = IV_BLIPS.pick_random()
+
+	iv_voice.pitch_scale = maxf(
+		0.1,
+		0.567 + randf_range(-0.067, 0.067)
+	)
+
+	iv_voice.play()
 
 
 func _on_subscene_started(
@@ -106,14 +155,38 @@ func _run_station() -> void:
 
 	await _walk_upstairs()
 
+	platform_ready = true
+
 	ari.call("release_movement_lock", LOCK)
 
-	await get_tree().create_timer(
-		train_wait
-	).timeout
+	# Wartezeit läuft nur während freier Bewegung.
+	var remaining := train_wait
+
+	while not arrival_started and remaining > 0.0:
+		await get_tree().process_frame
+
+		if boundary_busy or dialogue_box.active:
+			continue
+
+		remaining -= get_process_delta_time()
+
+	# Normale Zugeinfahrt, falls der Spieler
+	# nicht zur Unterführung zurückkehrt.
+	if not arrival_started:
+		_begin_train_arrival()
+
+func _begin_train_arrival() -> void:
+	if arrival_started:
+		return
+
+	arrival_started = true
 
 	_create_train()
 
+	call_deferred("_finish_train_arrival")
+
+
+func _finish_train_arrival() -> void:
 	await _arrive_train()
 
 	train_arrived = true
@@ -123,7 +196,6 @@ func _run_station() -> void:
 	await get_tree().create_timer(0.6).timeout
 
 	await _open_train_doors()
-
 
 func _walk_upstairs() -> void:
 	var target := stairs_top.global_position
@@ -418,7 +490,234 @@ func _arrive_train() -> void:
 
 	await tween.finished
 
-
 func _exit_tree() -> void:
 	if is_instance_valid(ari):
 		ari.call("release_movement_lock", LOCK)
+
+		ari.call(
+			"release_movement_lock",
+			BOUNDARY_LOCK
+		)
+
+func _physics_process(_delta: float) -> void:
+	if not platform_ready:
+		return
+
+	if boundary_busy or dialogue_box.active:
+		return
+
+	if not is_instance_valid(ari):
+		return
+
+	var locks: Dictionary = ari.get("movement_locks")
+
+	if not locks.is_empty():
+		return
+
+	var room := get_parent() as Node2D
+	var point := room.to_local(ari.global_position)
+
+	# Rechte Seite: Rückkehr zur Treppe.
+	if point.x >= -60.0:
+		_trigger_boundary("right", Vector2.LEFT)
+
+	# Linkes Bahnsteigende.
+	elif point.x <= -614.0:
+		_trigger_boundary("left", Vector2.RIGHT)
+
+	# Untere Bahnsteigkante.
+	elif point.y >= -4.0:
+		_trigger_boundary("bottom", Vector2.UP)
+
+
+func _trigger_boundary(
+	side: String,
+	direction: Vector2
+) -> void:
+	boundary_busy = true
+
+	ari.call(
+		"request_movement_lock",
+		BOUNDARY_LOCK
+	)
+
+	call_deferred(
+		"_handle_boundary",
+		side,
+		direction
+	)
+
+
+func _handle_boundary(
+	side: String,
+	direction: Vector2
+) -> void:
+	await _boundary_knockback(direction)
+
+	match side:
+		"left":
+			await iv.talk([
+				"Wir brauchen nicht weiter als das zu laufen, der Zug wird gleich hier halten."
+			])
+
+		"bottom":
+			await iv.talk([
+				"Vorsicht! Nicht zu nah an der Bahnsteigkante stehen, Ari!"
+			])
+
+		"right":
+			await _return_to_stairs()
+
+	ari.call(
+		"release_movement_lock",
+		BOUNDARY_LOCK
+	)
+
+	boundary_busy = false
+
+
+func _boundary_knockback(direction: Vector2) -> void:
+	var remaining := 28.0
+	var push_speed := 240.0
+
+	while remaining > 0.0:
+		await get_tree().physics_frame
+
+		var distance := minf(
+			remaining,
+			push_speed * get_physics_process_delta_time()
+		)
+
+		var collision := ari.move_and_collide(
+			direction * distance
+		)
+
+		remaining -= distance
+
+		if collision != null:
+			break
+
+	ari.velocity = Vector2.ZERO
+	
+
+func _return_to_stairs() -> void:
+	return_attempts += 1
+
+	if return_resolved:
+		await iv.talk([
+			"Ari, es gibt kein Zurück mehr."
+		])
+		return
+
+	# ERSTER VERSUCH
+	if return_attempts == 1:
+		await iv.talk([
+			"Du willst zurück?",
+			"Ari, es gibt kein Zurück mehr."
+		])
+		return
+
+	# ZWEITER VERSUCH
+	var choice: int = await _station_choice(
+		[
+			"Du willst zurück?",
+			"Ari, es gibt kein Zurück mehr."
+		],
+		[
+			"Noch kann ich zurück.",
+			"Kein Zurück mehr. Auf den Zug warten."
+		]
+	)
+
+	# CHOICE 2
+	if choice == 1:
+		await _accept_departure()
+		return
+
+	# CHOICE 1
+	var second_choice: int = await _station_choice(
+		[
+			"Du willst \\T5ernsthaft\\T0 zurück?",
+			"Ari, du willst zurück zu deiner Mutter...",
+			"Welche dich wie eine willenlose Marionette behandelt?",
+			"Welche all dein Wille und Wünsche egal sind?",
+			"Willst du wirklich zurück zu einem Vater...",
+			"Welcher in deiner Abwesenheiten deine Werke zerstört?",
+			"Welcher bereit ist, ALLES zu opfern, nur um dich gesperrt zu halten?",
+			"Ist es wirklich das, was du willst, Ari?",
+			"Die Rückkehr in ein Haus mit Käfigstangen?"
+		],
+		[
+			"Ich will zurück.",
+			"Du hast recht. Kein Zurück."
+		]
+	)
+
+	# CHOICE 4
+	if second_choice == 1:
+		await _accept_departure()
+		return
+
+	# CHOICE 3
+	await _bird_story()
+
+
+func _accept_departure() -> void:
+	return_resolved = true
+
+	await iv.talk([
+		"Genau die richtige Einstellung, Ari!",
+		"Es gibt keinen Grund, zurückzublicken.",
+		"Du bist in sicherer Hand. Oder eben in sicherer Stimme, HA HA HA."
+	])
+
+	if not arrival_started:
+		_begin_train_arrival()
+
+		await iv.talk([
+			"Oh, Ari! Der Zug kommt!"
+		])
+
+
+func _bird_story() -> void:
+	return_resolved = true
+
+	await iv.talk([
+		"A R I . . .",
+		"...",
+		"Das erinnert mich an eine Geschichte.",
+		"Es war ein mal ein kleiner Vogel, der in seinem Käfig aufwuchs.",
+		"Je größer er wurde, desto mehr schränkte ihn sein eigener Käfig ein.",
+		"Doch er konnte nichts dagegen tun. So lange nicht.",
+		"Nicht bis irgendwann jemand erschien, um ihm zu helfen.",
+		"Der Jemand befreite den Vogel aus dem Käfig...",
+		"Doch das erste Gefühl der Freiheit schüchterte den Vogel ein!",
+		"Er kehrte zurück in sein Nest... In sein Käfig."
+	])
+
+	if not arrival_started:
+		_begin_train_arrival()
+
+		await iv.talk([
+			"Oh, Ari, der Zug!"
+		])
+
+
+func _station_choice(
+	pages: Array,
+	options: Array
+) -> int:
+	var writer: DialogueWriter = dialogue_box.writer
+
+	var old_long_choices := writer.battle_long_choices
+
+	writer.battle_long_choices = true
+
+	var answer: int = await iv.talk(
+		pages,
+		options
+	)
+
+	writer.battle_long_choices = old_long_choices
+
+	return answer

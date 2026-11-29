@@ -17,6 +17,18 @@ size = Vector2(960, 10)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_owvs4"]
 size = Vector2(10, 490)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_l0cr5"]
+size = Vector2(4, 85)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ycbmq"]
+size = Vector2(640, 4)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ywxxg"]
+size = Vector2(640, 4)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_j0uxo"]
+size = Vector2(4, 85)
+
 [node name="room_4_1" type="Node2D" unique_id=827077009]
 
 [node name="SpawnPoints" type="Node2D" parent="." unique_id=554611053]
@@ -83,6 +95,28 @@ shape = SubResource("RectangleShape2D_owvs4")
 position = Vector2(-70, -30)
 
 [node name="PlatformCollision" type="Node2D" parent="." unique_id=927946190]
+
+[node name="Walls" type="StaticBody2D" parent="PlatformCollision" unique_id=697102232]
+
+[node name="Left" type="CollisionShape2D" parent="PlatformCollision/Walls" unique_id=192503477]
+position = Vector2(-642, -30)
+shape = SubResource("RectangleShape2D_l0cr5")
+debug_color = Color(0.95277065, 4.042983e-06, 0.55942905, 0.41960785)
+
+[node name="Bottom" type="CollisionShape2D" parent="PlatformCollision/Walls" unique_id=784919319]
+position = Vector2(-320, 12)
+shape = SubResource("RectangleShape2D_ycbmq")
+debug_color = Color(0.95277065, 4.042983e-06, 0.55942905, 0.41960785)
+
+[node name="Top" type="CollisionShape2D" parent="PlatformCollision/Walls" unique_id=1104046851]
+position = Vector2(-320, -73)
+shape = SubResource("RectangleShape2D_ywxxg")
+debug_color = Color(0.95277065, 4.042983e-06, 0.55942905, 0.41960785)
+
+[node name="Right" type="CollisionShape2D" parent="PlatformCollision/Walls" unique_id=400147174]
+position = Vector2(10, -30)
+shape = SubResource("RectangleShape2D_j0uxo")
+debug_color = Color(0.95277065, 4.042983e-06, 0.55942905, 0.41960785)
 
 [node name="StationDirector" type="Node2D" parent="." unique_id=1960425593]
 script = ExtResource("7_ycbmq")

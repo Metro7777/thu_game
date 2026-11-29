@@ -20,6 +20,7 @@
 [ext_resource type="Script" uid="uid://dmmxq2m7jvmbo" path="res://system/interaction/interaction_area.gd" id="17_xtusm"]
 [ext_resource type="PackedScene" uid="uid://bsia3olbo8qnm" path="res://objects/furniture/tv.tscn" id="18_c4pc1"]
 [ext_resource type="Texture2D" uid="uid://b7t4b8681atoi" path="res://textures/objects/kindergarten/thu_tree.png" id="21_t26it"]
+[ext_resource type="Texture2D" uid="uid://8kwsh4bnyb4b" path="res://textures/objects/kindergarten/shelter_closed.png" id="22_ak1pc"]
 [ext_resource type="PackedScene" uid="uid://co4yjhkfi3pbn" path="res://system/scene1/environment/PalmTree.tscn" id="22_ff674"]
 [ext_resource type="Texture2D" uid="uid://o3scn3prbc1u" path="res://textures/objects/kindergarten/holzhutter.png" id="22_prolb"]
 
@@ -150,7 +151,10 @@ size = Vector2(10, 40)
 load_path = "res://.godot/imported/das_soll_eine_muelltonne_darstellen.png-3758af4f7b4ab3e74fd7508819ffc5ad.ctex"
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ak1pc"]
-size = Vector2(20, 10)
+size = Vector2(19.999992, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_478f7"]
+size = Vector2(199.99997, 100)
 
 [node name="room_1_0" type="Node2D" unique_id=794505772]
 y_sort_enabled = true
@@ -429,10 +433,6 @@ affect_navigation_mesh = true
 
 [node name="RvlinSearchController" type="Node2D" parent="." unique_id=192386738]
 script = ExtResource("14_cad17")
-patrol_speed = null
-running_speed = null
-min_patrol_time = null
-max_patrol_time = null
 
 [node name="RvlinSearchMovements" type="Node2D" parent="." unique_id=1093962812]
 
@@ -616,7 +616,19 @@ position = Vector2(0, -20)
 texture = SubResource("CompressedTexture2D_t26it")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Muelltonne" unique_id=1463807485]
+position = Vector2(0, -5)
 shape = SubResource("RectangleShape2D_ak1pc")
+
+[node name="Schuppen" type="StaticBody2D" parent="." unique_id=1313760605]
+position = Vector2(90, 115)
+
+[node name="Sprite2D" type="Sprite2D" parent="Schuppen" unique_id=270420652]
+position = Vector2(550, -115)
+texture = ExtResource("22_ak1pc")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Schuppen" unique_id=621079124]
+position = Vector2(550, -115)
+shape = SubResource("RectangleShape2D_478f7")
 
 [node name="Palms" type="Node2D" parent="." unique_id=1618127092]
 y_sort_enabled = true

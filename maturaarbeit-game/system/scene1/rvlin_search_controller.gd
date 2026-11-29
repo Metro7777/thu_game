@@ -402,7 +402,7 @@ func _walk_to(
 		var stuck_time := 0.0
 
 		while rvlin.global_position.distance_to(target) > 8.0:
-			await get_tree().physics_frame
+			await PauseClock.next_physics(get_tree())
 
 			if not _valid(token):
 				return false
@@ -511,7 +511,7 @@ func _run_patrol(token: int, exit_first: bool) -> void:
 		offscreen_elapsed = 0.0
 
 	while _valid(token):
-		await get_tree().physics_frame
+		await PauseClock.next_physics(get_tree())
 
 		if not _valid(token):
 			return
@@ -652,7 +652,7 @@ func _speak(dialogue_id: String, token: int) -> void:
 	var idle_frames := 0
 
 	while _valid(token) and idle_frames < 3:
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 		if dialogue_box.active or (
 			not dialogue_box.pending_dialogue_id.is_empty()

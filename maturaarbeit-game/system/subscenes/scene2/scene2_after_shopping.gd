@@ -179,7 +179,7 @@ func _say(dialogue_id: String) -> void:
 	dialogue_box.start_dialogue(dialogue_id)
 
 	await dialogue_box.writer.finished
-	await get_tree().process_frame
+	await PauseClock.next_frame(get_tree())
 
 
 func _ask(
@@ -207,7 +207,7 @@ func _ask(
 	var answer: int = await answer_selected
 
 	await dialogue_box.writer.finished
-	await get_tree().process_frame
+	await PauseClock.next_frame(get_tree())
 
 	return answer
 
@@ -234,7 +234,7 @@ func _indifference_moment() -> void:
 	_create_vignette()
 	checking_movement = true
 
-	await get_tree().create_timer(2.8).timeout
+	await PauseClock.timer(get_tree(), 2.8).timeout
 
 	if not is_inside_tree():
 		return

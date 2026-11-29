@@ -18,7 +18,7 @@ func _ready() -> void:
 		return
 
 	# Erst alle übrigen Main-Nodes initialisieren.
-	await get_tree().process_frame
+	await PauseClock.next_frame(get_tree())
 
 	# Ari am tatsächlichen Spawnmarker platzieren.
 	await load_room(starting_room, &"default")
@@ -159,10 +159,11 @@ func transition_to_room(
 
 	await load_room(room_scene, spawn_id)
 
-	await get_tree().process_frame
-	await get_tree().physics_frame
+	await PauseClock.next_frame(get_tree())
+	await PauseClock.next_physics(get_tree())
 
-	await get_tree().create_timer(
+	await PauseClock.timer(
+		get_tree(),
 		blackout_seconds
 	).timeout
 

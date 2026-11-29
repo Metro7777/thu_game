@@ -543,7 +543,7 @@ func _is_escalating() -> bool:
 
 
 func _overflow_red() -> Color:
-	var t := float(Time.get_ticks_msec()) / 1000.0
+	var t := float(PauseClock.now_msec()) / 1000.0
 
 	var pulse := (
 		sin(t * TAU * 1.8) + 1.0
@@ -596,7 +596,7 @@ func _draw_hp_bar(
 
 	# HYPEROVERFLOW: über 120%.
 	if conviction > 120.0:
-		var t := float(Time.get_ticks_msec()) / 1000.0
+		var t := float(PauseClock.now_msec()) / 1000.0
 
 		var hue := fposmod(
 			t * 0.85,
@@ -710,7 +710,7 @@ func _draw_enemy() -> void:
 		super._draw_enemy()
 		return
 
-	var t := float(Time.get_ticks_msec()) / 1000.0
+	var t := float(PauseClock.now_msec()) / 1000.0
 
 	var amplitude := 5.0
 	var frequency := 105.0
@@ -737,7 +737,7 @@ func _draw_enemy() -> void:
 	shake += escalation_shake_offset
 
 	var animation_time := float(
-		Time.get_ticks_msec() - enemy_animation_start
+		PauseClock.now_msec() - enemy_animation_start
 	) / 1000.0
 
 	MuettohVisual.draw(
@@ -838,7 +838,7 @@ func _draw_escalation_words() -> void:
 	if not _is_escalating():
 		return
 
-	var t := float(Time.get_ticks_msec()) / 1000.0
+	var t := float(PauseClock.now_msec()) / 1000.0
 
 	var glow_strength := 0.85 + sin(t * 4.0) * 0.15
 
@@ -965,13 +965,13 @@ func _finish_escalation() -> void:
 		await word_tween.finished
 
 	# ENTTAEUSCHUNG bleibt zitternd sichtbar.
-	await get_tree().create_timer(4.0).timeout
+	await PauseClock.timer(get_tree(), 4.0).timeout
 
 	# Ploetzlicher Stillstand.
 	iv_word_frozen = true
 	red_words_layer.queue_redraw()
 
-	await get_tree().create_timer(1.0).timeout
+	await PauseClock.timer(get_tree(), 1.0).timeout
 
 	# Das Wort zerspringt.
 	_prepare_iv_shards()
@@ -1002,7 +1002,7 @@ func _play_iv_shatter_transition() -> void:
 	iv_shattering = false
 	phase = "iv_intro"
 
-	await get_tree().create_timer(2.0).timeout
+	await PauseClock.timer(get_tree(), 2.0).timeout
 
 	_start_iv_intro()
 

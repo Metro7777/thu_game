@@ -321,7 +321,7 @@ func _show_mother_request(item_index: int = -1) -> void:
 
 	var this_request: int = request_sequence
 
-	await get_tree().create_timer(3.0).timeout
+	await PauseClock.timer(get_tree(), 3.0).timeout
 
 	if not is_inside_tree():
 		return

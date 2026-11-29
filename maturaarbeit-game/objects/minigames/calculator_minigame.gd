@@ -977,7 +977,7 @@ func _release_game_card() -> void:
 
 		return
 
-	await get_tree().create_timer(0.5).timeout
+	await PauseClock.timer(get_tree(), 0.5).timeout
 
 	_start_socket_minigame()
 
@@ -1235,7 +1235,7 @@ func _release_plug() -> void:
 		finished.emit()
 		return
 
-	await get_tree().create_timer(0.5).timeout
+	await PauseClock.timer(get_tree(), 0.5).timeout
 
 	_finish_socket_minigame()
 
@@ -1250,7 +1250,7 @@ func _finish_socket_minigame() -> void:
 	display_label.text = "READY"
 	display_label.show()
 
-	await get_tree().create_timer(0.8).timeout
+	await PauseClock.timer(get_tree(), 0.8).timeout
 
 	power_connected.emit()
 

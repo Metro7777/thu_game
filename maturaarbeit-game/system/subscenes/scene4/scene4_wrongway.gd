@@ -187,7 +187,7 @@ func _knockback(
 	var remaining := knockback_distance
 
 	while remaining > 0.0:
-		await get_tree().physics_frame
+		await PauseClock.next_physics(get_tree())
 
 		var distance := minf(
 			remaining,
@@ -205,7 +205,7 @@ func _knockback(
 
 	# Sicherstellen, dass Ari den Trigger verlassen hat.
 	for i in range(12):
-		await get_tree().physics_frame
+		await PauseClock.next_physics(get_tree())
 
 		if not area.overlaps_body(ari):
 			break
@@ -328,7 +328,7 @@ func _fourth_wall_break() -> void:
 	await _wait_until_halted()
 
 	# Username fünf Sekunden lang stehen lassen.
-	await get_tree().create_timer(5.0).timeout
+	await PauseClock.timer(get_tree(), 5.0).timeout
 
 	# Erste Lach-Dialogseite.
 	_start_laugh_page()
@@ -368,7 +368,7 @@ func _get_computer_username() -> String:
 
 func _wait_until_halted() -> void:
 	while not dialogue_box.writer.halted:
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 
 # ==========================================
@@ -415,7 +415,7 @@ func _window_chaos() -> void:
 		if window.mode == Window.MODE_WINDOWED:
 			break
 
-		await get_tree().create_timer(0.1).timeout
+		await PauseClock.timer(get_tree(), 0.1).timeout
 
 	if window.mode != Window.MODE_WINDOWED:
 		get_tree().quit()
@@ -432,7 +432,7 @@ func _window_chaos() -> void:
 
 	window.size = target_size
 
-	await get_tree().create_timer(0.5).timeout
+	await PauseClock.timer(get_tree(), 0.5).timeout
 
 	if window.size != target_size:
 		get_tree().quit()
@@ -468,7 +468,7 @@ func _window_chaos() -> void:
 
 		window.position = target
 
-		await get_tree().create_timer(0.25).timeout
+		await PauseClock.timer(get_tree(), 0.25).timeout
 
 		# Falls das Betriebssystem das Verschieben verhindert.
 		if (window.position - before).length() < 8.0:
@@ -612,7 +612,7 @@ func _scene4_intro() -> void:
 	var main := get_tree().current_scene
 
 	while bool(main.get("subscene_transitioning")):
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 	ari.call("request_movement_lock", LOCK)
 
@@ -626,7 +626,7 @@ func _scene4_intro() -> void:
 	if is_instance_valid(house_door):
 		house_door.texture = DOOR_OPEN
 
-	await get_tree().create_timer(0.5).timeout
+	await PauseClock.timer(get_tree(), 0.5).timeout
 
 	# Ari verlässt das Haus.
 	if is_instance_valid(exit_marker):
@@ -635,12 +635,12 @@ func _scene4_intro() -> void:
 			100.0
 		)
 
-	await get_tree().create_timer(0.4).timeout
+	await PauseClock.timer(get_tree(), 0.4).timeout
 
 	# Ari dreht sich zur Haustür um.
 	ari.set("facing_direction", Vector2i.UP)
 
-	await get_tree().create_timer(0.3).timeout
+	await PauseClock.timer(get_tree(), 0.3).timeout
 
 	# Haustür schliessen.
 	if is_instance_valid(house_door):
@@ -652,7 +652,7 @@ func _scene4_intro() -> void:
 			if child is CollisionShape2D:
 				child.set_deferred("disabled", false)
 
-	await get_tree().create_timer(0.8).timeout
+	await PauseClock.timer(get_tree(), 0.8).timeout
 
 		# IV spricht.
 	var writer: DialogueWriter = dialogue_box.writer
@@ -980,7 +980,7 @@ func _handle_alley(direction: Vector2) -> void:
 
 		# Falls Ari noch in der Area steckt,
 		# zurück zum sicheren Deckungspunkt.
-		await get_tree().physics_frame
+		await PauseClock.next_physics(get_tree())
 
 		if engeweg_unten.overlaps_body(ari):
 			await _move_ari_to(
@@ -1051,12 +1051,12 @@ func _auto_close_last_page(
 		if writer.halted and writer.ending:
 			break
 
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 	if not dialogue_box.active:
 		return
 
-	await get_tree().create_timer(delay).timeout
+	await PauseClock.timer(get_tree(), delay).timeout
 
 	# Falls der Spieler bereits Interact gedrückt hat,
 	# nicht versehentlich den nächsten Dialog schliessen.
@@ -1076,7 +1076,7 @@ func _move_ari_to(
 	move_speed: float
 ) -> void:
 	while ari.global_position.distance_to(target) > 1.0:
-		await get_tree().physics_frame
+		await PauseClock.next_physics(get_tree())
 
 		var difference := target - ari.global_position
 
@@ -1180,10 +1180,10 @@ func _on_intro_message_started(
 
 	# Warten, bis IV den Satz ausgesprochen hat.
 	while not writer.halted:
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 	# Abrupter Abbruch.
-	await get_tree().create_timer(0.08).timeout
+	await PauseClock.timer(get_tree(), 0.08).timeout
 
 	if not dialogue_box.active:
 		return

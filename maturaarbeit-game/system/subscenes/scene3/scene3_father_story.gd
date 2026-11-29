@@ -1039,7 +1039,7 @@ func _interrupt_timer_dialogue() -> void:
 		if box.current_dialogue_id == "local_story_dialogue":
 			box.writer._finish()
 
-			await get_tree().process_frame
+			await PauseClock.next_frame(get_tree())
 
 
 func _on_music_finished() -> void:
@@ -1311,7 +1311,7 @@ func _explosion(world: Vector2) -> void:
 			0.22
 		)
 
-	await get_tree().create_timer(0.24).timeout
+	await PauseClock.timer(get_tree(), 0.24).timeout
 
 	burst.queue_free()
 
@@ -1337,7 +1337,7 @@ func _camera_shake(
 			randf_range(-strength, strength)
 		).round()
 
-		await get_tree().create_timer(0.035).timeout
+		await PauseClock.timer(get_tree(), 0.035).timeout
 
 		elapsed += 0.035
 
@@ -1363,7 +1363,7 @@ func _flash(
 
 	layer.add_child(rect)
 
-	await get_tree().create_timer(duration).timeout
+	await PauseClock.timer(get_tree(), duration).timeout
 
 	layer.queue_free()
 
@@ -1400,7 +1400,7 @@ func _iv_cat_glitch() -> void:
 
 	layer.add_child(cat_eyes)
 
-	await get_tree().create_timer(0.28).timeout
+	await PauseClock.timer(get_tree(), 0.28).timeout
 
 	layer.queue_free()
 
@@ -1506,7 +1506,7 @@ func _resist_father(
 
 		bar.size.x = 178.0 * (1.0 - weight)
 
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 		elapsed += get_process_delta_time()
 
@@ -1728,7 +1728,7 @@ func _run_final_confrontation() -> void:
 		true
 	)
 
-	await get_tree().create_timer(0.4).timeout
+	await PauseClock.timer(get_tree(), 0.4).timeout
 
 	# Ari wird mitten im Satz unterbrochen.
 	await story.talk(
@@ -1900,7 +1900,7 @@ func _run_scene3_5(
 	print("[SCENE 3.5] Started.")
 
 	# Drei Sekunden absolute Stille.
-	await get_tree().create_timer(3.0).timeout
+	await PauseClock.timer(get_tree(), 3.0).timeout
 
 	# IV ohne Dialogbox.
 	var greeting: Array[String] = [

@@ -179,7 +179,7 @@ func _start_name_intro() -> void:
 		&"default"
 	)
 
-	await get_tree().process_frame
+	await PauseClock.next_frame(get_tree())
 
 	# Die Dialogbox erscheint über der Schwarzblende.
 	var old_dialogue_layer := dialogue_box.layer
@@ -195,7 +195,7 @@ func _start_name_intro() -> void:
 
 	await dialogue_box.writer.finished
 
-	await get_tree().process_frame
+	await PauseClock.next_frame(get_tree())
 
 	# Jetzt beginnt der reguläre Kindergarten-Ablauf.
 	active_subscene_id = "hide_and_seek"
@@ -241,7 +241,7 @@ func finish_scene3_transition(
 		&"default"
 	)
 
-	await get_tree().process_frame
+	await PauseClock.next_frame(get_tree())
 
 	var fade := create_tween()
 
@@ -335,7 +335,7 @@ func enter_scene4_station(
 
 	white.color = Color.WHITE
 
-	await get_tree().process_frame
+	await PauseClock.next_frame(get_tree())
 
 	# Roomwechsel erst bei komplett weissem Bild.
 	finish_subscene("bye_home")
@@ -345,7 +345,7 @@ func enter_scene4_station(
 		&"default"
 	)
 
-	await get_tree().process_frame
+	await PauseClock.next_frame(get_tree())
 
 	# Bahnhof aus dem Weissbild einblenden.
 	var fade := create_tween()
@@ -410,7 +410,7 @@ func enter_scene4_finale(
 		&"default"
 	)
 
-	await get_tree().process_frame
+	await PauseClock.next_frame(get_tree())
 
 	active_subscene_id = "finale"
 
@@ -1096,7 +1096,7 @@ func _on_argument_battle_finished(
 				&"default"
 			)
 
-			await get_tree().process_frame
+			await PauseClock.next_frame(get_tree())
 
 		else:
 			scene3_requested.emit()

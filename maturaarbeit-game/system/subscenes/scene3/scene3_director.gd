@@ -845,7 +845,7 @@ func _auto_advance_iv_cutoff() -> void:
 		and writer.msg_no == 0
 	):
 		if writer.halted:
-			await get_tree().create_timer(
+			await PauseClock.timer(get_tree(),
 				0.12
 			).timeout
 
@@ -859,7 +859,7 @@ func _auto_advance_iv_cutoff() -> void:
 
 			return
 
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 
 func _play_iv_blip() -> void:
@@ -1090,7 +1090,7 @@ func _run_repair_choices(
 
 	# Timer beginnt erst nach Abschluss
 	# des gesamten Dialogs.
-	dismissed_at_ms = Time.get_ticks_msec()
+	dismissed_at_ms = PauseClock.now_msec()
 
 
 func _remember_hesitation() -> void:
@@ -1109,7 +1109,7 @@ func _remember_hesitation() -> void:
 
 func _handle_repair_retry() -> void:
 	var elapsed_ms := (
-		Time.get_ticks_msec()
+		PauseClock.now_msec()
 		- dismissed_at_ms
 	)
 

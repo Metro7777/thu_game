@@ -668,7 +668,7 @@ func _say(dialogue_id: String) -> void:
 	dialogue_box.start_dialogue(dialogue_id)
 
 	await dialogue_box.writer.finished
-	await get_tree().process_frame
+	await PauseClock.next_frame(get_tree())
 
 
 func _ask(
@@ -696,7 +696,7 @@ func _ask(
 	var answer: int = await answer_selected
 
 	await dialogue_box.writer.finished
-	await get_tree().process_frame
+	await PauseClock.next_frame(get_tree())
 
 	return answer
 

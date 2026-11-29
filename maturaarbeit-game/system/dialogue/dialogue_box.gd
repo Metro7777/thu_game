@@ -237,7 +237,7 @@ func play_presented(
 	presentation: Dictionary = {}
 ) -> int:
 	while active:
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 	var previous_layer := layer
 	var previous_panel := panel.visible

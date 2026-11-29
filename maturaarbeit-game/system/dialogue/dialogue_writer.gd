@@ -1270,4 +1270,4 @@ static func reveal_label(
 		label.visible_characters = i + 1
 		if on_character.is_valid():
 			on_character.call(label.text.substr(i, 1))
-		await label.get_tree().create_timer(seconds_per_character).timeout
+		await PauseClock.timer(label.get_tree(), seconds_per_character).timeout

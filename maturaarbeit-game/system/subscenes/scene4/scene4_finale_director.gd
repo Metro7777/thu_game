@@ -990,10 +990,10 @@ func _play_iv_blip() -> void:
 
 
 func _run_final_dialogue() -> void:
-	await get_tree().create_timer(3.0).timeout
+	await PauseClock.timer(get_tree(), 3.0).timeout
 
 	while dialogue_box.active:
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 	var messages: Array[String] = [
 		"\\ac\\T2Du hast das Richtige getan, Ari./",
@@ -1034,11 +1034,11 @@ func _run_finale_ending() -> void:
 
 	# Auf vollständigen Sonnenaufgang warten.
 	while skyline_progress < 0.999:
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 	_log_finale("Tigergard fully revealed.")
 
-	await get_tree().create_timer(2.0).timeout
+	await PauseClock.timer(get_tree(), 2.0).timeout
 
 	# ======================================
 	# ZUG VERSCHWINDET RICHTUNG TIGERGARD
@@ -1157,7 +1157,7 @@ func _run_finale_ending() -> void:
 
 	_log_finale("Title revealed.")
 
-	await get_tree().create_timer(4.0).timeout
+	await PauseClock.timer(get_tree(), 4.0).timeout
 
 	# ======================================
 	# SCHWARZBLENDE
@@ -1198,7 +1198,7 @@ func _run_finale_ending() -> void:
 
 	_log_finale("Final blackout.")
 
-	await get_tree().create_timer(2.0).timeout
+	await PauseClock.timer(get_tree(), 2.0).timeout
 
 	# ======================================
 	# ZURÜCK ZUR REALITÄT
@@ -1218,7 +1218,7 @@ func _run_finale_ending() -> void:
 		"skippable": false,
 		"blip": Callable(self, "_play_iv_blip")
 	})
-	await get_tree().create_timer(1.0).timeout
+	await PauseClock.timer(get_tree(), 1.0).timeout
 
 	main.call("finish_subscene", "finale")
 

@@ -243,7 +243,7 @@ func start(
 	opponent_id: String,
 	opening_argument_id: String = ""
 ) -> void:
-	enemy_animation_start = Time.get_ticks_msec()
+	enemy_animation_start = PauseClock.now_msec()
 	opponent = BattleData.get_opponent(opponent_id)
 	battle_result = ""
 	choosing_start_mode = true
@@ -1504,7 +1504,7 @@ func _update_response_bar() -> void:
 	# Unter 20 % beginnt der Countdown rot zu blinken.
 	if fraction < 0.20:
 		var blink_on := (
-			int(Time.get_ticks_msec() / 160.0) % 2 == 0
+			int(PauseClock.now_msec() / 160.0) % 2 == 0
 		)
 
 		if blink_on:
@@ -1750,7 +1750,7 @@ func _battle_background_color() -> Color:
 func _name_color(side: String) -> Color:
 	if phase == "intermission" and next_turn == side:
 		var blink_step := int(
-			Time.get_ticks_msec() / 260
+			PauseClock.now_msec() / 260
 		)
 
 		if blink_step % 2 == 0:
@@ -1794,7 +1794,7 @@ func _handle_dev_battle_shortcut(key: InputEventKey) -> bool:
 
 
 func _draw_enemy() -> void:
-	var t := float(Time.get_ticks_msec()) / 1000.0
+	var t := float(PauseClock.now_msec()) / 1000.0
 
 	var shake := Vector2.ZERO
 
@@ -1813,7 +1813,7 @@ func _draw_enemy() -> void:
 	# Muettoh: animierte Körperteile.
 	if String(opponent.get("visual", "")) == "muettoh":
 		var animation_time := float(
-			Time.get_ticks_msec() - enemy_animation_start
+			PauseClock.now_msec() - enemy_animation_start
 		) / 1000.0
 
 		MuettohVisual.draw(

@@ -189,7 +189,7 @@ func _run_station() -> void:
 	var remaining := train_wait
 
 	while not arrival_started and remaining > 0.0:
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 		if boundary_busy or dialogue_box.active:
 			continue
@@ -233,7 +233,7 @@ func _finish_train_arrival() -> void:
 
 	_announce_train_boarding()
 
-	await get_tree().create_timer(0.6).timeout
+	await PauseClock.timer(get_tree(), 0.6).timeout
 
 	await _open_train_doors()
 	
@@ -247,7 +247,7 @@ func _announce_train_boarding() -> void:
 	# Einen eventuell laufenden IV-Dialog
 	# zuerst vollständig beenden lassen.
 	while boundary_busy or dialogue_box.active:
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 	await iv.talk([
 		"Ari, steig in den Zug ein"
@@ -263,7 +263,7 @@ func _walk_upstairs() -> void:
 	var target := stairs_top.global_position
 
 	while ari.global_position.distance_to(target) > 1.0:
-		await get_tree().physics_frame
+		await PauseClock.next_physics(get_tree())
 
 		var difference := (
 			target - ari.global_position
@@ -422,7 +422,7 @@ func _open_train_doors() -> void:
 		return
 
 	# PHASE 1: Entriegelung.
-	await get_tree().create_timer(
+	await PauseClock.timer(get_tree(),
 		door_unlock_time
 	).timeout
 
@@ -711,7 +711,7 @@ func _boundary_knockback(direction: Vector2) -> void:
 	var push_speed := 240.0
 
 	while remaining > 0.0:
-		await get_tree().physics_frame
+		await PauseClock.next_physics(get_tree())
 
 		var distance := minf(
 			remaining,
@@ -969,7 +969,7 @@ void fragment() {
 
 	await _close_train_doors()
 
-	await get_tree().create_timer(
+	await PauseClock.timer(get_tree(),
 		0.8
 	).timeout
 
@@ -985,7 +985,7 @@ func _walk_boarding_to(
 	var cursor := ari.global_position
 
 	while cursor.distance_to(target) > 0.1:
-		await get_tree().physics_frame
+		await PauseClock.next_physics(get_tree())
 
 		cursor = cursor.move_toward(
 			target,
@@ -1124,15 +1124,15 @@ func _station_ending() -> void:
 	writer.set_process_unhandled_input(false)
 
 	while not writer.halted:
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 	# Bereits gehaltene Interact-Taste ignorieren.
 	while Input.is_action_pressed("interact"):
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 	# Auf einen neuen Interact warten.
 	while not Input.is_action_just_pressed("interact"):
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 	# IV zwinkert.
 	iv.expression_eyes = IV_WINK
@@ -1141,7 +1141,7 @@ func _station_ending() -> void:
 	# Automatisches Blinzeln vorübergehend verhindern.
 	iv.blink_elapsed = -10000.0
 
-	await get_tree().create_timer(
+	await PauseClock.timer(get_tree(),
 		1.45
 	).timeout
 
@@ -1176,9 +1176,9 @@ func _station_blackout() -> void:
 
 	dialogue_box.writer._finish()
 
-	await get_tree().process_frame
+	await PauseClock.next_frame(get_tree())
 
-	await get_tree().create_timer(0.8).timeout
+	await PauseClock.timer(get_tree(), 0.8).timeout
 
 	var main := get_tree().current_scene
 

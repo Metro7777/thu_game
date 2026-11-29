@@ -841,7 +841,7 @@ func _play_hideout_dialogue(
 	)
 
 	await dialogue_box.writer.finished
-	await get_tree().process_frame
+	await PauseClock.next_frame(get_tree())
 
 
 func _reveal_hider(hider_id: String) -> void:
@@ -1300,7 +1300,7 @@ func _run_building_warning() -> void:
 	)
 
 	await dialogue_box.writer.finished
-	await get_tree().process_frame
+	await PauseClock.next_frame(get_tree())
 
 	if not is_inside_tree():
 		return

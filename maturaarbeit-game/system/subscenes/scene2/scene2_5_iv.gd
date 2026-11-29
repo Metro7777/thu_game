@@ -667,20 +667,20 @@ func _reveal_face() -> void:
 	await tween.finished
 
 	# IV schaut Ari schweigend an.
-	await get_tree().create_timer(
+	await PauseClock.timer(get_tree(),
 		face_pause_duration
 	).timeout
 
 	# IV zwinkert für exakt 0.5 Sekunden.
 	eyes.texture = EYES_WINK
 
-	await get_tree().create_timer(0.5).timeout
+	await PauseClock.timer(get_tree(), 0.5).timeout
 
 	# Augen wieder öffnen.
 	eyes.texture = EYES_IDLE
 
 	# Kurze, unangenehme Stille.
-	await get_tree().create_timer(0.75).timeout
+	await PauseClock.timer(get_tree(), 0.75).timeout
 
 	# Erst jetzt beginnt IV zu sprechen.
 	state = "identity"

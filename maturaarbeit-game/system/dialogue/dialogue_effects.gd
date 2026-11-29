@@ -448,7 +448,7 @@ static func draw_radial_glow(
 	glyph_position: Vector2,
 	color: Color
 ) -> void:
-	var t := float(Time.get_ticks_msec()) / 1000.0
+	var t := float(PauseClock.now_msec()) / 1000.0
 	var pulse := 0.85 + sin(t * 4.0) * 0.15
 
 	for radius in [3, 2, 1, 0]:

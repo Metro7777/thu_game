@@ -537,7 +537,7 @@ func run_building_transition() -> void:
 
 	# Dialog startet 1 Sekunde nach Beginn
 	# der Schwarzblende.
-	await get_tree().create_timer(1.0).timeout
+	await PauseClock.timer(get_tree(), 1.0).timeout
 
 	if not is_inside_tree():
 		return
@@ -564,7 +564,7 @@ func run_building_transition() -> void:
 		return
 
 	# Einen Frame fuer den Abschluss der DialogueBox.
-	await get_tree().process_frame
+	await PauseClock.next_frame(get_tree())
 
 	if not is_inside_tree():
 		return
@@ -574,7 +574,7 @@ func run_building_transition() -> void:
 	
 	# Nach dem Wegdruecken des Dialogs
 	# bleibt der Bildschirm 1.5 Sekunden schwarz.
-	await get_tree().create_timer(1.5).timeout
+	await PauseClock.timer(get_tree(), 1.5).timeout
 
 	if not is_inside_tree():
 		return
@@ -722,15 +722,15 @@ func _wait_before_inside_walk() -> void:
 	inside_walk_waiting = true
 
 	var deadline: int = (
-		Time.get_ticks_msec() + 1000
+		PauseClock.now_msec() + 1000
 	)
 
 	while (
 		is_inside_tree()
 		and not inside_walk_skip_requested
-		and Time.get_ticks_msec() < deadline
+		and PauseClock.now_msec() < deadline
 	):
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 	inside_walk_waiting = false
 
@@ -739,16 +739,16 @@ func _wait_in_black(seconds: float) -> void:
 	black_wait_active = true
 
 	var deadline: int = (
-		Time.get_ticks_msec()
+		PauseClock.now_msec()
 		+ int(seconds * 1000.0)
 	)
 
 	while (
 		is_inside_tree()
 		and not black_wait_skipped
-		and Time.get_ticks_msec() < deadline
+		and PauseClock.now_msec() < deadline
 	):
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 	black_wait_active = false
 

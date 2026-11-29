@@ -115,7 +115,7 @@ func _run_reunion() -> void:
 	var elapsed := 0.0
 
 	while elapsed < reunion_wait_seconds:
-		await get_tree().physics_frame
+		await PauseClock.next_physics(get_tree())
 
 		if not is_inside_tree():
 			return
@@ -160,7 +160,7 @@ func _run_reunion() -> void:
 	_place_remaining_hiders()
 
 	# Warten, bis die Navigation synchronisiert ist.
-	await get_tree().physics_frame
+	await PauseClock.next_physics(get_tree())
 
 	if not is_inside_tree():
 		return
@@ -242,7 +242,7 @@ func _approach_ari(
 	print("[RVLIN] A* pursuit started.")
 
 	while is_inside_tree():
-		await get_tree().physics_frame
+		await PauseClock.next_physics(get_tree())
 
 		if still_valid.is_valid():
 			if not bool(still_valid.call()):
@@ -607,7 +607,7 @@ func _return_to_finishpoint() -> bool:
 			is_inside_tree()
 			and rvlin.global_position.distance_to(target) > 0.5
 		):
-			await get_tree().physics_frame
+			await PauseClock.next_physics(get_tree())
 
 			if not is_inside_tree():
 				return false
@@ -639,7 +639,7 @@ func _return_to_finishpoint() -> bool:
 			is_inside_tree()
 			and rvlin.global_position.distance_to(target) > 6.0
 		):
-			await get_tree().physics_frame
+			await PauseClock.next_physics(get_tree())
 
 			if not is_inside_tree():
 				return false

@@ -605,7 +605,7 @@ func _white_out() -> void:
 	)
 
 	await tween.finished
-	await get_tree().create_timer(0.75).timeout
+	await PauseClock.timer(get_tree(), 0.75).timeout
 
 	stage = "scene3_intro"
 
@@ -707,7 +707,7 @@ func _advance_iv_dialogue() -> void:
 
 # VISUELLE SPEZIALISIERUNG: vorhandene UI, modulare Highlight-Farbe.
 func _tutorial_blink(normal_color: Color) -> Color:
-	var t := float(Time.get_ticks_msec()) / 1000.0
+	var t := float(PauseClock.now_msec()) / 1000.0
 	var tick := floori(t / maxf(0.2, tutorial_blink_interval))
 	return tutorial_blink_color if tick % 2 == 0 else normal_color
 
@@ -775,11 +775,11 @@ func _iv_texture(part: String, expression: String) -> Texture2D:
 func _draw_enemy() -> void:
 	var center := Vector2(160, 100 if stage == "truth" else 80)
 	if not frozen_face:
-		var t := float(Time.get_ticks_msec()) / 1000.0
+		var t := float(PauseClock.now_msec()) / 1000.0
 		center.y += roundf(sin(t * float_speed) * float_amplitude)
 	var mouth_name := current_mouth
 	if speaking_iv and not writer.halted and writer.is_processing() and not writer.dialogue_choice.active and not frozen_face:
-		if floori(float(Time.get_ticks_msec()) / 120.0) % 2 == 0:
+		if floori(float(PauseClock.now_msec()) / 120.0) % 2 == 0:
 			mouth_name = "sadtalk" if current_mouth == "sad" else "smiletalk"
 	if current_eyes != "none":
 		var eye_texture := _iv_texture("eyes", current_eyes)

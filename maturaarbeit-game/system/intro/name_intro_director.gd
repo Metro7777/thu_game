@@ -155,7 +155,7 @@ func _zoom_name() -> void:
 	).set_ease(Tween.EASE_OUT)
 
 	await zoom.finished
-	await get_tree().create_timer(0.5).timeout
+	await PauseClock.timer(get_tree(), 0.5).timeout
 
 	_log("Name defined: ARI")
 	await _ask_confirmation()
@@ -388,7 +388,7 @@ func _fade_into_reality() -> void:
 	set_process_input(false)
 	set_process(false)
 
-	await get_tree().create_timer(0.8).timeout
+	await PauseClock.timer(get_tree(), 0.8).timeout
 
 	_log("Name intro completed.")
 

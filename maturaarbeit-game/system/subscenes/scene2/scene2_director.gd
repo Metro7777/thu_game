@@ -305,7 +305,7 @@ func _movement_loop() -> void:
 		var next_id := _choose_next_point()
 
 		if next_id < 0:
-			await get_tree().process_frame
+			await PauseClock.next_frame(get_tree())
 			continue
 
 		var target: Marker2D = markers[next_id]
@@ -346,7 +346,7 @@ func _movement_loop() -> void:
 				if shopping_done or level_change_requested:
 					break
 
-				await get_tree().process_frame
+				await PauseClock.next_frame(get_tree())
 
 				if not is_inside_tree():
 					return
@@ -1000,7 +1000,7 @@ func _say_shopping(dialogue_id: String) -> void:
 		return
 
 	while box.active:
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 		if not is_inside_tree():
 			return
@@ -1015,7 +1015,7 @@ func _say_shopping(dialogue_id: String) -> void:
 		return
 
 	while box.active:
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 		if not is_inside_tree():
 			return
@@ -1304,7 +1304,7 @@ func _run_west_warning(
 	)
 
 	for i in range(6):
-		await get_tree().physics_frame
+		await PauseClock.next_physics(get_tree())
 
 		if not is_inside_tree():
 			return
@@ -1359,7 +1359,7 @@ func _run_north_warning(box: DialogueBox) -> void:
 	box.start_dialogue("scene2_north_warning")
 
 	await box.writer.finished
-	await get_tree().process_frame
+	await PauseClock.next_frame(get_tree())
 
 	if not is_inside_tree() or not is_instance_valid(ari):
 		return

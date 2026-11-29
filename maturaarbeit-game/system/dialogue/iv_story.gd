@@ -179,7 +179,7 @@ func _process(delta: float) -> void:
 	# Mundbewegung abhängig von der Emotion.
 	if speaking:
 		var frame := (
-			floori(Time.get_ticks_msec() / 120.0) % 2
+			floori(PauseClock.now_msec() / 120.0) % 2
 		)
 
 		_set_mouth(
@@ -409,7 +409,7 @@ func _expire_local_choice(
 		):
 			break
 
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 	if not box.active:
 		return
@@ -417,7 +417,7 @@ func _expire_local_choice(
 	if local_talk_serial != talk_serial:
 		return
 
-	await get_tree().create_timer(seconds).timeout
+	await PauseClock.timer(get_tree(), seconds).timeout
 
 	if (
 		box.active
@@ -462,12 +462,12 @@ func _auto_finish_dialogue() -> void:
 	var writer: DialogueWriter = box.writer
 
 	while box.active and not writer.halted:
-		await get_tree().process_frame
+		await PauseClock.next_frame(get_tree())
 
 	if not box.active:
 		return
 
-	await get_tree().create_timer(0.12).timeout
+	await PauseClock.timer(get_tree(), 0.12).timeout
 
 	if box.active:
 		writer._finish()

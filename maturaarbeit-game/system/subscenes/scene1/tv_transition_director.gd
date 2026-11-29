@@ -27,6 +27,12 @@ const BUILDING_CAMERA_OFFSET := Vector2(0.0, -20.0)
 
 
 
+@onready var inside_barrier: CollisionShape2D = (
+	get_node_or_null(
+		"../ActionZones/BuildingBarrierInside/CollisionShape2D"
+	) as CollisionShape2D
+)
+
 @onready var tv_kid: Sprite2D = (
 	get_node_or_null("../Actors/TvKid") as Sprite2D
 )
@@ -662,6 +668,12 @@ func run_building_transition() -> void:
 		blackout_layer.queue_free()
 		blackout_layer = null
 		blackout_rect = null
+
+	if is_instance_valid(inside_barrier):
+		inside_barrier.set_deferred(
+			"disabled",
+			false
+		)
 
 	ari.release_movement_lock(MOVEMENT_LOCK)
 

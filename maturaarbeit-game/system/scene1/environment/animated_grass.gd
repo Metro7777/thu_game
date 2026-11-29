@@ -127,7 +127,7 @@ func _generate_grass() -> void:
 		)
 
 		for i in range(count):
-			var position := center + Vector2(
+			var blade_position := center + Vector2(
 				rng.randi_range(-7, 7),
 				rng.randi_range(-4, 7)
 			)
@@ -137,7 +137,7 @@ func _generate_grass() -> void:
 			)
 
 			blades.append({
-				"position": position.round(),
+				"position": blade_position.round(),
 				"height": rng.randi_range(2, 4),
 				"phase": rng.randi_range(0, 3),
 				"color": color

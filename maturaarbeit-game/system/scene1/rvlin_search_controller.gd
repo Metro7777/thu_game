@@ -759,7 +759,11 @@ func _found_routine(
 		print("[RVLIN SEARCH] Rvlin noticed the discovery!")
 
 		# Dieselbe bewaehrte A*-Verfolgung wie Stage 3.
-		var reached: bool = await stage3._approach_ari()
+
+		var reached: bool = await stage3._approach_ari(
+			Callable(self, "_valid").bind(token)
+		)
+
 
 		if not _valid(token):
 			return
@@ -786,6 +790,25 @@ func _found_routine(
 
 		_run_patrol(token, not escaped)
 
+
+func force_reunion_now() -> void:
+	if not active:
+		return
+
+	var was_hidden := not rvlin.visible
+
+	stop_search()
+
+	if was_hidden:
+		rvlin.global_position = (
+			wait_marker.global_position
+		)
+
+	_show_rvlin()
+
+	rvlin.velocity = Vector2.ZERO
+
+	reunion_ready.emit(false)
 
 
 func _prepare_reunion_wait(

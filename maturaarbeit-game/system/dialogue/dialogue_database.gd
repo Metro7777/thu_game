@@ -894,6 +894,90 @@ const DIALOGUES := {
 	# SCENE 1 - HIDING SPOTS
 	# ======================================
 
+
+	# ---------- GERÄTESCHUPPEN ----------
+
+	"scene1_hideout_shelter": {
+		"messages": [
+			"* Ein Geräteschuppen./",
+			"* Irgendetwas darin hat gerade geniest./",
+			"\\C2"
+		],
+		"choices": [
+			{
+				"id": "scene1_hideout_confirm",
+				"options": [
+					"Öffnen",
+					"Abbrechen"
+				]
+			}
+		]
+	},
+
+	"scene1_hideout_shelter_found": {
+		"messages": [
+			"* Du hast den Schuppen geöffnet.../",
+			"* Und einen Verstecker gefunden!/%"
+		]
+	},
+
+	"scene1_hideout_shelter_hider": {
+		"messages": [
+			"* Hatschi!/",
+			"* Ich glaube, ich bin allergisch gegen Gartengeräte./",
+			"* Oder gegen Staub./",
+			"* Egal. Lass uns gehen./%"
+		],
+		"speaker_nodes": [
+			"Hider3",
+			"Hider3",
+			"Hider3",
+			"Hider3"
+		]
+	},
+
+
+	# ---------- SONNENBLUMEN ----------
+
+	"scene1_hideout_sunflower_hider": {
+		"messages": [
+			"* Psst!/",
+			"* Ich bin eine Sonnenblume./",
+			"* .../",
+			"* Funktioniert nicht, oder?/",
+			"* Na gut. Du hast mich gefunden./%"
+		],
+		"speaker_nodes": [
+			"Hider4",
+			"Hider4",
+			"Hider4",
+			"Hider4",
+			"Hider4"
+		]
+	},
+
+
+	# ---------- HOHE BÜSCHE ----------
+
+	"scene1_hideout_bush_hider": {
+		"messages": [
+			"* AU!/",
+			"* Oh, Ari. Ich dachte, du wärst ein Tier./",
+			"* Ich hab mindestens sieben Blätter im Mund./",
+			"* Acht./",
+			"* Lass uns gehen./%"
+		],
+		"speaker_nodes": [
+			"Hider2",
+			"Hider2",
+			"Hider2",
+			"Hider2",
+			"Hider2"
+		]
+	},
+
+
+
 	# ---------- BAUM ----------
 
 	"scene1_hideout_tree": {
@@ -949,7 +1033,7 @@ const DIALOGUES := {
 			{
 				"id": "scene1_hideout_confirm",
 				"options": [
-					"Mülltonne prüfen",
+					"Tonne prüfen",
 					"Lieber nicht."
 				]
 			}

@@ -41,11 +41,33 @@ const NPC_COLORS := {
 
 const HIDEOUT_LOCK: StringName = &"hideout_inspection"
 
+
 const HIDEOUT_DIALOGUES := {
 	"Hider1": "scene1_hideout_bin",
+	"Hider3": "scene1_hideout_shelter",
 	"Hider5": "scene1_hideout_tree",
 	"Hut": "scene1_hideout_hut"
 }
+
+
+
+const PLANT_PATCH := preload(
+	"res://system/scene1/environment/plant_patch.gd"
+)
+
+const PLANT_HIDERS := [
+	"Hider2",
+	"Hider4"
+]
+
+const SHELTER_OPEN := preload(
+	"res://textures/objects/kindergarten/shelter_open.png"
+)
+
+const SHELTER_CLOSED := preload(
+	"res://textures/objects/kindergarten/shelter_closed.png"
+)
+
 
 
 # Spaeter auf false setzen, wenn die
@@ -130,6 +152,11 @@ var stage4_farewell_done := false
 var stage4_entrance_started := false
 
 
+var plant_patches: Dictionary = {}
+
+var pickup_requested := false
+
+
 var reunion_wait_seconds := 4.0
 
 
@@ -157,6 +184,10 @@ func _ready() -> void:
 	
 	building_outside.body_exited.connect(
 		_on_building_outside_exited
+	)
+
+	stage_3_director.reunion_dialogue_finished.connect(
+		_on_reunion_dialogue_finished
 	)
 
 	
@@ -283,14 +314,23 @@ func _setup_hiders() -> void:
 		hider.collision_layer = 0
 		hider.collision_mask = 0
 
+
+		if hider_id in PLANT_HIDERS:
+			_register_plant_patch(hider_id, marker)
+			continue
+
 		var object_path := ""
 
 		match hider_id:
 			"Hider1":
 				object_path = "Muelltonne"
 
+			"Hider3":
+				object_path = "Schuppen"
+
 			"Hider5":
 				object_path = "ThuTree"
+
 
 		_register_hideout(
 			hider_id,
@@ -368,6 +408,65 @@ func _register_hideout(
 	hider_interactions[hideout_id] = interaction
 
 
+func _register_plant_patch(
+	hider_id: String,
+	marker: Marker2D
+) -> void:
+	var patch := PLANT_PATCH.new() as PlantPatch
+
+	patch.name = "PlantPatch_" + hider_id
+
+	patch.position = to_local(
+		marker.global_position
+	)
+
+	if hider_id == "Hider4":
+		patch.plant_type = PlantPatch.PlantType.SUNFLOWERS
+
+		patch.patch_size = Vector2(120, 100)
+		patch.spacing = 16.0
+		patch.random_seed = 401
+
+	else:
+		patch.plant_type = PlantPatch.PlantType.BUSHES
+
+		patch.patch_size = Vector2(100, 80)
+		patch.spacing = 14.0
+		patch.random_seed = 201
+
+	patch.hider_reached.connect(
+		_on_plant_hider_reached.bind(hider_id)
+	)
+
+	add_child(patch)
+
+	plant_patches[hider_id] = patch
+
+
+func _set_plant_detection(enabled: bool) -> void:
+	for hider_id in plant_patches:
+		var patch := (
+			plant_patches[hider_id] as PlantPatch
+		)
+
+		if patch != null:
+			patch.set_detection_enabled(
+				enabled
+				and not found_hiders.has(hider_id)
+			)
+
+
+func _set_shelter_open(opened: bool) -> void:
+	var sprite := get_node_or_null(
+		"Schuppen/Sprite2D"
+	) as Sprite2D
+
+	if sprite != null:
+		sprite.texture = (
+			SHELTER_OPEN if opened
+			else SHELTER_CLOSED
+		)
+
 
 
 # ==========================================
@@ -423,6 +522,10 @@ func _on_stage_changed(
 		0:
 			found_hiders.clear()
 
+			pickup_requested = false
+			_set_shelter_open(false)
+
+
 			checked_hideouts.clear()
 			selected_hideout = ""
 			inspection_running = false
@@ -434,6 +537,10 @@ func _on_stage_changed(
 
 		1:
 			found_hiders.clear()
+
+			pickup_requested = false
+			_set_shelter_open(false)
+
 
 			checked_hideouts.clear()
 			selected_hideout = ""
@@ -473,7 +580,6 @@ func _on_stage_changed(
 			rvlin_search.stop_search()
 
 			rvlin_interaction.set_interaction_enabled(false)
-			_set_all_hider_interactions(false)
 
 			print("[HIDE N SEEK] Stage 3: Reunion!")
 
@@ -505,12 +611,20 @@ func _on_stage_changed(
 # HIDER INTERACTIONS
 # ==========================================
 
-
 func _on_hider_interacted(hideout_id: String) -> void:
-	if not stage_controller.is_stage_active(2):
+	if dialogue_box.active or inspection_running:
 		return
 
-	if dialogue_box.active or inspection_running:
+	if found_hiders.size() >= REQUIRED_HIDERS:
+		if (
+			stage_controller.is_stage_active(2)
+			or stage_controller.is_stage_active(3)
+		):
+			_request_revi_pickup()
+
+		return
+
+	if not stage_controller.is_stage_active(2):
 		return
 
 	if checked_hideouts.has(hideout_id):
@@ -528,9 +642,27 @@ func _on_hider_interacted(hideout_id: String) -> void:
 
 	dialogue_box.start_dialogue(dialogue_id)
 
+func _request_revi_pickup() -> void:
+	if pickup_requested:
+		return
+
+	pickup_requested = true
+
+	_set_all_hider_interactions(false)
+
+	if stage_controller.is_stage_active(2):
+		rvlin_search.force_reunion_now()
+
+	elif stage_controller.is_stage_active(3):
+		stage_3_director.skip_reunion_wait()
+
 
 func _inspect_hideout(hideout_id: String) -> void:
 	if not stage_controller.is_stage_active(2):
+		return
+
+	if found_hiders.size() >= REQUIRED_HIDERS:
+		_request_revi_pickup()
 		return
 
 	if inspection_running or dialogue_box.active:
@@ -570,6 +702,21 @@ func _inspect_hideout(hideout_id: String) -> void:
 	checked_hideouts[hideout_id] = true
 
 	match hideout_id:
+
+		# ---------- GERÄTESCHUPPEN ----------
+
+		"Hider3":
+			_set_shelter_open(true)
+
+			await _play_hideout_dialogue(
+				"scene1_hideout_shelter_found"
+			)
+
+			_reveal_hider(hideout_id)
+
+			await _play_hideout_dialogue(
+				"scene1_hideout_shelter_hider"
+			)
 
 		# ---------- BAUM ----------
 
@@ -628,6 +775,57 @@ func _inspect_hideout(hideout_id: String) -> void:
 		register_hider_found(hideout_id)
 
 
+func _on_plant_hider_reached(
+	hider_id: String
+) -> void:
+	if not stage_controller.is_stage_active(2):
+		return
+
+	if found_hiders.size() >= REQUIRED_HIDERS:
+		return
+
+	if found_hiders.has(hider_id):
+		return
+
+	if inspection_running or dialogue_box.active:
+		return
+
+	if not has_node(
+		"Marker/%s/Reveal" % HIDING_SPOTS[hider_id]
+	):
+		return
+
+	inspection_running = true
+
+	var patch := (
+		plant_patches.get(hider_id) as PlantPatch
+	)
+
+	if patch != null:
+		patch.set_detection_enabled(false)
+
+	ari.request_movement_lock(HIDEOUT_LOCK)
+
+	_reveal_hider(hider_id)
+
+	var dialogue_id := (
+		"scene1_hideout_sunflower_hider"
+		if hider_id == "Hider4"
+		else "scene1_hideout_bush_hider"
+	)
+
+	await _play_hideout_dialogue(dialogue_id)
+
+	if not is_inside_tree():
+		return
+
+	inspection_running = false
+
+	register_hider_found(hider_id)
+
+	ari.release_movement_lock(HIDEOUT_LOCK)
+
+
 func _play_hideout_dialogue(
 	dialogue_id: String,
 	variables: Dictionary = {}
@@ -676,6 +874,9 @@ func register_hider_found(hider_id: String) -> void:
 	if not stage_controller.is_stage_active(2):
 		return
 
+	if found_hiders.size() >= REQUIRED_HIDERS:
+		return
+
 	if not HIDING_SPOTS.has(hider_id):
 		return
 
@@ -714,12 +915,36 @@ func register_hider_found(hider_id: String) -> void:
 		found_hiders.size() >= REQUIRED_HIDERS
 	)
 
+
 	if is_third:
 		print(
 			"[HIDE N SEEK] Required hiders found!"
 		)
 
-		_set_all_hider_interactions(false)
+		# Keine weiteren Pflanzenfunde.
+
+		_set_plant_detection(false)
+
+		# Übrige Kinder bleiben unsichtbar.
+
+		for remaining_id in HIDER_IDS:
+			if found_hiders.has(remaining_id):
+				continue
+
+			var remaining := get_node_or_null(
+				"Actors/%s" % remaining_id
+			) as CharacterBody2D
+
+			if remaining != null:
+				remaining.hide()
+				remaining.velocity = Vector2.ZERO
+				remaining.collision_layer = 0
+				remaining.collision_mask = 0
+
+		# Objektinteraktionen bleiben verfügbar,
+		# lösen aber nur noch die Abholung aus.
+
+		_set_all_hider_interactions(true)
 
 	rvlin_search.notify_hider_found(
 		hider_id,
@@ -732,7 +957,8 @@ func _on_rvlin_reunion_ready(third_was_seen: bool) -> void:
 		return
 
 	reunion_wait_seconds = (
-		10.0 if third_was_seen else 4.0
+		0.0 if pickup_requested
+		else (10.0 if third_was_seen else 4.0)
 	)
 
 	print(
@@ -748,9 +974,19 @@ func _on_rvlin_reunion_ready(third_was_seen: bool) -> void:
 # INTERACTION MANAGEMENT
 # ==========================================
 
+func _on_reunion_dialogue_finished() -> void:
+	_set_all_hider_interactions(false)
+
+
 func _set_all_hider_interactions(
 	enabled: bool
 ) -> void:
+	_set_plant_detection(
+		enabled
+		and stage_controller.is_stage_active(2)
+		and found_hiders.size() < REQUIRED_HIDERS
+	)
+
 	for interaction_variant in hider_interactions.values():
 		var interaction := (
 			interaction_variant as Interactable
@@ -765,6 +1001,17 @@ func unlock_hider(hider_id: String) -> void:
 		return
 
 	if found_hiders.has(hider_id):
+		return
+		
+	if found_hiders.size() >= REQUIRED_HIDERS:
+		return
+
+	if plant_patches.has(hider_id):
+		var patch := (
+			plant_patches[hider_id] as PlantPatch
+		)
+
+		patch.set_detection_enabled(true)
 		return
 
 	var interaction := (

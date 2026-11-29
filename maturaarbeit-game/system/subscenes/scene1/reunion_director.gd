@@ -87,6 +87,12 @@ func _ready() -> void:
 # START
 # ==========================================
 
+func skip_reunion_wait() -> void:
+	if not sequence_running:
+		return
+
+	reunion_wait_seconds = 0.0
+
 
 func start_reunion(wait_seconds: float = WAIT_TIME) -> void:
 	if sequence_running:
@@ -216,8 +222,9 @@ func _run_reunion() -> void:
 # NAVIGATION TO ARI
 # ==========================================
 
-
-func _approach_ari() -> bool:
+func _approach_ari(
+	still_valid: Callable = Callable()
+) -> bool:
 	approach_trace.clear()
 	approach_trace.append(rvlin.global_position)
 
@@ -236,6 +243,10 @@ func _approach_ari() -> bool:
 
 	while is_inside_tree():
 		await get_tree().physics_frame
+
+		if still_valid.is_valid():
+			if not bool(still_valid.call()):
+				return false
 
 		if not is_inside_tree():
 			return false

@@ -154,7 +154,6 @@ size = Vector2(20, 10)
 [node name="room_1_0" type="Node2D" unique_id=794505772]
 y_sort_enabled = true
 script = ExtResource("1_obgb2")
-auto_unlock_hiders = null
 
 [node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=525780227]
 z_index = -1
@@ -588,6 +587,7 @@ debug_color = Color(0.374119, 0.47701752, 1, 0.41960785)
 [node name="Holzhutter" type="StaticBody2D" parent="." unique_id=1489561484]
 
 [node name="Sprite2D" type="Sprite2D" parent="Holzhutter" unique_id=781363322]
+y_sort_enabled = true
 position = Vector2(1100, -180)
 texture = ExtResource("22_prolb")
 

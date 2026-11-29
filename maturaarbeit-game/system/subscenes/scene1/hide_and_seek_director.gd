@@ -4,6 +4,13 @@ const STAGE_ADDRESS := "stage:hide_and_seek"
 
 const REQUIRED_HIDERS := 3
 
+const HIDER_IDS := [
+	"Hider1",
+	"Hider2",
+	"Hider3",
+	"Hider4",
+	"Hider5"
+]
 
 const HIDING_SPOTS := {
 	"Hider1": "mülltonne",

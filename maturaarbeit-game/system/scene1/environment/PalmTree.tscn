@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://co4yjhkfi3pbn"]
+
+[ext_resource type="Script" uid="uid://dchl4taa8bu0f" path="res://system/scene1/environment/palm_tree.gd" id="1_ms77k"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_l0cr5"]
+size = Vector2(14, 8)
+
+[node name="PalmTree" type="StaticBody2D" unique_id=463888515]
+script = ExtResource("1_ms77k")
+
+[node name="Shadow" type="Polygon2D" parent="." unique_id=246986202]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=220472617]
+position = Vector2(0, -4)
+shape = SubResource("RectangleShape2D_l0cr5")

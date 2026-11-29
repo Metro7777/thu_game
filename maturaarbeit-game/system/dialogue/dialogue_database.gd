@@ -1183,6 +1183,24 @@ const DIALOGUES := {
 
 }
 
+# ==========================================
+# PAUSE MENU TEXTS
+# ==========================================
+
+const PAUSE_QUIT_WARNING := (
+	"Wenn du das Spiel verlässt, wird dein "
+	+ "Fortschritt NICHT gespeichert."
+)
+
+const PAUSE_QUIT_WHY: Array[String] = [
+	"Der Effekt der Demo kann nicht vervollständigt werden, wenn sie nicht in einem Zug gespielt wird.",
+	"Zug im Sinne von ununterbrochen durchspielen.",
+	"Wenn diese Demo in einem FAHRENDEM Zug gespielt wird, dann...",
+	"Dann...",
+	"...",
+	"Ähm..."
+]
+
 static func uses_iv_voice(
 	dialogue_id: String,
 	message_index: int

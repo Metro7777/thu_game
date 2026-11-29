@@ -139,26 +139,45 @@ func _handle_deletion() -> void:
 # NAME REVEAL / DIALOGUE
 # ==========================================
 
+
 func _zoom_name() -> void:
 	heading.hide()
 	hint.hide()
 
-	# Existing text type F: gentle shake + glow.
-	name_label.set_text(FORCED_NAME, "F", DialogueWriter.CHOICE_SELECTED_COLOR)
+	name_label.set_text(
+		FORCED_NAME,
+		"F",
+		DialogueWriter.CHOICE_SELECTED_COLOR
+	)
+
+	await PauseClock.timer(get_tree(), 0.4).timeout
 
 	var zoom := create_tween().set_parallel(true)
-	zoom.tween_property(name_label, "scale", Vector2(3.0, 3.0), 0.85).set_trans(
-		Tween.TRANS_QUAD
-	).set_ease(Tween.EASE_OUT)
-	zoom.tween_property(name_label, "position", Vector2(160, 73), 0.85).set_trans(
-		Tween.TRANS_QUAD
-	).set_ease(Tween.EASE_OUT)
+
+	zoom.tween_property(
+		name_label,
+		"scale",
+		Vector2(3.0, 3.0),
+		2.2
+	).set_trans(
+		Tween.TRANS_SINE
+	).set_ease(Tween.EASE_IN_OUT)
+
+	zoom.tween_property(
+		name_label,
+		"position",
+		Vector2(160, 73),
+		2.2
+	).set_trans(
+		Tween.TRANS_SINE
+	).set_ease(Tween.EASE_IN_OUT)
 
 	await zoom.finished
 	await PauseClock.timer(get_tree(), 0.5).timeout
 
 	_log("Name defined: ARI")
 	await _ask_confirmation()
+
 
 
 func _ask_confirmation() -> void:

@@ -11,8 +11,9 @@ const TRACKS := {
 	"intro": null,
 
 	# SCENE 1
-	"hide_and_seek": null,
-	"tv_scene": null,
+	"hide_and_seek": preload("res://audio/music/childhood.mp3"),
+	"tv_scene": preload("res://audio/music/childhood.mp3"),
+
 
 	# SCENE 2
 	"shopping": null,
@@ -53,6 +54,7 @@ var playback_id := 0
 func _ready() -> void:
 	player = AudioStreamPlayer.new()
 	player.name = "MusicPlayer"
+	player.bus = &"Music"
 	add_child(player)
 
 

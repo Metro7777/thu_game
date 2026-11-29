@@ -463,6 +463,9 @@ func _on_mother_interacted() -> void:
 		return
 
 	mother_trip_started = true
+	if MusicDirector.current_track == "hide_and_seek":
+		MusicDirector.fade_out(1.5)
+
 
 	mother_interaction.set_interaction_enabled(false)
 	ari.request_movement_lock(MOVEMENT_LOCK)

@@ -805,7 +805,17 @@ func _add_choice_character(
 
 	var start_x: float
 
-	if grid_column == 0:
+	if story_vertical_choices and center_each_line:
+		var option_width := option.length() * hspace
+
+		start_x = roundf(
+			get_viewport_rect().size.x / 2.0
+			- position.x
+			- option_width / 2.0
+		)
+
+	elif grid_column == 0:
+
 		# Linke Optionen:
 		# Zwei Zeichenplätze Abstand von links.
 		start_x = side_padding

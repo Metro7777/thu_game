@@ -6,7 +6,7 @@ signal answer_selected(index: int)
 
 signal pre_bossfight_triggered
 
-
+const ICE_TEA_LOCK := &"scene2_ice_tea"
 const CHOICE_ADDRESS := "stage:scene2_aftershopping"
 const WAIT_LOCK: StringName = &"scene2_indifference"
 
@@ -28,7 +28,7 @@ var movement_attempts := 0
 
 var vignette_layer: CanvasLayer
 var vignette_material: ShaderMaterial
-
+var ice_tea_reveal_running := false
 var focus_camera: Camera2D
 var original_camera: Camera2D
 
@@ -111,9 +111,32 @@ func request_ice_tea_preboss() -> void:
 	if dialogue_box.active:
 		return
 
+	if not post_shopping_intro_finished:
+		return
+
 	ice_tea_trigger_requested = true
+	ice_tea_reveal_running = true
+
+	ari.request_movement_lock(
+		ICE_TEA_LOCK
+	)
+
+	# Kamera vom Spieler lösen.
+
+	begin_ice_tea_focus(false)
+
+	# Mutter beschleunigt ihre Bewegung zur Kasse
+	# wie bereits im bestehenden Ablauf.
 
 	director.call("rush_to_checkout")
+
+	await _say("scene2_ice_tea_discovery")
+
+	if not is_inside_tree():
+		return
+
+	ice_tea_reveal_running = false
+
 	arm_pre_bossfight()
 
 func _run_story() -> void:
@@ -245,6 +268,11 @@ func arm_pre_bossfight() -> void:
 
 
 func _check_pre_bossfight_trigger() -> void:
+	if ice_tea_reveal_running:
+		return
+
+	if bool(director.get("west_warning_active")):
+		return
 	if not post_shopping_intro_finished:
 		return
 	if pre_bossfight_started:
@@ -264,8 +292,14 @@ func _check_pre_bossfight_trigger() -> void:
 
 
 	# Ari muss wieder seine normale Kamera benutzen.
-	if get_viewport().get_camera_2d() != original_camera:
-		return
+	var current_camera := get_viewport().get_camera_2d()
+
+	if current_camera != original_camera:
+		if not ice_tea_trigger_requested:
+			return
+
+		if current_camera != focus_camera:
+			return
 
 	# Mutter muss tatsaechlich am Endmarker stehen.
 	var final_marker := (
@@ -398,7 +432,9 @@ func _remove_vignette() -> void:
 # ICE TEA CAMERA
 # ==========================================
 
-func begin_ice_tea_focus() -> void:
+func begin_ice_tea_focus(
+	restrict_movement: bool = true
+) -> void:
 	if is_instance_valid(focus_camera):
 		return
 
@@ -420,6 +456,8 @@ func begin_ice_tea_focus() -> void:
 	focus_camera.global_position = center.global_position
 	focus_camera.zoom = original_camera.zoom
 	focus_camera.make_current()
+	if not restrict_movement:
+		return
 
 	# Sichtbarer Weltbereich bei der aktuellen Zoomstufe.
 	var viewport_size: Vector2 = Vector2(
@@ -475,6 +513,9 @@ func _exit_tree() -> void:
 	checking_movement = false
 
 	if is_instance_valid(ari):
+		ari.release_movement_lock(
+			ICE_TEA_LOCK
+		)
 		ari.release_movement_lock(WAIT_LOCK)
 
 	_remove_vignette()
@@ -549,7 +590,12 @@ func _finish_pre_bossfight(accusation: String) -> void:
 		"[SCENE 2] Starting mother battle: %s"
 		% accusation
 	)
+	
+	end_ice_tea_focus()
 
+	ari.release_movement_lock(
+		ICE_TEA_LOCK
+	)
 	bossfight_requested.emit(accusation)
 
 	ari.release_movement_lock(PRE_BOSS_LOCK)

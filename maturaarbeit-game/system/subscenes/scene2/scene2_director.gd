@@ -17,6 +17,13 @@ const SHOPPING_NORTH_LIMIT := -600.0
 const SHOPPING_RETURN_Y := -580.0
 const NORTH_WARNING_LOCK := &"scene2_north_warning"
 const LEVEL_TRANSITION_LOCK := &"scene2_level_transition"
+const SHOPPING_WEST_LIMIT := -850.0
+const CHECKOUT_WEST_LIMIT := 160.0
+const ICE_TEA_TRIGGER_Y := -580.0
+
+const WEST_WARNING_LOCK := &"scene2_west_warning"
+
+const WEST_PUSH_DISTANCE := 18.0
 
 var shopping_transition_active := false
 var north_warning_active := false
@@ -49,7 +56,7 @@ var checkout_rush := false
 var party_follow: PartyFollowController
 var original_ari_collision_layer: int = 1
 var original_ari_collision_mask: int = 1
-
+var west_warning_active := false
 
 var shopping_items: Scene2ItemsController
 var target_waypoint_id := -1
@@ -74,6 +81,11 @@ var started := false
 
 
 func _ready() -> void:
+	if is_instance_valid(ari):
+		ari.connect(
+			"movement_resolved",
+			_on_ari_movement_resolved
+		)
 	if ice_tea_interaction != null:
 		ice_tea_interaction.set_interaction_enabled(false)
 		ice_tea_interaction.interacted.connect(
@@ -1166,7 +1178,11 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(shopping_items):
 		return
 
-	if shopping_done or north_warning_active:
+	if (
+		shopping_done
+		or north_warning_active
+		or west_warning_active
+	):
 		return
 
 	if box.active or not is_instance_valid(ari):
@@ -1174,7 +1190,167 @@ func _process(_delta: float) -> void:
 
 	if room.to_local(ari.global_position).y <= SHOPPING_NORTH_LIMIT:
 		_run_north_warning(box)
+# ==========================================
+# WESTERN MOVEMENT RESTRICTIONS
+# ==========================================
 
+func _on_ari_movement_resolved() -> void:
+	if west_warning_active or north_warning_active:
+		return
+
+	if shopping_transition_active:
+		return
+
+	if not is_instance_valid(ari):
+		return
+
+	var box := (
+		get_tree().get_first_node_in_group(
+			"dialogue_box"
+		) as DialogueBox
+	)
+
+	if box == null or box.active:
+		return
+
+	var local_position := room.to_local(
+		ari.global_position
+	)
+
+	# ---------- SHOPPING LEVEL 1-4 ----------
+
+	if _is_subscene("shopping"):
+		if not is_instance_valid(shopping_items):
+			return
+
+		if shopping_done:
+			return
+
+		if local_position.x < SHOPPING_WEST_LIMIT:
+			_run_west_warning(
+				box,
+				SHOPPING_WEST_LIMIT,
+				"scene2_west_warning"
+			)
+
+		return
+
+	# ---------- AFTER SHOPPING ----------
+
+	if not _is_subscene("post_shopping"):
+		return
+
+	if not is_instance_valid(after_shopping):
+		return
+
+	if not after_shopping.post_shopping_intro_finished:
+		return
+
+	if (
+		after_shopping.pre_bossfight_started
+		or after_shopping.ice_tea_trigger_requested
+	):
+		return
+
+	if local_position.x >= CHECKOUT_WEST_LIMIT:
+		return
+
+	# Oberhalb von Y -580 entdeckt Ari den Eistee.
+
+	if local_position.y < ICE_TEA_TRIGGER_Y:
+		_run_west_warning(
+			box,
+			CHECKOUT_WEST_LIMIT,
+			"scene2_ice_tea_discovery",
+			true
+		)
+	else:
+		_run_west_warning(
+			box,
+			CHECKOUT_WEST_LIMIT,
+			"scene2_checkout_warning"
+		)
+
+
+func _run_west_warning(
+	box: DialogueBox,
+	limit: float,
+	dialogue_id: String,
+	discover_ice_tea: bool = false
+) -> void:
+	west_warning_active = true
+
+	ari.request_movement_lock(
+		WEST_WARNING_LOCK
+	)
+
+	# Ari darf die Grenze nicht überschreiten.
+
+	var target := room.to_local(
+		ari.global_position
+	)
+
+	target.x = limit
+
+	ari.global_position = room.to_global(target)
+	ari.velocity = Vector2.ZERO
+
+	# Ari stößt sich nach rechts zurück.
+	# Kollisionen bleiben dabei aktiv.
+
+	WalkingAnimator.face_actor(
+		ari,
+		ari.global_position + Vector2.RIGHT
+	)
+
+	for i in range(6):
+		await get_tree().physics_frame
+
+		if not is_inside_tree():
+			return
+
+		if not is_instance_valid(ari):
+			return
+
+		var motion := room.to_global(
+			Vector2(WEST_PUSH_DISTANCE / 6.0, 0)
+		) - room.global_position
+
+		if ari.move_and_collide(motion) != null:
+			break
+
+	# Eistee verwendet die gemeinsame
+	# Discovery-Sequenz.
+
+	if discover_ice_tea:
+		west_warning_active = false
+
+		if is_instance_valid(after_shopping):
+			after_shopping.request_ice_tea_preboss()
+
+		ari.release_movement_lock(
+			WEST_WARNING_LOCK
+		)
+
+		return
+
+	# Normaler Begrenzungsdialog.
+
+	box.set_interacting_actor(null)
+	box.start_dialogue(dialogue_id)
+
+	if box.active:
+		await box.writer.finished
+
+	if not is_inside_tree():
+		return
+
+	ari.release_movement_lock(
+		WEST_WARNING_LOCK
+	)
+
+	west_warning_active = false
+	
 func _run_north_warning(box: DialogueBox) -> void:
 	north_warning_active = true
 
@@ -1211,6 +1387,9 @@ func _run_north_warning(box: DialogueBox) -> void:
 
 func _exit_tree() -> void:
 	if is_instance_valid(ari):
+		ari.release_movement_lock(
+			WEST_WARNING_LOCK
+		)
 		ari.release_movement_lock(NORTH_WARNING_LOCK)
 	var main_scene := get_tree().current_scene
 

@@ -679,12 +679,34 @@ const DIALOGUES := {
 			"* .../",
 			"\\T5* ???: DANN UNTERDRÜCKST DU DEINEN EIGENEN WILLEN./%"
 		],
+		"iv_voice_pages": [1],
 		"choices": []
 	},
 
 	"scene2_preboss_silence": {
 		"messages": [
 			"* Ari: .../%"
+		],
+		"choices": []
+	},
+
+	"scene2_west_warning": {
+		"messages": [
+			"* Kein Grund, den Laden zu verlassen/%"
+		],
+		"choices": []
+	},
+
+	"scene2_checkout_warning": {
+		"messages": [
+			"* Ich sollte lieber zur Kasse gehen/%"
+		],
+		"choices": []
+	},
+
+	"scene2_ice_tea_discovery": {
+		"messages": [
+			"* Moment... Ist das DER Eistee?!/%"
 		],
 		"choices": []
 	},
@@ -1161,6 +1183,21 @@ const DIALOGUES := {
 
 }
 
+static func uses_iv_voice(
+	dialogue_id: String,
+	message_index: int
+) -> bool:
+	if not DIALOGUES.has(dialogue_id):
+		return false
+
+	var entry: Dictionary = DIALOGUES[dialogue_id]
+
+	var pages: Array = entry.get(
+		"iv_voice_pages",
+		[]
+	)
+
+	return message_index in pages
 
 static func get_dialogue(dialogue_id: String) -> Array[String]:
 	if not DIALOGUES.has(dialogue_id):

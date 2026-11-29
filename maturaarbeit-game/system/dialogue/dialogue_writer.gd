@@ -31,6 +31,7 @@ var story_vertical_choices := false
 var choice_sets: Array = []
 var choice_set_no := 0
 var custom_blip: Callable
+var use_iv_voice := false
 var custom_rate_multiplier := 1.0
 var choice_highlight_enabled := true
 var battle_long_choices := false
@@ -1153,10 +1154,15 @@ func _play_text_sound() -> void:
 		custom_blip.call()
 		return
 
+	if use_iv_voice:
+		IVVoice.play(text_sound_player)
+		return
+
 	play_default_blip()
 
 
 func play_default_blip() -> void:
+	text_sound_player.pitch_scale = 1.0
 	text_sound_player.stream = text_sound
 	text_sound_player.play()
 

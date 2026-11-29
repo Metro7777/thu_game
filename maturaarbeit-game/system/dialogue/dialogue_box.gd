@@ -400,6 +400,7 @@ func _on_writer_choice_selected(
 
 
 func _on_writer_finished() -> void:
+	writer.use_iv_voice = false
 	runtime_choice_active = false
 	runtime_choice_packets.clear()
 	
@@ -463,6 +464,12 @@ func set_interacting_actor(
 func _on_writer_message_started(
 	message_index: int
 ) -> void:
+	writer.use_iv_voice = (
+		DialogueDatabase.uses_iv_voice(
+			current_dialogue_id,
+			message_index
+		)
+	)
 	if runtime_choice_active:
 		return
 

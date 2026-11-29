@@ -1,5 +1,5 @@
 extends CharacterBody2D
-
+signal movement_resolved
 @export var speed: float = 180.0
 
 const MOVE_DIRECTIONS := {
@@ -101,3 +101,4 @@ func _physics_process(_delta: float) -> void:
 				screen_bounds.end.y
 			)
 		).round()
+	movement_resolved.emit()

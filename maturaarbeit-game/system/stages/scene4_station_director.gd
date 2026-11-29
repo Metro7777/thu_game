@@ -33,7 +33,7 @@ const IVStory = preload(
 const BOARDING_LOCK := &"station_boarding"
 
 const IV_WINK := preload(
-	"res://textures/dialogue/innervoice/iv_eyes_wink.png"
+	"res://textures/dialogue/innervoice/iv_eyes_big_wink.png"
 )
 
 const ARRIVAL_LOCK := &"station_arrival"

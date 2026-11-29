@@ -4,6 +4,7 @@ extends Sprite2D
 const WALK_CYCLE := [0, 1, 2, 1]
 
 @export_group("Animation")
+@export var track_self := false
 
 @export_range(1.0, 24.0, 0.5)
 var walk_fps := 8.0
@@ -12,7 +13,10 @@ var walk_fps := 8.0
 @export var idle_grace := 0.05
 @export var teleport_distance := 48.0
 
-@onready var actor := get_parent() as Node2D
+@onready var actor: Node2D = (
+	self if track_self
+	else get_parent() as Node2D
+)
 
 var last_position := Vector2.ZERO
 

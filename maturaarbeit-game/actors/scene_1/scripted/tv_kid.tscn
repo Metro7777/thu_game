@@ -1,6 +1,14 @@
 [gd_scene format=3 uid="uid://cg7ahnc58c3rf"]
 
-[ext_resource type="Texture2D" uid="uid://br5h7rkndr8kx" path="res://textures/sprites/hollow_npc.png" id="1_0f80o"]
+[ext_resource type="Texture2D" uid="uid://b63sfwu800ii1" path="res://textures/sprites/npc_spritesheet.png" id="1_002xi"]
+[ext_resource type="Script" uid="uid://b41ym07tbjy8c" path="res://system/animation/walking_animator.gd" id="2_fq4ig"]
 
 [node name="TvKid" type="Sprite2D" unique_id=669869145]
-texture = ExtResource("1_0f80o")
+self_modulate = Color(0.8509804, 0.64705884, 0.72156864, 1)
+position = Vector2(0, -17)
+texture = ExtResource("1_002xi")
+hframes = 3
+vframes = 4
+frame = 1
+script = ExtResource("2_fq4ig")
+track_self = true

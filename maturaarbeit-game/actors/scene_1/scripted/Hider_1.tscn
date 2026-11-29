@@ -1,7 +1,9 @@
 [gd_scene format=3 uid="uid://dxuog1iiylesj"]
 
-[ext_resource type="Texture2D" uid="uid://br5h7rkndr8kx" path="res://textures/sprites/hollow_npc.png" id="1_ftf3v"]
 [ext_resource type="PackedScene" uid="uid://b8yh7okhndop5" path="res://system/interaction/InteractionArea.tscn" id="2_b1isl"]
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_ftf3v"]
+load_path = "res://.godot/imported/npc_spritesheet.png-a5328736569708d6f4138335215a6d8e.ctex"
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_4fbkr"]
 size = Vector2(16, 8)
@@ -12,8 +14,12 @@ radius = 26.0
 [node name="Hider1" type="CharacterBody2D" unique_id=669946874]
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=793860985]
+self_modulate = Color(0.76862746, 0.6431373, 0.8509804, 1)
 position = Vector2(0, -20)
-texture = ExtResource("1_ftf3v")
+texture = SubResource("CompressedTexture2D_ftf3v")
+hframes = 3
+vframes = 4
+frame = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1662832257]
 position = Vector2(0, -4)

@@ -22,9 +22,9 @@ const BUILDING_TEXTURES: Array[Texture2D] = [
 
 @export_group("Perspective")
 
-@export var horizon := 95
+@export var horizon := 140.0
 @export var focal_length := 105.0
-@export var camera_height := 1.65
+@export var camera_height := 1.2
 @export var camera_offset := 1.75
 @export var travel_speed := 12.0
 
@@ -56,17 +56,17 @@ const SCREEN_HEIGHT := 240.0
 
 @export_group("Buildings")
 
-@export var buildings_per_side := 15
-@export var building_spacing := 10.0
+@export var buildings_per_side := 24
+@export var building_spacing := 6.0
 
 @export var minimum_height := 5.5
 @export var maximum_height := 11.0
 
-@export var minimum_width := 3.5
-@export var maximum_width := 7.5
+@export var minimum_width := 4.0
+@export var maximum_width := 8.0
 
-@export var minimum_depth := 5.0
-@export var maximum_depth := 8.5
+@export var minimum_depth := 5.8
+@export var maximum_depth := 5.95
 
 @export var building_hue := 0.60
 @export var building_saturation := 0.48
@@ -113,6 +113,14 @@ var cars: Array[Dictionary] = []
 
 var hills: Array[PackedVector2Array] = []
 
+@export var skyline_building_count := 38
+@export var skyline_min_height := 18.0
+@export var skyline_max_height := 48.0
+@export var skyline_fog := 0.42
+
+var skyline: Array[Dictionary] = []
+var skyline_textures: Array[Texture2D] = []
+
 
 # ==========================================
 # STATE
@@ -136,6 +144,7 @@ func _ready() -> void:
 	_create_blue_textures()
 	_create_buildings()
 	_create_hills()
+	_create_distant_skyline()
 	_create_traffic()
 
 	_update_positions()
@@ -265,7 +274,7 @@ func _create_buildings() -> void:
 
 				"offset":
 					float(i) * building_spacing
-					+ rng.randf_range(0.0, 1.0),
+					+ rng.randf_range(0.0, 0.05),
 
 				"height": rng.randf_range(
 					minimum_height,
@@ -282,10 +291,7 @@ func _create_buildings() -> void:
 					maximum_depth
 				),
 
-				"setback": rng.randf_range(
-					0.2,
-					1.2
-				),
+				"setback": 0.3,
 
 				"texture": building_textures[
 					rng.randi_range(
@@ -350,6 +356,96 @@ func _create_hill(
 	)
 
 	return points
+	
+
+func _create_distant_skyline() -> void:
+	skyline.clear()
+	skyline_textures.clear()
+
+	# Originaltexturen verwenden, damit Antennen
+	# und charakteristische Silhouetten bleiben.
+
+	for texture in BUILDING_TEXTURES:
+		var image := texture.get_image()
+
+		if image.is_compressed():
+			image.decompress()
+
+		image.convert(Image.FORMAT_RGBA8)
+
+		for y in range(image.get_height()):
+			for x in range(image.get_width()):
+				var pixel := image.get_pixel(x, y)
+
+				if pixel.a <= 0.0:
+					continue
+
+				var blue := Color.from_hsv(
+					building_hue,
+					building_saturation,
+					pixel.v,
+					pixel.a
+				)
+
+				var fogged := blue.lerp(
+					sky_bottom,
+					skyline_fog
+				)
+
+				fogged.a = pixel.a
+
+				image.set_pixel(x, y, fogged)
+
+		skyline_textures.append(
+			ImageTexture.create_from_image(image)
+		)
+
+	_generate_skyline_buildings()
+
+
+func _generate_skyline_buildings() -> void:
+	var skyline_rng := RandomNumberGenerator.new()
+	skyline_rng.seed = 2401
+
+	for layer in range(2):
+		for i in range(skyline_building_count):
+			var width := skyline_rng.randf_range(
+				8.0,
+				15.0
+			)
+
+			var height := skyline_rng.randf_range(
+				skyline_min_height,
+				skyline_max_height
+			)
+
+			if layer == 1:
+				height *= 0.55
+
+			var x := (
+				float(i)
+				/ float(maxi(skyline_building_count - 1, 1))
+				* SCREEN_WIDTH
+			)
+
+			x += skyline_rng.randf_range(
+				-4.0,
+				4.0
+			)
+
+			skyline.append({
+				"x": x - width * 0.5,
+				"width": width,
+				"height": height,
+				"layer": layer,
+				"texture": skyline_textures[
+					skyline_rng.randi_range(
+						0,
+						skyline_textures.size() - 1
+					)
+				]
+			})
+
 
 
 # ==========================================
@@ -468,19 +564,16 @@ func _project_point(point: Vector3) -> Vector2:
 func _draw() -> void:
 	_draw_sky()
 	_draw_jungle()
+	_draw_distant_skyline()
 	_draw_road()
 	_draw_buildings()
 	_draw_traffic()
-
-	# Interior immer zuletzt zeichnen.
-	# Transparente Fenster zeigen die Fahrt.
 
 	draw_texture_rect(
 		CAR_INTERIOR,
 		Rect2(0, 0, 320, 240),
 		false
 	)
-
 
 # ==========================================
 # SKY RENDERING
@@ -528,6 +621,33 @@ func _draw_jungle() -> void:
 		hills[2],
 		near_hill_color
 	)
+
+
+func _draw_distant_skyline() -> void:
+	for building in skyline:
+		var texture: Texture2D = building["texture"]
+
+		var x: float = building["x"]
+		var width: float = building["width"]
+		var height: float = building["height"]
+		var layer: int = building["layer"]
+
+		var tint := Color.WHITE
+
+		if layer == 1:
+			tint = Color("#C1D0DF")
+
+		draw_texture_rect(
+			texture,
+			Rect2(
+				roundf(x),
+				roundf(horizon - height),
+				roundf(width),
+				roundf(height)
+			),
+			false,
+			tint
+		)
 
 
 # ==========================================

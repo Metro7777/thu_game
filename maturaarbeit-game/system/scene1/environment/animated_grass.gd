@@ -11,7 +11,10 @@ extends Node2D
 @export var minimum_blades := 1
 @export var maximum_blades := 3
 
-@export var animation_fps := 5.0
+@export var animation_fps := 2.0
+
+@export var grass_opacity := 0.40
+@export var grass_shadow_strength := 0.08
 
 @export var spawn_chance := 0.8
 
@@ -250,17 +253,22 @@ func _draw_blade(blade: Dictionary) -> void:
 		% WIND_CYCLE.size()
 	]
 
-	var shadow := color.darkened(0.25)
+	color.a = grass_opacity
 
-	# Dunkler Ansatz.
+	var shadow := color.darkened(grass_shadow_strength)
+	shadow.a = grass_opacity * 0.7
+
+	# Breiter, weicher Ansatz.
 
 	draw_rect(
-		Rect2(root, Vector2(1, 1)),
+		Rect2(
+			root + Vector2(-1, 0),
+			Vector2(3, 1)
+		),
 		shadow
 	)
 
-	# Unterer Halm bleibt fest.
-	# Nur die Spitze bewegt sich.
+	# Breiter Halm mit verjüngter Spitze.
 
 	for i in range(1, height + 1):
 		var bend := 0
@@ -268,13 +276,18 @@ func _draw_blade(blade: Dictionary) -> void:
 		if i >= height - 1:
 			bend = wind
 
+		var width := 2
+
+		if i == height:
+			width = 1
+
 		var point := root + Vector2(
 			bend,
 			-i
 		)
 
 		draw_rect(
-			Rect2(point, Vector2(1, 1)),
+			Rect2(point, Vector2(width, 1)),
 			color
 		)
 
@@ -282,7 +295,7 @@ func _draw_blade(blade: Dictionary) -> void:
 
 	draw_rect(
 		Rect2(
-			root + Vector2(-1, -1),
+			root + Vector2(-2, -1),
 			Vector2(1, 1)
 		),
 		shadow

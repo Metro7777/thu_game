@@ -9,6 +9,7 @@ enum Phase { INPUT, ZOOM, CHOICE, RESPONSE, TRANSITION }
 
 var phase := Phase.INPUT
 var entered_letters := 0
+var typed_name := ""
 var selected_choice := -1
 
 var background: ColorRect
@@ -106,6 +107,8 @@ func _input(event: InputEvent) -> void:
 	if key.unicode < 32 or key.unicode == 127:
 		return
 
+	typed_name += String.chr(key.unicode)
+
 	entered_letters += 1
 	var value := FORCED_NAME.substr(0, entered_letters)
 	if entered_letters < FORCED_NAME.length():
@@ -161,6 +164,12 @@ func _zoom_name() -> void:
 func _ask_confirmation() -> void:
 	phase = Phase.CHOICE
 
+	if typed_name.to_upper() == FORCED_NAME:
+		await _ask_ari_confirmation()
+		await _fade_into_reality()
+		return
+
+
 	var messages: Array[String] = [
 		"\\ac\\T3Ist der Name definiert?\\T0\\C2"
 	]
@@ -197,6 +206,79 @@ func _ask_confirmation() -> void:
 		})
 
 	await _fade_into_reality()
+
+
+func _ask_ari_confirmation() -> void:
+	selected_choice = await dialogue_box.play_presented(
+		DialogueDatabase.get_dialogue(
+			"intro_ari_confirmation"
+		),
+		DialogueDatabase.get_choices(
+			"intro_ari_confirmation"
+		),
+		{
+			"layer": layer + 1,
+			"position": Vector2(13, 128),
+			"vertical_choices": true,
+			"choice_row_offset": 2,
+			"skippable": false
+		}
+	)
+
+	_log(
+		"ARI Easter Egg choice: %d"
+		% (selected_choice + 1)
+	)
+
+	# Ja, los gehts!
+
+	if selected_choice != 1:
+		return
+
+	phase = Phase.RESPONSE
+
+	# Lieber ändern.
+
+	await dialogue_box.play_presented(
+		DialogueDatabase.get_dialogue(
+			"intro_ari_response"
+		),
+		[],
+		{
+			"layer": layer + 1,
+			"position": Vector2(0, 145),
+			"skippable": false
+		}
+	)
+
+	# ---------- CRASHOUT ----------
+
+	await dialogue_box.play_presented(
+		DialogueDatabase.get_dialogue(
+			"intro_ari_shout"
+		),
+		[],
+		{
+			"layer": layer + 1,
+			"panel": true,
+			"shout": true,
+			"skippable": false
+		}
+	)
+
+	# ---------- AFTERMATH ----------
+
+	await dialogue_box.play_presented(
+		DialogueDatabase.get_dialogue(
+			"intro_ari_response_end"
+		),
+		[],
+		{
+			"layer": layer + 1,
+			"position": Vector2(0, 145),
+			"skippable": false
+		}
+	)
 
 
 # ==========================================

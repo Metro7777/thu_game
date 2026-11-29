@@ -3,6 +3,55 @@ extends RefCounted
 
 
 const DIALOGUES := {
+
+	# ======================================
+	# INTRO - NAME EASTER EGG
+	# ======================================
+
+	"intro_ari_confirmation": {
+		"messages": [
+			"\\ac\\T3Ist der Name definiert?\\T0\\C2"
+		],
+		"choices": [
+			{
+				"id": "name_confirmation",
+				"options": [
+					"Ja, los gehts!",
+					"Lieber ändern"
+				]
+			}
+		]
+	},
+
+	"intro_ari_response": {
+		"messages": [
+			"\\acAlles klar, ich-/",
+			"\\ac.../",
+			"\\acWeißt du was, \\T1A R I ?\\T0/",
+			"\\acNein. Was machst du, wenn ich \\T5nein\\T0 sage, hm?/%"
+		],
+		"choices": []
+	},
+
+	"intro_ari_shout": {
+		"messages": [
+			"\\T9\\c#FF2020HM?\\c0\\T0/%"
+		],
+		"choices": []
+	},
+
+	"intro_ari_response_end": {
+		"messages": [
+			"\\ac.../",
+			"\\acOkay./",
+			"\\ac.../",
+			"\\acAri./",
+			"\\acAch vergiss es/%"
+		],
+		"choices": []
+	},
+
+
 	"schuhschrank": {
 		"messages": [
 			"* Das ist ein Schuhschrank./",

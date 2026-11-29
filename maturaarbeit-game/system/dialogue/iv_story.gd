@@ -327,38 +327,10 @@ func talk(
 		portrait.hide()
 		writer.charline = 33
 
-
 	if shout:
-		var character_count := (
-			writer.markup.get_max_visible_line_length(
-				String(pages[0])
-			)
+		box.configure_shout_layout(
+			String(pages[0])
 		)
-		writer.charline = maxi(
-			33,
-			character_count + 1
-		)
-
-		var text_width := maxf(
-			8.0,
-			float(character_count) * 8.0
-		)
-
-		var factor := minf(
-			3.0,
-			264.0 / text_width
-		)
-
-		writer.scale = Vector2.ONE * factor
-
-		writer.position = Vector2(
-			box.panel.position.x
-				+ box.panel.size.x * 0.5
-				- text_width * factor * 0.5,
-
-			box.panel.position.y
-				+ (box.panel.size.y - 16.0 * factor) * 0.5
-		).round()
 
 
 	writer.choice_selected.connect(

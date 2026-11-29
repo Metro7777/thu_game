@@ -198,9 +198,39 @@ func start_runtime_choices(
 	)
 
 
-# Story text on arbitrary overlays, with the persistent writer.
-# All visual settings are restored when the local dialogue ends.
-# Returns the selected option, or -1 if there was no selection.
+func configure_shout_layout(message: String) -> void:
+	var character_count := (
+		writer.markup.get_max_visible_line_length(
+			message
+		)
+	)
+
+	writer.charline = maxi(
+		33,
+		character_count + 1
+	)
+
+	var text_width := maxf(
+		8.0,
+		float(character_count) * 8.0
+	)
+
+	var factor := minf(
+		3.0,
+		264.0 / text_width
+	)
+
+	writer.scale = Vector2.ONE * factor
+
+	writer.position = Vector2(
+		panel.position.x
+			+ panel.size.x * 0.5
+			- text_width * factor * 0.5,
+
+		panel.position.y
+			+ (panel.size.y - 16.0 * factor) * 0.5
+	).round()
+
 func play_presented(
 	messages: Array[String],
 	choices: Array = [],
@@ -241,6 +271,11 @@ func play_presented(
 	writer.story_vertical_choices = bool(presentation.get("vertical_choices", false))
 	writer.choice_row_offset = int(presentation.get("choice_row_offset", 0))
 	writer.single_choice_bottom_right = false
+
+	if bool(presentation.get("shout", false)):
+		if not messages.is_empty():
+			configure_shout_layout(messages[0])
+
 
 	var selection: Array[int] = [-1]
 	var capture := func(_set: int, index: int, _option: String) -> void:

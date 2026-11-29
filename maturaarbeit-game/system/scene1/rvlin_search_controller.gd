@@ -83,6 +83,8 @@ func _ready() -> void:
 
 	original_layer = rvlin.collision_layer
 	original_mask = rvlin.collision_mask
+	_register_palm_exceptions()
+
 
 
 func start_search() -> void:
@@ -830,3 +832,20 @@ func _prepare_reunion_wait(
 	)
 
 	reunion_ready.emit(saw_it)
+
+
+# ==========================================
+# COLLISION MANAGEMENT
+# ==========================================
+
+func _register_palm_exceptions() -> void:
+	var palms := room.get_node_or_null("Palms")
+
+	if palms == null:
+		return
+
+	for child in palms.get_children():
+		var palm := child as StaticBody2D
+
+		if palm != null:
+			rvlin.add_collision_exception_with(palm)

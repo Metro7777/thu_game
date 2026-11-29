@@ -83,6 +83,12 @@ const SUBSCENES_BY_ROOM := {
 			"id": "station",
 			"name": "Station"
 		}
+	],
+	"room_4_2": [
+		{
+			"id": "finale",
+			"name": "Finale"
+		}
 	]
 }
 

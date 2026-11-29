@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://pby8y2dhqy4v"]
+
+[ext_resource type="Script" uid="uid://4y0r5hwam80n" path="res://system/stages/scene4_finale_director.gd" id="1_nbhjh"]
+
+[node name="room_4_2" type="Node2D" unique_id=76889716]
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=244092182]
+
+[node name="default" type="Marker2D" parent="SpawnPoints" unique_id=451860654]
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=982097945]
+position = Vector2(160, 120)
+
+[node name="FinaleDirector" type="Node2D" parent="." unique_id=284068734]
+script = ExtResource("1_nbhjh")

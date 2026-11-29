@@ -377,7 +377,7 @@ func _add_train_door(
 ) -> void:
 	var door := Node2D.new()
 
-	door.position = door_position
+	door.position = door_position + Vector2(0, -1)
 	door.z_index = 0
 
 	carriage.add_child(door)

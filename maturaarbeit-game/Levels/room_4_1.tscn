@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://c76dtrdq3e7ra" path="res://textures/backgrounds/gleise.png" id="3_nhjq6"]
 [ext_resource type="Texture2D" uid="uid://54p0l2ldqf58" path="res://textures/backgrounds/bahnsteig_additions.png" id="4_xkkfe"]
 [ext_resource type="Texture2D" uid="uid://bdyvgja5y2q7w" path="res://textures/backgrounds/landschaft.png" id="5_ycbmq"]
+[ext_resource type="Script" uid="uid://cyfim8pxa4icr" path="res://system/stages/scene4_mountain_parallax.gd" id="6_s463p"]
 [ext_resource type="PackedScene" uid="uid://ch8f80btqjnrn" path="res://system/camera/CameraWall.tscn" id="6_ywxxg"]
 [ext_resource type="Script" uid="uid://cw5nj0t5y6s6c" path="res://system/stages/scene4_station_director.gd" id="7_ycbmq"]
 [ext_resource type="Script" uid="uid://blv3km4vj4kyo" path="res://system/stages/scene4_rain.gd" id="8_ywxxg"]
@@ -53,9 +54,15 @@ position = Vector2(-320, -60)
 texture = ExtResource("3_nhjq6")
 
 [node name="BahnsteigAdditions" type="Sprite2D" parent="." unique_id=1445923425]
-z_index = 20
+z_index = -1
 position = Vector2(-320, -60)
 texture = ExtResource("4_xkkfe")
+
+[node name="Landschaft" type="Sprite2D" parent="." unique_id=1931732652]
+z_index = -5
+position = Vector2(-320, -120)
+texture = ExtResource("5_ycbmq")
+script = ExtResource("6_s463p")
 
 [node name="Trainline" type="Node2D" parent="." unique_id=1100869667]
 
@@ -119,14 +126,6 @@ script = ExtResource("7_ycbmq")
 
 [node name="Rain" type="Node2D" parent="." unique_id=396517518]
 script = ExtResource("8_ywxxg")
-
-[node name="MountainParallax" type="Parallax2D" parent="." unique_id=1999266627]
-scroll_scale = Vector2(0.3, 0.3)
-
-[node name="Landschaft" type="Sprite2D" parent="MountainParallax" unique_id=1931732652]
-z_index = -5
-position = Vector2(-320, -120)
-texture = ExtResource("5_ycbmq")
 
 [editable path="CameraWalls/CameraWall"]
 [editable path="CameraWalls/CameraWall2"]

@@ -10,6 +10,8 @@ var current_room: Node2D = null
 
 func _ready() -> void:
 	add_to_group("level_loader")
+	if GameConfig.start_with_intro:
+		return
 
 	if starting_room == null:
 		push_error("[LevelLoader] No starting room assigned.")

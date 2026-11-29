@@ -168,7 +168,7 @@ const DIALOGUES := {
 	
 	"scene1_rvlin_intro": {
 		"messages": [
-			"* Rvlin: H-Ha! Hab ich dic-/",
+			"* Rvlin: Ich hab dich gefunden!/",
 			"* Rvlin: O-Oh, Ari...?!/",
 			"* Rvlin: Oh Mann, sorry, i-ich wollte dich gar nicht finden/",
 			"* Rvlin: Äh, also ich meinte ich wollte einfach so tun als-/",

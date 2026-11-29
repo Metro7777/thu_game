@@ -28,6 +28,9 @@ const CALCULATOR_SCENE = preload(
 	"res://objects/minigames/calculator_minigame.tscn"
 )
 
+const NAME_INTRO := preload(
+	"res://system/intro/name_intro_director.gd"
+)
 
 # Maximal drei Subscenes pro Room.
 const SUBSCENES_BY_ROOM := {
@@ -125,7 +128,15 @@ func _ready() -> void:
 	cutscene_controller.movement_lock_released.connect(
 		Callable(ari, "release_movement_lock")
 	)
+	
+	if GameConfig.start_with_intro:
+		subscene_transitioning = true
 
+		ari.request_movement_lock(
+			&"name_intro"
+		)
+
+		call_deferred("_start_name_intro")
 
 
 
@@ -1164,3 +1175,79 @@ func enter_scene4_finale(
 	subscene_transitioning = false
 
 	_log_subscene("Finale entered.")
+
+
+func _start_name_intro() -> void:
+	var intro = NAME_INTRO.new()
+
+	intro.name = "NameIntro"
+
+	add_child(intro)
+
+	await intro.completed
+
+	_log_subscene(
+		"Transition: Name Intro -> Kindergarten"
+	)
+
+	var kindergarten := load(
+		"res://Levels/room_1_0.tscn"
+	) as PackedScene
+
+	if kindergarten == null:
+		push_error(
+			"[INTRO] Kindergarten could not be loaded."
+		)
+		return
+
+	# subscene_transitioning ist weiterhin true.
+	# Dadurch startet das Versteckspiel noch nicht.
+	await level_loader.load_room(
+		kindergarten,
+		&"default"
+	)
+
+	await get_tree().process_frame
+
+	# Die Dialogbox erscheint über der Schwarzblende.
+	var old_dialogue_layer := dialogue_box.layer
+
+	dialogue_box.layer = 131
+
+	var messages: Array[String] = [
+		"* Ari!/",
+		"* Komm da raus!/%"
+	]
+
+	dialogue_box.start_local_dialogue(messages)
+
+	await dialogue_box.writer.finished
+
+	await get_tree().process_frame
+
+	# Jetzt beginnt der reguläre Kindergarten-Ablauf.
+	active_subscene_id = "hide_and_seek"
+
+	_log_subscene(
+		"STARTED: hide_and_seek"
+	)
+
+	subscene_start_requested.emit(
+		"hide_and_seek"
+	)
+
+	await intro.reveal_world()
+
+	dialogue_box.layer = old_dialogue_layer
+
+	intro.queue_free()
+
+	ari.release_movement_lock(
+		&"name_intro"
+	)
+
+	subscene_transitioning = false
+
+	_log_subscene(
+		"Name Intro -> Kindergarten completed."
+	)

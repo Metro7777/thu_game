@@ -17,7 +17,7 @@ const FONT_SIZE: int = DialogueWriter.FONT_SIZE
 const BG := Color(0.055, 0.055, 0.065)
 const WHITE := Color(0.95, 0.95, 0.95)
 const GOLD := Color(1.0, 0.78, 0.34)
-const YELLOW := Color('#484390')
+const YELLOW := DialogueWriter.CHOICE_SELECTED_COLOR
 const MuettohVisual = preload(
 	"res://textures/battle_sprites/Mother/geek.gd"
 )

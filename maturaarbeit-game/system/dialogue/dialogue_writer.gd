@@ -19,7 +19,7 @@ const DEFAULT_HSPACE := 8.0
 const DEFAULT_VSPACE := 18.0
 const DEFAULT_CHARLINE := 33
 
-const CHOICE_SELECTED_COLOR := Color.YELLOW
+const CHOICE_SELECTED_COLOR := Color("#484390")
 var choice_selected_color := CHOICE_SELECTED_COLOR
 var center_each_line := false
 var dialogue_choice: DialogueChoice = DialogueChoice.new()

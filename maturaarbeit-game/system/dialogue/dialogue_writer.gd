@@ -321,6 +321,18 @@ func _execute_command(
 	var argument: String = token["argument"]
 
 	match command:
+
+		"A":
+			if argument != "1":
+				return false
+
+			halted = true
+			call_deferred("_next_message")
+
+		"L":
+			_add_character(argument)
+
+
 		"s":
 			if argument == "0":
 				skippable = false

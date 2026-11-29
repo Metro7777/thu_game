@@ -22,6 +22,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("interact"):
 		return
 
+	var active_box := (
+		get_tree().get_first_node_in_group(
+			"dialogue_box"
+		) as DialogueBox
+	)
+
+	if active_box != null and active_box.active:
+		return
+
+
 	var npc := get_parent() as Node2D
 
 	var ari := (

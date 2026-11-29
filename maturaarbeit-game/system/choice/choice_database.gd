@@ -3,6 +3,24 @@ extends RefCounted
 
 
 const CHOICES := {
+
+	# ======================================
+	# SCENE 1 - HIDING SPOTS
+	# ======================================
+
+	"scene1_hideout_confirm": {
+		0: [
+			{
+				"from": "choice:scene1_hideout_confirm",
+				"to": "stage:hide_and_seek",
+				"action": "inspect_hideout"
+			}
+		],
+
+		1: []
+	},
+
+
 		"schuhschrank_closed": {
 		0: [
 			{

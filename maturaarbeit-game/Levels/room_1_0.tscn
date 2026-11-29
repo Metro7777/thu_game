@@ -20,6 +20,7 @@
 [ext_resource type="Script" uid="uid://dmmxq2m7jvmbo" path="res://system/interaction/interaction_area.gd" id="17_xtusm"]
 [ext_resource type="PackedScene" uid="uid://bsia3olbo8qnm" path="res://objects/furniture/tv.tscn" id="18_c4pc1"]
 [ext_resource type="Texture2D" uid="uid://b7t4b8681atoi" path="res://textures/objects/kindergarten/thu_tree.png" id="21_t26it"]
+[ext_resource type="PackedScene" uid="uid://co4yjhkfi3pbn" path="res://system/scene1/environment/PalmTree.tscn" id="22_ff674"]
 [ext_resource type="Texture2D" uid="uid://o3scn3prbc1u" path="res://textures/objects/kindergarten/holzhutter.png" id="22_prolb"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_obgb2"]
@@ -573,47 +574,52 @@ position = Vector2(1080, -90)
 position = Vector2(740, 20)
 
 [node name="ThuTree" type="StaticBody2D" parent="." unique_id=1219434822]
+position = Vector2(1260, 30)
 
 [node name="Sprite2D" type="Sprite2D" parent="ThuTree" unique_id=1963467811]
-position = Vector2(1280.0001, -80)
+position = Vector2(20, -110)
 scale = Vector2(1.4999986, 1.3)
 texture = ExtResource("21_t26it")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ThuTree" unique_id=1460047032]
-position = Vector2(1260, 30)
 shape = SubResource("RectangleShape2D_7b4sn")
 debug_color = Color(0.374119, 0.47701752, 1, 0.41960785)
 
 [node name="Holzhutter" type="StaticBody2D" parent="." unique_id=1489561484]
+position = Vector2(1100, -160)
 
 [node name="Sprite2D" type="Sprite2D" parent="Holzhutter" unique_id=781363322]
 y_sort_enabled = true
-position = Vector2(1100, -180)
+position = Vector2(0, -20)
 texture = ExtResource("22_prolb")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Holzhutter" unique_id=53536464]
-position = Vector2(1100, -160)
 shape = SubResource("RectangleShape2D_mm1sg")
 
 [node name="CollisionShape2D2" type="CollisionShape2D" parent="Holzhutter" unique_id=754695053]
-position = Vector2(1069, -150)
+position = Vector2(-31, 10)
 shape = SubResource("RectangleShape2D_prolb")
 
 [node name="CollisionShape2D3" type="CollisionShape2D" parent="Holzhutter" unique_id=726247411]
-position = Vector2(1131, -150)
+position = Vector2(31, 10)
 shape = SubResource("RectangleShape2D_ff674")
 
 [node name="Muelltonne" type="StaticBody2D" parent="." unique_id=269714759]
-position = Vector2(1100, -180)
+position = Vector2(90, 115)
 
 [node name="Sprite2D" type="Sprite2D" parent="Muelltonne" unique_id=262300800]
-z_index = 1
-position = Vector2(-1010, 275)
+position = Vector2(0, -20)
 texture = SubResource("CompressedTexture2D_t26it")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Muelltonne" unique_id=1463807485]
-position = Vector2(-1010, 295)
 shape = SubResource("RectangleShape2D_ak1pc")
+
+[node name="Palms" type="Node2D" parent="." unique_id=1618127092]
+y_sort_enabled = true
+
+[node name="PalmTree" parent="Palms" unique_id=463888515 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(340, 200)
 
 [editable path="CameraWalls/CameraWall11"]
 [editable path="CameraWalls/CameraWall10"]

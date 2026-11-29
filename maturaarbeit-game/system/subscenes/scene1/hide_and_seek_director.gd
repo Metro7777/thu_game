@@ -22,6 +22,31 @@ const HIDING_SPOTS := {
 
 const HIDING_INTERACTION_RADIUS := 42.0
 
+const NPC_TEXTURE := preload(
+	"res://textures/sprites/npc_spritesheet.png"
+)
+
+const NPC_WALK_ANIMATOR := preload(
+	"res://system/animation/walking_animator.gd"
+)
+
+const NPC_COLORS := {
+	"Hider1": Color("#B997E8"),
+	"Hider2": Color("#83C6E8"),
+	"Hider3": Color("#F2AE8B"),
+	"Hider4": Color("#87D8A8"),
+	"Hider5": Color("#E8D47D"),
+	"TvKid": Color("#E9A0BA")
+}
+
+const HIDEOUT_LOCK: StringName = &"hideout_inspection"
+
+const HIDEOUT_DIALOGUES := {
+	"Hider1": "scene1_hideout_bin",
+	"Hider5": "scene1_hideout_tree",
+	"Hut": "scene1_hideout_hut"
+}
+
 
 # Spaeter auf false setzen, wenn die
 # Versteck-Objekte implementiert werden.
@@ -114,6 +139,13 @@ var hider_interactions: Dictionary = {}
 var found_hiders: Dictionary = {}
 
 
+var checked_hideouts: Dictionary = {}
+
+var selected_hideout := ""
+var inspection_running := false
+
+
+
 # ==========================================
 # INITIALIZATION
 # ==========================================
@@ -145,6 +177,8 @@ func _ready() -> void:
 		_on_rvlin_interacted
 	)
 
+
+	_setup_npc_visuals()
 	_setup_hiders()
 
 	if choice_manager != null:
@@ -211,6 +245,7 @@ func _ready() -> void:
 # ==========================================
 
 
+
 func _setup_hiders() -> void:
 	hider_interactions.clear()
 
@@ -232,8 +267,6 @@ func _setup_hiders() -> void:
 			)
 			continue
 
-		# Ursprüngliche NPC-Interaktion deaktivieren.
-
 		var old_interaction := (
 			hider.get_node_or_null("InteractionArea")
 			as Interactable
@@ -241,8 +274,6 @@ func _setup_hiders() -> void:
 
 		if old_interaction != null:
 			old_interaction.set_interaction_enabled(false)
-
-		# Hider an seinem Versteck positionieren.
 
 		hider.global_position = marker.global_position
 		hider.velocity = Vector2.ZERO
@@ -252,36 +283,90 @@ func _setup_hiders() -> void:
 		hider.collision_layer = 0
 		hider.collision_mask = 0
 
-		# Interaktion gehört nun zum Versteck
-		# und nicht mehr zum versteckten NPC.
+		var object_path := ""
 
-		var interaction := Interactable.new()
+		match hider_id:
+			"Hider1":
+				object_path = "Muelltonne"
 
-		interaction.name = "HideoutInteraction"
-		interaction.collision_layer = 0
-		interaction.collision_mask = 1
+			"Hider5":
+				object_path = "ThuTree"
 
-		var shape := CircleShape2D.new()
-		shape.radius = HIDING_INTERACTION_RADIUS
-
-		var collision := CollisionShape2D.new()
-		collision.shape = shape
-
-		interaction.add_child(collision)
-		marker.add_child(interaction)
-
-		interaction.set_interaction_enabled(false)
-
-		interaction.interacted.connect(
-			_on_hider_interacted.bind(hider_id)
+		_register_hideout(
+			hider_id,
+			marker,
+			object_path
 		)
 
-		hider_interactions[hider_id] = interaction
+	# Aris Hütte ist ein leeres Versteck.
+
+	var hut := get_node_or_null(
+		"Holzhutter"
+	) as Node2D
+
+	if hut != null:
+		_register_hideout(
+			"Hut",
+			hut,
+			"Holzhutter"
+		)
 
 	print(
 		"[HIDE N SEEK] Registered %d hiding spots."
 		% hider_interactions.size()
 	)
+
+
+func _register_hideout(
+	hideout_id: String,
+	parent: Node2D,
+	object_path: String
+) -> void:
+	var center := parent.global_position
+
+	# Bei echten Objekten den Interaktionsradius
+	# an deren Kollision ausrichten.
+
+	if not object_path.is_empty():
+		var object := get_node_or_null(
+			object_path
+		) as Node2D
+
+		if object != null:
+			var collider := object.get_node_or_null(
+				"CollisionShape2D"
+			) as CollisionShape2D
+
+			if collider != null:
+				center = collider.global_position
+			else:
+				center = object.global_position
+
+	var interaction := Interactable.new()
+
+	interaction.name = "HideoutInteraction"
+	interaction.collision_layer = 0
+	interaction.collision_mask = 1
+
+	var shape := CircleShape2D.new()
+	shape.radius = HIDING_INTERACTION_RADIUS
+
+	var collision := CollisionShape2D.new()
+	collision.shape = shape
+
+	interaction.add_child(collision)
+	parent.add_child(interaction)
+
+	interaction.global_position = center
+
+	interaction.set_interaction_enabled(false)
+
+	interaction.interacted.connect(
+		_on_hider_interacted.bind(hideout_id)
+	)
+
+	hider_interactions[hideout_id] = interaction
+
 
 
 
@@ -338,12 +423,22 @@ func _on_stage_changed(
 		0:
 			found_hiders.clear()
 
+			checked_hideouts.clear()
+			selected_hideout = ""
+			inspection_running = false
+
+
 			rvlin_interaction.set_interaction_enabled(false)
 
 			_set_all_hider_interactions(false)
 
 		1:
 			found_hiders.clear()
+
+			checked_hideouts.clear()
+			selected_hideout = ""
+			inspection_running = false
+
 
 			rvlin_interaction.set_interaction_enabled(false)
 
@@ -360,9 +455,14 @@ func _on_stage_changed(
 
 			party_follow.start_tracking()
 
+
 			if auto_unlock_hiders:
 				for hider_name in HIDER_IDS:
 					unlock_hider(String(hider_name))
+
+				if hider_interactions.has("Hut"):
+					unlock_hider("Hut")
+
 
 			rvlin_search.start_search()
 
@@ -405,65 +505,200 @@ func _on_stage_changed(
 # HIDER INTERACTIONS
 # ==========================================
 
-func _on_hider_interacted(hider_id: String) -> void:
-	register_hider_found(hider_id)
 
-
-func register_hider_found(hider_id: String) -> void:
-	# Nur waehrend Stage 2.
+func _on_hider_interacted(hideout_id: String) -> void:
 	if not stage_controller.is_stage_active(2):
 		return
 
-	# Nur registrierte Hider akzeptieren.
-	if not hider_interactions.has(hider_id):
-		push_warning(
-			"[HIDE N SEEK] Unknown hider: %s"
-			% hider_id
+	if dialogue_box.active or inspection_running:
+		return
+
+	if checked_hideouts.has(hideout_id):
+		_show_hideout_progress()
+		return
+
+	selected_hideout = hideout_id
+
+	var dialogue_id := String(
+		HIDEOUT_DIALOGUES.get(
+			hideout_id,
+			"scene1_hideout_generic"
 		)
-		return
-
-	# Bereits gefundene Kinder nicht erneut zaehlen.
-	if found_hiders.has(hider_id):
-		return
-
-	# Kind als gefunden markieren.
-	found_hiders[hider_id] = true
-
-	# Interaktion dieses Kindes deaktivieren.
-	var interaction := (
-		hider_interactions[hider_id] as Interactable
 	)
 
-	interaction.set_interaction_enabled(false)
-	
-	# Das gefundene Kind reiht sich hinter Ari ein.
+	dialogue_box.start_dialogue(dialogue_id)
+
+
+func _inspect_hideout(hideout_id: String) -> void:
+	if not stage_controller.is_stage_active(2):
+		return
+
+	if inspection_running or dialogue_box.active:
+		return
+
+	if not hider_interactions.has(hideout_id):
+		return
+
+	if checked_hideouts.has(hideout_id):
+		_show_hideout_progress()
+		return
+
+	# Vor dem Erfolgsdialog prüfen, ob der
+	# jeweilige NPC und Reveal-Marker existieren.
+
+	if hideout_id != "Hut":
+		if not HIDING_SPOTS.has(hideout_id):
+			return
+
+		if not has_node("Actors/%s" % hideout_id):
+			return
+
+		if not has_node(
+			"Marker/%s/Reveal" % HIDING_SPOTS[hideout_id]
+		):
+			push_error(
+				"[HIDE N SEEK] Missing Reveal marker: %s"
+				% hideout_id
+			)
+			return
+
+	inspection_running = true
+	ari.request_movement_lock(HIDEOUT_LOCK)
+
+	# Ab jetzt zählt das Objekt als geprüft.
+
+	checked_hideouts[hideout_id] = true
+
+	match hideout_id:
+
+		# ---------- BAUM ----------
+
+		"Hider5":
+			await _play_hideout_dialogue(
+				"scene1_hideout_tree_found"
+			)
+
+			_reveal_hider(hideout_id)
+
+			await _play_hideout_dialogue(
+				"scene1_hideout_tree_hider"
+			)
+
+		# ---------- MÜLLTONNE ----------
+
+		"Hider1":
+			await _play_hideout_dialogue(
+				"scene1_hideout_bin_found"
+			)
+
+			_reveal_hider(hideout_id)
+
+			await _play_hideout_dialogue(
+				"scene1_hideout_bin_hider"
+			)
+
+		# ---------- HÜTTE ----------
+
+		"Hut":
+			await _play_hideout_dialogue(
+				"scene1_hideout_hut_empty",
+				{"found": found_hiders.size()}
+			)
+
+		# ---------- OTHER HIDERS ----------
+
+		_:
+			await _play_hideout_dialogue(
+				"scene1_hideout_generic_found"
+			)
+
+			_reveal_hider(hideout_id)
+
+	if not is_inside_tree():
+		return
+
+	inspection_running = false
+	selected_hideout = ""
+
+	ari.release_movement_lock(HIDEOUT_LOCK)
+
+	# Erst nach dem Dialog der Party hinzufügen.
+
+	if hideout_id != "Hut":
+		register_hider_found(hideout_id)
+
+
+func _play_hideout_dialogue(
+	dialogue_id: String,
+	variables: Dictionary = {}
+) -> void:
+	dialogue_box.start_dialogue(
+		dialogue_id,
+		variables
+	)
+
+	await dialogue_box.writer.finished
+	await get_tree().process_frame
+
+
+func _reveal_hider(hider_id: String) -> void:
 	var hider := get_node_or_null(
 		"Actors/%s" % hider_id
 	) as CharacterBody2D
 
+	var reveal := get_node_or_null(
+		"Marker/%s/Reveal" % HIDING_SPOTS[hider_id]
+	) as Marker2D
 
-	if hider != null:
-		var reveal := get_node_or_null(
-			"Marker/%s/Reveal" % HIDING_SPOTS[hider_id]
-		) as Marker2D
+	if hider == null or reveal == null:
+		return
 
-		if reveal != null:
-			hider.global_position = reveal.global_position
-		else:
-			push_warning(
-				"[HIDE N SEEK] Missing Reveal marker: %s"
-				% hider_id
-			)
+	hider.global_position = reveal.global_position
+	hider.velocity = Vector2.ZERO
 
-		hider.show()
+	hider.show()
 
-		WalkingAnimator.face_actor(
-			hider,
-			ari.global_position
-		)
+	WalkingAnimator.face_actor(
+		hider,
+		ari.global_position
+	)
 
-		party_follow.add_follower(hider)
 
+func _show_hideout_progress() -> void:
+	dialogue_box.start_dialogue(
+		"scene1_hideout_progress",
+		{"found": found_hiders.size()}
+	)
+
+
+
+func register_hider_found(hider_id: String) -> void:
+	if not stage_controller.is_stage_active(2):
+		return
+
+	if not HIDING_SPOTS.has(hider_id):
+		return
+
+	if found_hiders.has(hider_id):
+		return
+
+	var hider := get_node_or_null(
+		"Actors/%s" % hider_id
+	) as CharacterBody2D
+
+	if hider == null:
+		return
+
+	if not hider.visible:
+		_reveal_hider(hider_id)
+
+	if not hider.visible:
+		return
+
+	found_hiders[hider_id] = true
+	checked_hideouts[hider_id] = true
+
+	party_follow.add_follower(hider)
 
 	print(
 		"[HIDE N SEEK] FOUND: %s"
@@ -475,18 +710,17 @@ func register_hider_found(hider_id: String) -> void:
 		% [found_hiders.size(), REQUIRED_HIDERS]
 	)
 
-	# Drei Kinder gefunden?
-	
 	var is_third := (
 		found_hiders.size() >= REQUIRED_HIDERS
 	)
 
 	if is_third:
-		print("[HIDE N SEEK] Required hiders found!")
+		print(
+			"[HIDE N SEEK] Required hiders found!"
+		)
+
 		_set_all_hider_interactions(false)
 
-	# Der SearchController entscheidet jetzt,
-	# ob Rvlin den Fund mitbekommen hat.
 	rvlin_search.notify_hider_found(
 		hider_id,
 		is_third
@@ -565,6 +799,20 @@ func receive_choice_packet(
 	)
 
 	match action:
+
+		"inspect_hideout":
+			if not stage_controller.is_stage_active(2):
+				return
+
+			if selected_hideout.is_empty():
+				return
+
+			call_deferred(
+				"_inspect_hideout",
+				selected_hideout
+			)
+
+
 		"intro_finished":
 			if not stage_controller.is_stage_active(1):
 				return
@@ -665,6 +913,10 @@ func _on_rvlin_interacted() -> void:
 # ==========================================
 
 func _exit_tree() -> void:
+
+	if is_instance_valid(ari):
+		ari.release_movement_lock(HIDEOUT_LOCK)
+
 	if is_instance_valid(ari):
 		ari.release_movement_lock(FAREWELL_LOCK)
 
@@ -1080,3 +1332,79 @@ func _start_stage4_entrance() -> void:
 	print("[STAGE 4] Ari crossed the entrance!")
 
 	stage_4_director.run_building_transition()
+	
+
+# ==========================================
+# NPC VISUALS
+# ==========================================
+
+func _setup_npc_visuals() -> void:
+	for npc_id in NPC_COLORS:
+		var npc := get_node_or_null(
+			"Actors/%s" % npc_id
+		) as Node2D
+
+		if npc == null:
+			continue
+
+		var sprite := npc as Sprite2D
+
+		if sprite == null:
+			sprite = npc.get_node_or_null(
+				"Sprite2D"
+			) as Sprite2D
+
+		if sprite == null:
+			continue
+
+		var image := NPC_TEXTURE.get_image()
+
+		if image.is_compressed():
+			image.decompress()
+
+		image.convert(Image.FORMAT_RGBA8)
+
+		var tint: Color = NPC_COLORS[npc_id]
+
+		for y in range(image.get_height()):
+			for x in range(image.get_width()):
+				var pixel := image.get_pixel(x, y)
+
+				if pixel.a <= 0.0:
+					continue
+
+				var brightness := clampf(
+					pow(pixel.v, 0.7) * 1.45,
+					0.0,
+					1.0
+				)
+
+				var color := Color(
+					tint.r * brightness,
+					tint.g * brightness,
+					tint.b * brightness,
+					pixel.a
+				)
+
+				image.set_pixel(x, y, color)
+
+		sprite.texture = ImageTexture.create_from_image(
+			image
+		)
+
+		sprite.modulate = Color.WHITE
+		sprite.self_modulate = Color.WHITE
+		sprite.material = null
+
+		sprite.hframes = 3
+		sprite.vframes = 4
+		sprite.frame = 1
+
+		if not sprite is WalkingAnimator:
+			sprite.set_script(NPC_WALK_ANIMATOR)
+
+			# set_script() auf einem bereits geladenen
+			# Node ruft _ready() nicht erneut auf.
+			sprite.set("actor", npc)
+			sprite.call("_ready")
+			sprite.set_physics_process(true)

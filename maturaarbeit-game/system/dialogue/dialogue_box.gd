@@ -80,9 +80,12 @@ func _exit_tree() -> void:
 # DIALOGUE ENTRY POINTS
 # ==========================================
 
+
 func start_dialogue(
-	dialogue_id: String
+	dialogue_id: String,
+	variables: Dictionary = {}
 ) -> void:
+
 	if active:
 		return
 		
@@ -92,6 +95,15 @@ func start_dialogue(
 	var messages := DialogueDatabase.get_dialogue(
 		dialogue_id
 	)
+
+
+	for i in range(messages.size()):
+		for key in variables:
+			messages[i] = messages[i].replace(
+				"{%s}" % String(key),
+				str(variables[key])
+			)
+
 
 	var choices := DialogueDatabase.get_choices(
 		dialogue_id

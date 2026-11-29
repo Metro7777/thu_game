@@ -405,7 +405,11 @@ func _walk_to(
 			if not _valid(token):
 				return false
 
-			if dialogue_box.active:
+
+		if dialogue_box.active or bool(
+			room.get("inspection_running")
+		):
+
 				rvlin.velocity = Vector2.ZERO
 				continue
 

@@ -153,6 +153,15 @@ func _on_interior_entered() -> void:
 		actor.global_position = marker.global_position
 		actor.show()
 
+		var tv := room.get_node_or_null("Tv") as Node2D
+
+		if tv != null:
+			WalkingAnimator.face_actor(
+				actor,
+				tv.global_position
+			)
+
+
 		if actor is CollisionObject2D:
 			var collision_actor := actor as CollisionObject2D
 			collision_actor.collision_layer = 0

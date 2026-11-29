@@ -114,7 +114,7 @@ func get_command_token_length(
 
 			return 0
 
-		"s", "a", "C", "I", "*", "M", "F", "E", "T", "S":
+		"s", "a", "C", "I", "*", "M", "F", "E", "T", "S", "A", "L":
 			if start_index + 2 < source.length():
 				return 3
 

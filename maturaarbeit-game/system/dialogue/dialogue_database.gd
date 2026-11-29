@@ -890,6 +890,158 @@ const DIALOGUES := {
 	},
 
 
+	# ======================================
+	# SCENE 1 - HIDING SPOTS
+	# ======================================
+
+	# ---------- BAUM ----------
+
+	"scene1_hideout_tree": {
+		"messages": [
+			"* Ein verdächtig großer Baum./",
+			"* Er war schon immer hier, aber er ist verdächtig groß./",
+			"\\C2"
+		],
+		"choices": [
+			{
+				"id": "scene1_hideout_confirm",
+				"options": [
+					"Baum prüfen",
+					"Abbrechen"
+				]
+			}
+		]
+	},
+
+	"scene1_hideout_tree_found": {
+		"messages": [
+			"* Du hast den Baum geprüft.../",
+			"* Und einen Verstecker gefunden!/%"
+		]
+	},
+
+	"scene1_hideout_tree_hider": {
+		"messages": [
+			"* Rev-^4\\A1",
+			"* Oh./",
+			"* Ari! D-Du hast mich gefunden!/",
+			"* Ich komme mit dir, Brub./%"
+		],
+		"speaker_nodes": [
+			"Hider5",
+			"Hider5",
+			"Hider5",
+			"Hider5"
+		]
+	},
+
+
+	# ---------- MÜLLTONNE ----------
+
+	"scene1_hideout_bin": {
+		"messages": [
+			"* Eine sehr überdimensionierte Mülltonne./",
+			"* Sie scheint Asthma zu haben. Und schlechten Mundgeruch./",
+			"* Können Mülltonnen Asthma haben?/",
+			"\\C2"
+		],
+		"choices": [
+			{
+				"id": "scene1_hideout_confirm",
+				"options": [
+					"Mülltonne prüfen",
+					"Lieber nicht."
+				]
+			}
+		]
+	},
+
+	"scene1_hideout_bin_found": {
+		"messages": [
+			"* Du hast die Mülltonne geprüft.../",
+			"* Und einen Verstecker gefunden!/%"
+		]
+	},
+
+	"scene1_hideout_bin_hider": {
+		"messages": [
+			"* BAH!/",
+			"* Oh Gott, endlich bin ich frei vom Gestank!/",
+			"* Oh und hallo Ari. Du wurdest als erster gefunden?/",
+			"* Haha, oke, ich komme mit./%"
+		],
+		"speaker_nodes": [
+			"Hider1",
+			"Hider1",
+			"Hider1",
+			"Hider1"
+		]
+	},
+
+
+	# ---------- HÜTTE ----------
+
+	"scene1_hideout_hut": {
+		"messages": [
+			"* Das ist die Hütte, in der dich Revi gefunden hat./",
+			"* Da müsste sonst eigentlich niemand anderes drin sein.../",
+			"\\C2"
+		],
+		"choices": [
+			{
+				"id": "scene1_hideout_confirm",
+				"options": [
+					"Hütte prüfen.",
+					"Abbrechen"
+				]
+			}
+		]
+	},
+
+	"scene1_hideout_hut_empty": {
+		"messages": [
+			"* Du hast die Hütte überprüft.../",
+			"* Und nichts gefunden!/",
+			"* {found}\\L/5 Suchern gefunden/%"
+		]
+	},
+
+
+	# ---------- OTHER HIDING SPOTS ----------
+
+	"scene1_hideout_generic": {
+		"messages": [
+			"* Ein mögliches Versteck./",
+			"\\C2"
+		],
+		"choices": [
+			{
+				"id": "scene1_hideout_confirm",
+				"options": [
+					"Versteck prüfen",
+					"Abbrechen"
+				]
+			}
+		]
+	},
+
+	"scene1_hideout_generic_found": {
+		"messages": [
+			"* Du hast das Versteck geprüft.../",
+			"* Und einen Verstecker gefunden!/%"
+		]
+	},
+
+
+	# ---------- PROGRESS ----------
+
+	"scene1_hideout_progress": {
+		"messages": [
+			"* {found}\\L/5 Suchern gefunden/%"
+		]
+	},
+
+
 
 	"nothing": {
 		"messages": [

@@ -168,14 +168,14 @@ const DIALOGUES := {
 	
 	"scene1_rvlin_intro": {
 		"messages": [
-			"* Rvlin: Ich hab dich gefunden!/",
-			"* Rvlin: O-Oh, Ari...?!/",
-			"* Rvlin: Oh Mann, sorry, i-ich wollte dich gar nicht finden/",
-			"* Rvlin: Äh, also ich meinte ich wollte einfach so tun als-/",
-			"* Rvlin: Ach, äh, vergiss es. Also ich kann auch einfach meine Augen zudrücken.../",
+			"* Revi: Ich hab dich gefunden!/",
+			"* Revi: O-Oh, Ari...?!/",
+			"* Revi: Oh Mann, sorry, i-ich wollte dich gar nicht finden/",
+			"* Revi: Äh, also ich meinte ich wollte einfach so tun als-/",
+			"* Revi: Ach, äh, vergiss es. Also ich kann auch einfach meine Augen zudrücken.../",
 			"* .../",
-			"* Rvlin: Wobei komm. Lass doch gemeinsam die anderen suchen!/",
-			"* Rvlin: Ich gehe vor!/%"
+			"* Revi: Wobei komm. Lass doch gemeinsam die anderen suchen!/",
+			"* Revi: Ich gehe vor!/%"
 		],
 		"choices": [],
 		"on_finish": [
@@ -189,8 +189,8 @@ const DIALOGUES := {
 	
 	"scene1_rvlin_return": {
 		"messages": [
-			"* Rvlin: Ari! Ich hab die anderen bereits gefunden!/",
-			"* Rvlin: Kommt zurück zum Treffpunkt./%"
+			"* Revi: Ari! Ich hab die anderen bereits gefunden!/",
+			"* Revi: Kommt zurück zum Treffpunkt./%"
 		],
 		"choices": []
 	},
@@ -198,69 +198,69 @@ const DIALOGUES := {
 	
 	"scene1_rvlin_mülltonne_first": {
 		"messages": [
-			"* Rvlin: Etwas hat hier vorhin gescheppert!/",
-			"* Rvlin: Ich habs genau gehört... hmmm.../%"
+			"* Revi: Etwas hat hier vorhin gescheppert!/",
+			"* Revi: Ich habs genau gehört... hmmm.../%"
 		],
 		"choices": []
 	},
 
 	"scene1_rvlin_mülltonne_second": {
 		"messages": [
-			"* Rvlin: Etwas hat hier vorhin gescheppert.../%"
+			"* Revi: Etwas hat hier vorhin gescheppert.../%"
 		],
 		"choices": []
 	},
 
 	"scene1_rvlin_gebüsch_first": {
 		"messages": [
-			"* Rvlin: Ich glaube, ich habe dort etwas gesehen.../",
-			"* Rvlin: Aber ich trau mich nicht dahin, da könnten Zecken sein./%"
+			"* Revi: Ich glaube, ich habe dort etwas gesehen.../",
+			"* Revi: Aber ich trau mich nicht dahin, da könnten Zecken sein./%"
 		],
 		"choices": []
 	},
 
 	"scene1_rvlin_gebüsch_second": {
 		"messages": [
-			"* Rvlin: Wenn es ein Vogel war, dann muss er echt riesig gewesen sein./",
-			"* Rvlin: Vielleicht meinte Papa genau deshalb, man solle keine fremden Vögel füttern./%"
+			"* Revi: Wenn es ein Vogel war, dann muss er echt riesig gewesen sein./",
+			"* Revi: Vielleicht meinte Papa genau deshalb, man solle keine fremden Vögel füttern./%"
 		],
 		"choices": []
 	},
 
 	"scene1_rvlin_shed_0": {
 		"messages": [
-			"* Rvlin: Ah, Ari! Auch noch keinen gefunden?/",
-			"* Rvlin: Die anderen sind echt gut versteckt.../",
-			"* Rvlin: Lass uns aufteilen und die anderen einzeln suchen!/%"
+			"* Revi: Ah, Ari! Auch noch keinen gefunden?/",
+			"* Revi: Die anderen sind echt gut versteckt.../",
+			"* Revi: Lass uns aufteilen und die anderen einzeln suchen!/%"
 		],
 		"choices": []
 	},
 
 	"scene1_rvlin_shed_1": {
 		"messages": [
-			"* Rvlin: Ah, Ari! Schon jemanden gefunden, was?/%"
+			"* Revi: Ah, Ari! Schon jemanden gefunden, was?/%"
 		],
 		"choices": []
 	},
 
 	"scene1_rvlin_shed_2": {
 		"messages": [
-			"* Rvlin: ARI. WAS MEINST DU, DU WÜRDEST SEHEN, WAS ICH SAGE?/%"
+			"* Revi: ARI. WAS MEINST DU, DU WÜRDEST SEHEN, WAS ICH SAGE?/%"
 		],
 		"choices": []
 	},
 
 	"scene1_rvlin_gerätschuppen_second": {
 		"messages": [
-			"* Rvlin: Hmm.../%"
+			"* Revi: Hmm.../%"
 		],
 		"choices": []
 	},
 
 	"scene1_rvlin_garten_first": {
 		"messages": [
-			"* Rvlin: Mhhhh... Ich liebe den Geruch von frischen Sonnenblumen./",
-			"* Rvlin: Huh? Du spürst den Geruch auch nicht? Komisch.../",
+			"* Revi: Mhhhh... Ich liebe den Geruch von frischen Sonnenblumen./",
+			"* Revi: Huh? Du spürst den Geruch auch nicht? Komisch.../",
 			"\\C2"
 		],
 		"choices": [
@@ -276,24 +276,24 @@ const DIALOGUES := {
 
 	"scene1_rvlin_garten_auch": {
 		"messages": [
-			"* Rvlin: Ah, äh... Die anderen meinten alle das selbe./",
-			"* Rvlin: Vielleicht bin ich besonders, haha./%"
+			"* Revi: Ah, äh... Die anderen meinten alle das selbe./",
+			"* Revi: Vielleicht bin ich besonders, haha./%"
 		],
 		"choices": []
 	},
 
 	"scene1_rvlin_garten_second": {
 		"messages": [
-			"* Rvlin: Die eine Sonnenblume da vorne ist die Größte von allen, wie ein Beschützer./",
-			"* Rvlin: Irgendwann will ich auch so etwas sein./",
-			"* Rvlin: Also nicht der Größte, aber wenigstens ein Beschützer, haha./%"
+			"* Revi: Die eine Sonnenblume da vorne ist die Größte von allen, wie ein Beschützer./",
+			"* Revi: Irgendwann will ich auch so etwas sein./",
+			"* Revi: Also nicht der Größte, aber wenigstens ein Beschützer, haha./%"
 		],
 		"choices": []
 	},
 
 	"scene1_rvlin_baum_first": {
 		"messages": [
-			"* Rvlin: Hmmm... Irgendwie stinkt es hier ein wenig, findest du nicht auch?/",
+			"* Revi: Hmmm... Irgendwie stinkt es hier ein wenig, findest du nicht auch?/",
 			"\\C2"
 		],
 		"choices": [
@@ -310,29 +310,29 @@ const DIALOGUES := {
 	"scene1_rvlin_baum_ja": {
 		"messages": [
 			"* Ari: Ja, aber ein bisschen stinken muss es schon./",
-			"* Rvlin: Fair./%"
+			"* Revi: Fair./%"
 		],
 		"choices": []
 	},
 
 	"scene1_rvlin_baum_nein": {
 		"messages": [
-			"* Rvlin: Interessant... Noch nie hat ein Baum so viel und doch so bisschen gestunken.../%"
+			"* Revi: Interessant... Noch nie hat ein Baum so viel und doch so bisschen gestunken.../%"
 		],
 		"choices": []
 	},
 
 	"scene1_rvlin_baum_second": {
 		"messages": [
-			"* Rvlin: Stinki Stinki, Baumi Baumi, hahaha/%"
+			"* Revi: Stinki Stinki, Baumi Baumi, hahaha/%"
 		],
 		"choices": []
 	},
 
 	"scene1_rvlin_goodbye": {
 		"messages": [
-			"* Rvlin: Also, ich geh dann auch mal weitersuchen!/",
-			"* Rvlin: Man sieht sich!/%"
+			"* Revi: Also, ich geh dann auch mal weitersuchen!/",
+			"* Revi: Man sieht sich!/%"
 		],
 		"choices": []
 	},
@@ -342,14 +342,14 @@ const DIALOGUES := {
 	
 	"scene1_stage4_rvlin_final": {
 		"messages": [
-			"* Rvlin: Juhu, wir haben sie alle gefunden! Danke für deine Hilfe Ari!/",
-			"* Rvlin: Noch eine Runde jungs?/",
+			"* Revi: Juhu, wir haben sie alle gefunden! Danke für deine Hilfe Ari!/",
+			"* Revi: Noch eine Runde jungs?/",
 			"* Kind: Boah und ich dachte ihr findet mich nie!/",
 			"* Kind: Bro dein Versteck hätte selbst eine Kartoffel aufspüren können/",
 			"* Kind: Ja, aber du hast selbst die ganze Zeit gelacht!/",
 			"* Kind: Ey, ich hab euch schon von Weitem gehört!/",
 			"* Kind: Nächstes Mal verstecke ich mich viel besser!/",
-			"* Rvlin: Haha, dann wird die nächste Runde spannend!/%"
+			"* Revi: Haha, dann wird die nächste Runde spannend!/%"
 		],
 		"speaker_nodes": [
 			"Rvlin_seeker",
@@ -417,11 +417,11 @@ const DIALOGUES := {
 
 	"scene1_stage4_farewell": {
 		"messages": [
-			"* Rvlin: Danke für die Hilfe, Ari./",
-			"* Rvlin: Du bist echt ein guter Freund/",
-			"* Rvlin: Ohne dich hätte es wirklich noch Ewigkeiten gehen können./",
+			"* Revi: Danke für die Hilfe, Ari./",
+			"* Revi: Du bist echt ein guter Freund/",
+			"* Revi: Ohne dich hätte es wirklich noch Ewigkeiten gehen können./",
 			"/",
-			"* Rvlin: Lass für immer beste Freunde bleiben!/%"
+			"* Revi: Lass für immer beste Freunde bleiben!/%"
 		],
 		"speaker_nodes": [
 			"Rvlin_seeker",
@@ -451,11 +451,11 @@ const DIALOGUES := {
 
 	"scene1_rvlin_found": {
 		"messages": [
-			"* Rvlin: Oh!/",
-			"* Rvlin: Ich wusste es doch!/",
-			"* Rvlin: Haha, naja, dein Sieg./",
-			"* Rvlin: Probieren über Studieren, wie man es eben so schön sagt!/",
-			"* Rvlin: Aber keine Sorge! I-Ich hol dich noch auf!/%"
+			"* Revi: Oh!/",
+			"* Revi: Ich wusste es doch!/",
+			"* Revi: Haha, naja, dein Sieg./",
+			"* Revi: Probieren über Studieren, wie man es eben so schön sagt!/",
+			"* Revi: Aber keine Sorge! I-Ich hol dich noch auf!/%"
 		],
 		"choices": []
 	},
@@ -479,7 +479,7 @@ const DIALOGUES := {
 
 	"scene1_tv_silence": {
 		"messages": [
-			"* Rvlin: Ich habs euch doch gesagt!/%"
+			"* Revi: Ich habs euch doch gesagt!/%"
 		],
 		"speaker_nodes": ["Rvlin_seeker"],
 		"choices": []
@@ -517,8 +517,8 @@ const DIALOGUES := {
 			"* Kind: Waaas?! Das ist ja wirklich limitiert!/",
 			"* Kind: Revi!/",
 			"* Kind: Du hast doch so ein Pack gekauft!/",
-			"* Rvlin: Haha, nein, es wurde mir vor der Nase weggeschnappt./",
-			"* Rvlin: Wenn man es nicht direkt beim ersten Blick kauft, ist es futsch/",
+			"* Revi: Haha, nein, es wurde mir vor der Nase weggeschnappt./",
+			"* Revi: Wenn man es nicht direkt beim ersten Blick kauft, ist es futsch/",
 			"* Kind: Oh... Das tut mir leid/%"
 		],
 		"speaker_nodes": [

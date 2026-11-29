@@ -406,12 +406,13 @@ func _walk_to(
 				return false
 
 
-		if dialogue_box.active or bool(
-			room.get("inspection_running")
-		):
 
+			if dialogue_box.active or bool(
+				room.get("inspection_running")
+			):
 				rvlin.velocity = Vector2.ZERO
 				continue
+
 
 			var previous := rvlin.global_position
 
@@ -516,7 +517,11 @@ func _run_patrol(token: int, exit_first: bool) -> void:
 		var delta: float = get_physics_process_delta_time()
 
 		# Kein Patrouillieren waehrend Dialogen.
-		if dialogue_box.active:
+
+		if dialogue_box.active or bool(
+			room.get("inspection_running")
+		):
+
 			rvlin.velocity = Vector2.ZERO
 			offscreen_elapsed = 0.0
 			continue

@@ -446,7 +446,7 @@ func _on_writer_message_started(
 
 		var message := messages[message_index]
 
-		if message.begins_with("* Rvlin:"):
+		if message.begins_with("* Revi:"):
 			actor_id = "Rvlin_seeker"
 
 	var actor: Node2D = null

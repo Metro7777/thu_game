@@ -459,6 +459,29 @@ func _on_writer_message_started(
 	elif is_instance_valid(interaction_actor):
 		actor = interaction_actor
 
+
+	if is_instance_valid(actor):
+		var should_face_ari := (
+			actor == interaction_actor
+			or current_dialogue_id.begins_with(
+				"scene1_rvlin_"
+			)
+		)
+
+		if should_face_ari:
+			var ari := (
+				get_tree().get_first_node_in_group(
+					"player"
+				) as Node2D
+			)
+
+			if ari != null:
+				WalkingAnimator.face_actor(
+					actor,
+					ari.global_position
+				)
+
+
 	_shake_actor(actor)
 
 

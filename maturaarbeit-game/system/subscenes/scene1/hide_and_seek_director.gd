@@ -4,13 +4,17 @@ const STAGE_ADDRESS := "stage:hide_and_seek"
 
 const REQUIRED_HIDERS := 3
 
-const HIDER_IDS := [
-	"Hider1",
-	"Hider2",
-	"Hider3",
-	"Hider4",
-	"Hider5"
-]
+
+const HIDING_SPOTS := {
+	"Hider1": "mülltonne",
+	"Hider2": "gebüsch",
+	"Hider3": "geräteschuppen",
+	"Hider4": "garten",
+	"Hider5": "baum"
+}
+
+const HIDING_INTERACTION_RADIUS := 42.0
+
 
 # Spaeter auf false setzen, wenn die
 # Versteck-Objekte implementiert werden.
@@ -199,22 +203,65 @@ func _ready() -> void:
 # HIDER INITIALIZATION
 # ==========================================
 
+
 func _setup_hiders() -> void:
+	hider_interactions.clear()
+
 	for hider_name in HIDER_IDS:
 		var hider_id := String(hider_name)
 
-		var interaction := get_node_or_null(
-			"Actors/%s/InteractionArea" % hider_id
-		) as Interactable
+		var hider := get_node_or_null(
+			"Actors/%s" % hider_id
+		) as CharacterBody2D
 
-		if interaction == null:
+		var marker := get_node_or_null(
+			"Marker/%s" % HIDING_SPOTS[hider_id]
+		) as Marker2D
+
+		if hider == null or marker == null:
 			push_error(
-				"[HIDE N SEEK] Missing InteractionArea: %s"
+				"[HIDE N SEEK] Missing hider or spot: %s"
 				% hider_id
 			)
 			continue
 
-		hider_interactions[hider_id] = interaction
+		# Ursprüngliche NPC-Interaktion deaktivieren.
+
+		var old_interaction := (
+			hider.get_node_or_null("InteractionArea")
+			as Interactable
+		)
+
+		if old_interaction != null:
+			old_interaction.set_interaction_enabled(false)
+
+		# Hider an seinem Versteck positionieren.
+
+		hider.global_position = marker.global_position
+		hider.velocity = Vector2.ZERO
+
+		hider.hide()
+
+		hider.collision_layer = 0
+		hider.collision_mask = 0
+
+		# Interaktion gehört nun zum Versteck
+		# und nicht mehr zum versteckten NPC.
+
+		var interaction := Interactable.new()
+
+		interaction.name = "HideoutInteraction"
+		interaction.collision_layer = 0
+		interaction.collision_mask = 1
+
+		var shape := CircleShape2D.new()
+		shape.radius = HIDING_INTERACTION_RADIUS
+
+		var collision := CollisionShape2D.new()
+		collision.shape = shape
+
+		interaction.add_child(collision)
+		marker.add_child(interaction)
 
 		interaction.set_interaction_enabled(false)
 
@@ -222,10 +269,13 @@ func _setup_hiders() -> void:
 			_on_hider_interacted.bind(hider_id)
 		)
 
+		hider_interactions[hider_id] = interaction
+
 	print(
-		"[HIDE N SEEK] Registered %d hiders."
+		"[HIDE N SEEK] Registered %d hiding spots."
 		% hider_interactions.size()
 	)
+
 
 
 # ==========================================
@@ -384,8 +434,29 @@ func register_hider_found(hider_id: String) -> void:
 		"Actors/%s" % hider_id
 	) as CharacterBody2D
 
+
 	if hider != null:
+		var reveal := get_node_or_null(
+			"Marker/%s/Reveal" % HIDING_SPOTS[hider_id]
+		) as Marker2D
+
+		if reveal != null:
+			hider.global_position = reveal.global_position
+		else:
+			push_warning(
+				"[HIDE N SEEK] Missing Reveal marker: %s"
+				% hider_id
+			)
+
+		hider.show()
+
+		WalkingAnimator.face_actor(
+			hider,
+			ari.global_position
+		)
+
 		party_follow.add_follower(hider)
+
 
 	print(
 		"[HIDE N SEEK] FOUND: %s"

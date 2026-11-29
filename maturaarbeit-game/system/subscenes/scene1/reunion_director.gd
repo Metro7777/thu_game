@@ -674,6 +674,8 @@ func _place_remaining_hiders() -> void:
 		hider.global_position = (
 			final_point.global_position + offset
 		)
+		hider.show()
+
 
 		hider.collision_layer = 0
 		hider.collision_mask = 0
@@ -837,6 +839,7 @@ func snap_circle_for_dev() -> bool:
 		var npc := participants[i]
 		npc.velocity = Vector2.ZERO
 		npc.global_position = target
+		npc.show()
 		WalkingAnimator.face_actor(npc, center)
 
 	WalkingAnimator.face_actor(ari, center)

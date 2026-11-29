@@ -1156,6 +1156,7 @@ func _station_ending() -> void:
 
 	await _station_blackout()
 	
+
 func _station_blackout() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "StationBlackout"
@@ -1182,13 +1183,24 @@ func _station_blackout() -> void:
 
 	await fade.finished
 
-	# Dialogbox erst unter der Schwarzblende schliessen.
 	dialogue_box.writer._finish()
 
 	await get_tree().process_frame
 
-	# Dev-Menü weiterhin über dem Schwarzbild anzeigen.
-	original_dialogue_layer = dialogue_box.layer
-	dialogue_box.layer = 131
+	await get_tree().create_timer(0.8).timeout
 
-	print("[STATION] Ready for train interior.")
+	var main := get_tree().current_scene
+
+	# Schwarzblende muss Roomwechsel überleben.
+	layer.reparent(main)
+
+	print(
+		"[%s] [STATION] Departure completed."
+		% Time.get_time_string_from_system()
+	)
+
+	main.call_deferred(
+		"enter_scene4_finale",
+		layer,
+		black
+	)

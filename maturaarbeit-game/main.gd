@@ -1078,3 +1078,67 @@ func enter_scene4_station(
 
 	print("[SCENE 4] Station entered.")
 	
+
+func enter_scene4_finale(
+	black_layer: CanvasLayer,
+	black: ColorRect
+) -> void:
+	if subscene_transitioning:
+		return
+
+	var finale := load(
+		"res://Levels/room_4_2.tscn"
+	) as PackedScene
+
+	if finale == null:
+		push_error(
+			"[%s] [FINALE] Room could not be loaded."
+			% Time.get_time_string_from_system()
+		)
+
+		black_layer.queue_free()
+		return
+
+	subscene_transitioning = true
+
+	ari.request_movement_lock(
+		&"finale_transition"
+	)
+
+	_log_subscene(
+		"Transition: Station -> Finale"
+	)
+
+	finish_subscene("station")
+
+	await level_loader.load_room(
+		finale,
+		&"default"
+	)
+
+	await get_tree().process_frame
+
+	active_subscene_id = "finale"
+
+	subscene_start_requested.emit("finale")
+
+	var fade := create_tween()
+
+	fade.tween_property(
+		black,
+		"color:a",
+		0.0,
+		1.5
+	)
+
+	await fade.finished
+
+	black_layer.queue_free()
+
+	ari.release_movement_lock(
+		&"finale_transition"
+	)
+
+	subscene_transitioning = false
+
+	_log_subscene("Finale entered.")

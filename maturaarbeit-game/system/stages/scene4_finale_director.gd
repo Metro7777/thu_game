@@ -7,6 +7,21 @@ const TRAIN := preload(
 	"res://textures/credits/train_above_behind.png"
 )
 
+const WRITER_SCENE := preload(
+	"res://system/dialogue/DialogueWriter.tscn"
+)
+
+@export var finale_title := "THU GAME"
+
+@export var finale_music: AudioStream = preload(
+	"res://audio/music/there_was_nothing.mp3"
+)
+
+@export var finale_music_volume := -16.0
+
+var finale_music_player: AudioStreamPlayer
+var ending_started := false
+
 const TREES: Array[Texture2D] = [
 	preload("res://textures/credits/best_i_can_do_is_tree.png"),
 	preload("res://textures/credits/goner_palm.png"),
@@ -133,10 +148,40 @@ func _on_subscene_started(
 
 	running = true
 
+	_start_finale_music()
+
 	call_deferred("_run_final_dialogue")
 
-	print("[FINALE] The final ride started.")
+	_log_finale("The final ride started.")
 
+func _start_finale_music() -> void:
+	if finale_music == null:
+		return
+
+	finale_music_player = AudioStreamPlayer.new()
+
+	var stream := finale_music.duplicate() as AudioStream
+
+	if stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
+
+	finale_music_player.stream = stream
+	finale_music_player.volume_db = -60.0
+
+	add_child(finale_music_player)
+
+	finale_music_player.play()
+
+	var fade := create_tween()
+
+	fade.tween_property(
+		finale_music_player,
+		"volume_db",
+		finale_music_volume,
+		2.5
+	)
+
+	_log_finale("Music started.")
 
 # ==========================================
 # TRAIN
@@ -1025,7 +1070,256 @@ func _run_final_dialogue() -> void:
 
 	dialogue_completed = true
 
-	print("[FINALE] IV dialogue completed.")
+	_log_finale("IV dialogue completed.")
+
+	await _run_finale_ending()
+	
+
+func _run_finale_ending() -> void:
+	if ending_started:
+		return
+
+	ending_started = true
+
+	var main := get_tree().current_scene
+
+	main.set("subscene_transitioning", true)
+
+	# Auf vollständigen Sonnenaufgang warten.
+	while skyline_progress < 0.999:
+		await get_tree().process_frame
+
+	_log_finale("Tigergard fully revealed.")
+
+	await get_tree().create_timer(2.0).timeout
+
+	# ======================================
+	# ZUG VERSCHWINDET RICHTUNG TIGERGARD
+	# ======================================
+
+	var train := get_node(
+		"FinaleTrain"
+	) as Sprite2D
+
+	var vanishing_point := Vector2(
+		160.0,
+		horizon
+	)
+
+	var final_scale := 0.03
+
+	var departure := create_tween()
+	departure.set_parallel(true)
+
+	departure.tween_property(
+		train,
+		"scale",
+		Vector2.ONE * final_scale,
+		5.0
+	).set_trans(Tween.TRANS_SINE).set_ease(
+		Tween.EASE_IN_OUT
+	)
+
+	departure.tween_property(
+		train,
+		"position",
+		vanishing_point * (1.0 - final_scale),
+		5.0
+	).set_trans(Tween.TRANS_SINE).set_ease(
+		Tween.EASE_IN_OUT
+	)
+
+	departure.tween_property(
+		train,
+		"modulate:a",
+		0.0,
+		1.0
+	).set_delay(4.0)
+
+	await departure.finished
+
+	train.hide()
+
+	_log_finale("Train reached the horizon.")
+
+	# ======================================
+	# TITEL
+	# ======================================
+
+	var layer := CanvasLayer.new()
+	layer.name = "FinaleEnding"
+	layer.layer = 130
+
+	add_child(layer)
+
+	var title := Label.new()
+
+	title.text = finale_title
+	title.position = Vector2(0, 20)
+	title.size = Vector2(320, 60)
+
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	title.add_theme_font_override(
+		"font",
+		DialogueWriter.DIALOGUE_FONT
+	)
+
+	title.add_theme_font_size_override(
+		"font_size",
+		28
+	)
+
+	title.add_theme_color_override(
+		"font_color",
+		Color("#FFF7E5")
+	)
+
+	title.add_theme_color_override(
+		"font_shadow_color",
+		Color("#302238")
+	)
+
+	title.add_theme_constant_override(
+		"shadow_offset_x",
+		2
+	)
+
+	title.add_theme_constant_override(
+		"shadow_offset_y",
+		2
+	)
+
+	title.modulate.a = 0.0
+
+	layer.add_child(title)
+
+	var title_fade := create_tween()
+
+	title_fade.tween_property(
+		title,
+		"modulate:a",
+		1.0,
+		2.5
+	)
+
+	await title_fade.finished
+
+	_log_finale("Title revealed.")
+
+	await get_tree().create_timer(4.0).timeout
+
+	# ======================================
+	# SCHWARZBLENDE
+	# ======================================
+
+	var black := ColorRect.new()
+
+	black.size = Vector2(320, 240)
+	black.color = Color(0, 0, 0, 0)
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	layer.add_child(black)
+
+	var fade := create_tween()
+	fade.set_parallel(true)
+
+	fade.tween_property(
+		black,
+		"color:a",
+		1.0,
+		3.0
+	)
+
+	if is_instance_valid(finale_music_player):
+		fade.tween_property(
+			finale_music_player,
+			"volume_db",
+			-60.0,
+			3.0
+		)
+
+	await fade.finished
+
+	if is_instance_valid(finale_music_player):
+		finale_music_player.stop()
+
+	running = false
+
+	_log_finale("Final blackout.")
+
+	await get_tree().create_timer(2.0).timeout
+
+	# ======================================
+	# ZURÜCK ZUR REALITÄT
+	# ======================================
+
+	var writer := (
+		WRITER_SCENE.instantiate()
+		as DialogueWriter
+	)
+
+	layer.add_child(writer)
+
+	writer.z_index = 10
+
+	writer.position = Vector2(
+		0,
+		roundf(
+			120.0
+			+ (
+				DialogueWriter.DIALOGUE_FONT.get_ascent(
+					DialogueWriter.FONT_SIZE
+				)
+				- DialogueWriter.DIALOGUE_FONT.get_descent(
+					DialogueWriter.FONT_SIZE
+				)
+			) * 0.5
+		)
+	)
+
+	writer.charline = 33
+	writer.center_each_line = true
+	writer.skippable = false
+	writer.custom_rate_multiplier = 5.0
+	writer.default_color = Color.WHITE
+
+	writer.custom_blip = Callable(
+		self,
+		"_play_iv_blip"
+	)
+
+	var messages: Array[String] = [
+		"\\acZurück zur Realität./%"
+	]
+
+	_log_finale("Final message started.")
+
+	writer.start(messages)
+
+	await writer.finished
+
+	writer.hide()
+
+	await get_tree().create_timer(1.0).timeout
+
+	main.call("finish_subscene", "finale")
+
+	_log_finale("Demo completed. Exiting game.")
+
+	get_tree().quit()
+
+func _log_finale(message: String) -> void:
+	print(
+		"[%s] [FINALE] %s"
+		% [
+			Time.get_time_string_from_system(),
+			message
+		]
+	)
 
 func _center_finale_text(
 	_message_index: int

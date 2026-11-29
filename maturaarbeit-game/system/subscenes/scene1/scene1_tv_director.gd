@@ -15,8 +15,8 @@ const MOTHER_TEXTURE: Texture2D = preload(
 	"res://textures/sprites/mother.png"
 )
 
-const CAR_TEXTURE: Texture2D = preload(
-	"res://textures/other/car.png"
+const CAR_RIDE := preload(
+	"res://system/scene1/environment/city_car_ride.gd"
 )
 
 const MOTHER_SPEED := 160.0
@@ -708,41 +708,47 @@ func receive_choice_packet(packet: Dictionary) -> void:
 # ==========================================
 
 
+
 func _show_car_cutscene() -> void:
 	# Der Kindergarten ist bereits schwarz.
-	# Jetzt erscheint die Auto-Grafik.
 
 	var car_layer := CanvasLayer.new()
+	car_layer.name = "CarRideLayer"
 	car_layer.layer = 101
 	add_child(car_layer)
 
-	var car_image := TextureRect.new()
-	car_image.name = "CarCutscene"
-	car_image.texture = CAR_TEXTURE
-	car_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	car_image.stretch_mode = TextureRect.STRETCH_SCALE
-	car_image.modulate.a = 0.0
-	car_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Pseudo-3D-Stadtfahrt
 
-	car_layer.add_child(car_image)
+	var car_view := CAR_RIDE.new()
+	car_view.name = "CityCarRide"
+	car_layer.add_child(car_view)
 
-	car_image.set_anchors_and_offsets_preset(
-		Control.PRESET_FULL_RECT
-	)
+	# Schwarzblende
+
+	var cover := ColorRect.new()
+	cover.size = Vector2(320, 240)
+	cover.color = Color.BLACK
+	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	car_layer.add_child(cover)
 
 	var reveal := create_tween()
 
 	reveal.tween_property(
-		car_image,
-		"modulate:a",
-		1.0,
+		cover,
+		"color:a",
+		0.0,
 		0.6
 	)
 
 	await reveal.finished
 
+	cover.queue_free()
+
 	if not is_inside_tree():
 		return
+
+	# Bestehendes Dialogsystem
 
 	original_dialogue_layer = dialogue_box.layer
 	dialogue_box.layer = 102
@@ -782,7 +788,6 @@ func _show_car_cutscene() -> void:
 			"res://Levels/room_2_0.tscn",
 			&"default"
 		)
-
 
 
 func _exit_tree() -> void:

@@ -173,7 +173,7 @@ func _input(event: InputEvent) -> void:
 			if not key.shift_pressed:
 				return
 
-			_dev_start_electronics(true)
+			_dev_start_zoomtest()
 
 		KEY_0:
 			if not key.shift_pressed:
@@ -822,13 +822,35 @@ func _on_argument_battle_finished(
 # ==========================================
 
 
-func _dev_start_electronics(
-	calculator_mode: bool = false
-) -> void:
+
+func _dev_start_zoomtest() -> void:
 	if not GameConfig.dev_mode:
 		return
 
-	_open_electronics(calculator_mode)
+	if dialogue_box.active or subscene_transitioning:
+		return
+
+	if is_instance_valid(electronics_layer):
+		return
+
+	if is_instance_valid(argument_battle_layer):
+		return
+
+	if has_node("ZoomTest"):
+		return
+
+	var zoom_script := load(
+		"res://objects/dev/zoom_test.gd"
+	) as Script
+
+	if zoom_script == null:
+		push_warning("[ZOOMTEST] Script not found.")
+		return
+
+	var zoom_test := zoom_script.new() as CanvasLayer
+	zoom_test.name = "ZoomTest"
+
+	add_child(zoom_test)
 
 
 func start_story_electronics(

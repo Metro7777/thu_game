@@ -2,6 +2,15 @@ extends CharacterBody2D
 
 @export var speed: float = 180.0
 
+const MOVE_DIRECTIONS := {
+	&"move_left": Vector2i.LEFT,
+	&"move_right": Vector2i.RIGHT,
+	&"move_up": Vector2i.UP,
+	&"move_down": Vector2i.DOWN
+}
+
+var held_move_actions: Array[StringName] = []
+
 var movement_locks: Dictionary = {}
 var facing_direction := Vector2i.DOWN
 var screen_bounds_enabled := false
@@ -30,22 +39,18 @@ func request_movement_lock(source: StringName) -> void:
 func release_movement_lock(source: StringName) -> void:
 	movement_locks.erase(source)
 
+
 func _input(event: InputEvent) -> void:
-	if not movement_locks.is_empty():
-		return
+	for action in MOVE_DIRECTIONS:
+		if event.is_action_pressed(action):
+			if not held_move_actions.has(action):
+				held_move_actions.append(action)
 
-	if event.is_action_pressed("move_left"):
-		facing_direction = Vector2i.LEFT
+		elif event.is_action_released(action):
+			if not Input.is_action_pressed(action):
+				held_move_actions.erase(action)
 
-	elif event.is_action_pressed("move_right"):
-		facing_direction = Vector2i.RIGHT
 
-	elif event.is_action_pressed("move_up"):
-		facing_direction = Vector2i.UP
-
-	elif event.is_action_pressed("move_down"):
-		facing_direction = Vector2i.DOWN
-		
 
 func _physics_process(_delta: float) -> void:
 	if not movement_locks.is_empty():
@@ -59,26 +64,30 @@ func _physics_process(_delta: float) -> void:
 		"move_up",
 		"move_down"
 	)
+
+	# Eingabestatus synchronisieren.
+	for action in MOVE_DIRECTIONS:
+		if Input.is_action_pressed(action):
+			if not held_move_actions.has(action):
+				held_move_actions.append(action)
+		else:
+			held_move_actions.erase(action)
+
+	# Älteste aktive Bewegungsrichtung bevorzugen.
 	if not dir.is_zero_approx():
-		var x := int(signf(dir.x))
-		var y := int(signf(dir.y))
+		for action in held_move_actions:
+			var direction: Vector2i = MOVE_DIRECTIONS[action]
 
-		if x == 0:
-			facing_direction = Vector2i(0, y)
-
-		elif y == 0:
-			facing_direction = Vector2i(x, 0)
-
-		elif (
-			facing_direction != Vector2i(x, 0)
-			and facing_direction != Vector2i(0, y)
-		):
-			facing_direction = Vector2i(x, 0)
+			if dir.dot(Vector2(direction)) > 0.0:
+				facing_direction = direction
+				break
 
 	velocity = dir * speed
+
 	move_and_slide()
+
 	global_position = global_position.round()
-	
+
 	if screen_bounds_enabled:
 		global_position = Vector2(
 			clampf(

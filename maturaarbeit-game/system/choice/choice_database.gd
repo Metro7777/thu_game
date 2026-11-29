@@ -87,7 +87,7 @@ const CHOICES := {
 			{
 				"from": "choice:dev_shortcut",
 				"to": "dev",
-				"action": "start_electronics"
+				"action": "start_zoomtest"
 			}
 		]
 

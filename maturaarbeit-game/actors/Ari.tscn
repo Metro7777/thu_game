@@ -1,7 +1,8 @@
 [gd_scene format=3 uid="uid://ourrvophr6ve"]
 
 [ext_resource type="Script" uid="uid://rdl4u5qk1n3c" path="res://actors/Ari.gd" id="1_ari"]
-[ext_resource type="Texture2D" uid="uid://bjrvc4jand1c2" path="res://textures/sprites/ari_idle.png" id="2_ari"]
+[ext_resource type="Texture2D" uid="uid://byauym6sk47n8" path="res://textures/sprites/ari_spritesheet.png" id="2_gw8ou"]
+[ext_resource type="Script" uid="uid://b41ym07tbjy8c" path="res://system/animation/walking_animator.gd" id="3_gw8ou"]
 [ext_resource type="Script" uid="uid://ca5wqm18tq3w2" path="res://system/camera/camera_controller.gd" id="3_ymj2v"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ari"]
@@ -11,11 +12,16 @@ size = Vector2(16, 7.9)
 script = ExtResource("1_ari")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=20213475]
-position = Vector2(0, -20)
-texture = ExtResource("2_ari")
+position = Vector2(0, -17)
+texture = ExtResource("2_gw8ou")
+hframes = 3
+vframes = 4
+frame = 1
+script = ExtResource("3_gw8ou")
+use_actor_facing = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=298996940]
-position = Vector2(0, -4)
+position = Vector2(0, -2)
 shape = SubResource("RectangleShape2D_ari")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1516250379]

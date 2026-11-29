@@ -185,6 +185,12 @@ func _run_station() -> void:
 
 	await _walk_upstairs()
 
+	var additions := get_parent().get_node(
+		"BahnsteigAdditions"
+	) as Sprite2D
+
+	additions.z_index = -1
+
 	platform_ready = true
 	station_rain.call(
 		"fade_rain_to",

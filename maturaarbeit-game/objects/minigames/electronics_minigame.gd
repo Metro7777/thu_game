@@ -1,7 +1,6 @@
 
-extends Control
+extends "res://objects/minigames/electronics_board_base.gd"
 
-signal finished
 
 const MODULES := "res://textures/electromodules/"
 
@@ -10,8 +9,6 @@ const BULB_OFF := preload(MODULES + "bulb_off.png")
 const BULB_ON := preload(MODULES + "bulb_on.png")
 const SWITCH_ON := preload(MODULES + "switch_on.png")
 
-const CABLE_BORDER := Color("#922b2b")
-const CABLE_INSIDE := Color("#ac3232")
 
 const PORT_DIRECTIONS := {
 	"l": Vector2.LEFT,
@@ -27,16 +24,7 @@ enum DragType {
 	CABLE
 }
 
-@export_group("Cursor")
-@export var cursor_speed := 150.0
-@export var cursor_start_speed := 40.0
-@export var cursor_acceleration_time := 0.3
-@export var interaction_distance := 10.0
-@export var snap_distance := 14.0
 
-@export_group("Selection animation")
-@export var selection_scale := 1.10
-@export var selection_pulse_speed := 2.0
 
 @export_group("Inventory")
 @export var battery_home := Vector2(-65, 77)
@@ -50,8 +38,6 @@ enum DragType {
 
 @onready var background: Sprite2D = $Background
 @onready var cables: Node2D = $Cables
-@onready var components: Node2D = $Components
-@onready var inventory: Control = $Inventory
 
 @onready var battery_back: Sprite2D = $Components/BatteryHolderBack
 @onready var battery_front: Sprite2D = $Components/BatteryHolderFront
@@ -77,13 +63,9 @@ var switch_negative: Marker2D
 var parts_announced := false
 var battery: Sprite2D
 var bulb: Sprite2D
-var cursor: Node2D
-var story_handler: Callable
-var story_busy := false
 var cursor_position := Vector2.ZERO
 var cursor_hold_time := 0.0
 var previous_direction := Vector2.ZERO
-var pulse_time := 0.0
 
 var battery_placed := false
 var bulb_placed := false
@@ -160,23 +142,9 @@ func _disable_minigame() -> void:
 
 
 
-func _story_event(event: String) -> bool:
-	if not story_handler.is_valid():
-		return false
-
-	story_busy = true
-
-	var result: Variant = await story_handler.call(
-		event,
-		self
-	)
-
-	story_busy = false
-
-	return bool(result)
 
 # ==========================================
-# MODULAR PORT SYSTEM
+# PORTS / CABLE ROUTING
 # ==========================================
 
 func _collect_ports(parent: Node) -> void:
@@ -269,28 +237,6 @@ func _port_direction(port: Marker2D) -> Vector2:
 	)
 
 
-func _is_positive(port: Marker2D) -> bool:
-	return String(port.name).begins_with(
-		"PortPositive_"
-	)
-
-
-func _is_negative(port: Marker2D) -> bool:
-	return String(port.name).begins_with(
-		"PortNegative_"
-	)
-
-
-func _point(node: Node2D) -> Vector2:
-	return components.to_local(
-		node.global_position
-	).round()
-
-
-# ==========================================
-# CABLE WAYPOINT SYSTEM
-# ==========================================
-
 func _collect_waypoints(parent: Node) -> void:
 	for child in parent.get_children():
 		if child is Node2D:
@@ -301,31 +247,6 @@ func _collect_waypoints(parent: Node) -> void:
 				waypoints.append(point)
 
 		_collect_waypoints(child)
-
-
-func _axis_direction(
-	from: Vector2,
-	to: Vector2
-) -> Vector2:
-	var difference := to - from
-
-	if difference == Vector2.ZERO:
-		return Vector2.ZERO
-
-	if difference.x == 0.0:
-		return Vector2(
-			0,
-			signf(difference.y)
-		)
-
-	if difference.y == 0.0:
-		return Vector2(
-			signf(difference.x),
-			0
-		)
-
-	# Diagonale Verbindung nicht erlaubt.
-	return Vector2.ZERO
 
 
 func _find_route(
@@ -445,10 +366,6 @@ func _find_route(
 	return PackedVector2Array(reversed_route)
 
 
-# ==========================================
-# CIRCUIT SETUP
-# ==========================================
-
 func _create_circuit() -> bool:
 	# Batterie -> Schalter
 	var first_route := _find_route(
@@ -503,10 +420,6 @@ func _create_circuit() -> bool:
 
 	return true
 
-
-# ==========================================
-# CABLE RENDERING
-# ==========================================
 
 func _create_wire() -> Array[Line2D]:
 	var border := Line2D.new()
@@ -627,35 +540,11 @@ func _connect_cable() -> void:
 	_set_wire_points(loose_wire, route)
 
 
+
+
 # ==========================================
-# INVENTORY
+# COMPONENTS / CURSOR
 # ==========================================
-
-func _create_inventory() -> void:
-	inventory.position = Vector2(-144, 40)
-	inventory.size = Vector2(289, 76)
-	inventory.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var panel := Panel.new()
-
-	panel.size = Vector2(289, 76)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var style := StyleBoxFlat.new()
-
-	style.bg_color = Color.BLACK
-	style.border_color = Color.WHITE
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(4)
-	style.anti_aliasing = false
-
-	panel.add_theme_stylebox_override(
-		"panel",
-		style
-	)
-
-	inventory.add_child(panel)
-
 
 func _create_components() -> void:
 	battery = Sprite2D.new()
@@ -675,10 +564,6 @@ func _create_components() -> void:
 	components.add_child(bulb)
 
 
-# ==========================================
-# CURSOR
-# ==========================================
-
 func _create_cursor() -> void:
 	cursor = Node2D.new()
 
@@ -694,55 +579,15 @@ func _create_cursor() -> void:
 	cursor.queue_redraw()
 
 
-
 func _draw_cursor() -> void:
-	if dragging == DragType.CABLE:
-		var pulse := _get_selection_scale()
-
-		var outer := 5.0 * pulse
-		var inner := 3.0 * pulse
-
-		cursor.draw_rect(
-			Rect2(
-				Vector2(-outer, -outer) * 0.5,
-				Vector2(outer, outer)
-			),
-			CABLE_BORDER
-		)
-
-		cursor.draw_rect(
-			Rect2(
-				Vector2(-inner, -inner) * 0.5,
-				Vector2(inner, inner)
-			),
-			CABLE_INSIDE
-		)
-
-		return
-
-	# Normaler Cursor: schwarzer Rand
-	cursor.draw_rect(
-		Rect2(-4, -1, 9, 3),
-		Color.BLACK
-	)
-
-	cursor.draw_rect(
-		Rect2(-1, -4, 3, 9),
-		Color.BLACK
-	)
-
-	# Weisses Fadenkreuz
-	cursor.draw_rect(
-		Rect2(-3, 0, 7, 1),
-		Color.WHITE
-	)
-
-	cursor.draw_rect(
-		Rect2(0, -3, 1, 7),
-		Color.WHITE
-	)
+	_draw_board_cursor(dragging == DragType.CABLE)
 
 
+
+
+# ==========================================
+# PLAYER INPUT / COMPONENT PLACEMENT
+# ==========================================
 
 func _physics_process(delta: float) -> void:
 	if story_busy:
@@ -809,17 +654,6 @@ func _physics_process(delta: float) -> void:
 	cursor.queue_redraw()
 
 
-
-func _get_selection_scale() -> float:
-	var wave := (
-		1.0 - cos(
-			pulse_time * TAU * selection_pulse_speed
-		)
-	) * 0.5
-
-	return lerpf(1.0, selection_scale, wave)
-
-
 func _update_held_component() -> void:
 	var held_position := cursor.position.round()
 	var pulse := _get_selection_scale()
@@ -837,11 +671,6 @@ func _update_held_component() -> void:
 			cable_end = held_position
 			_update_loose_wire()
 
-
-
-# ==========================================
-# INPUT
-# ==========================================
 
 func _input(event: InputEvent) -> void:
 	if story_busy:
@@ -868,7 +697,6 @@ func _input(event: InputEvent) -> void:
 			return
 
 		_interact()
-
 
 
 func _interact() -> void:
@@ -905,21 +733,6 @@ func _interact() -> void:
 	cursor.queue_redraw()
 
 
-
-func _sprite_hit(sprite: Sprite2D) -> bool:
-	var local_cursor := sprite.to_local(
-		cursor.global_position
-	)
-
-	return sprite.get_rect().grow(3.0).has_point(
-		local_cursor
-	)
-
-
-# ==========================================
-# COMPONENT PLACEMENT
-# ==========================================
-
 func _get_slot_position(
 	module: Sprite2D,
 	slot_name: String,
@@ -936,8 +749,6 @@ func _get_slot_position(
 	return components.to_local(
 		module.to_global(fallback)
 	).round()
-
-
 
 
 func _release_component() -> void:
@@ -976,7 +787,6 @@ func _release_component() -> void:
 			await _story_event("lamp_cable")
 
 
-
 func _place_battery() -> void:
 	var target := _get_slot_position(
 		battery_back,
@@ -991,7 +801,6 @@ func _place_battery() -> void:
 	battery_placed = true
 	battery.position = target
 	battery.z_index = 2
-
 
 
 func _place_bulb() -> void:
@@ -1043,12 +852,6 @@ func _place_bulb() -> void:
 	animating = false
 
 
-
-# ==========================================
-# POWER
-# ==========================================
-
-
 func _try_switch() -> void:
 	if not battery_placed:
 		return
@@ -1079,7 +882,6 @@ func _try_switch() -> void:
 
 	finished.emit()
 
-	
 
 func _get_texture_bottom(sprite: Sprite2D) -> float:
 	var rect := sprite.get_rect()

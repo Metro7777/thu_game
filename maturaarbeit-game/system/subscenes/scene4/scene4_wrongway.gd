@@ -30,7 +30,7 @@ var house_door: Sprite2D
 var door_blocker: StaticBody2D
 
 const IVStory = preload(
-	"res://system/stages/scene3_electronics_story.gd"
+	"res://system/dialogue/iv_story.gd"
 )
 
 const IV_PATH := "res://textures/dialogue/innervoice/"
@@ -39,14 +39,6 @@ const CAT_EYES := preload(IV_PATH + "iv_eyes_pupilcat.png")
 const HORROR_MOUTH := preload(IV_PATH + "iv_mouth_horror.png")
 const HORROR_TALK := preload(IV_PATH + "iv_mouth_horror2.png")
 
-const IV_BLIPS: Array[AudioStream] = [
-	preload("res://audio/voices/iv/iv_blip_01.wav"),
-	preload("res://audio/voices/iv/iv_blip_02.wav"),
-	preload("res://audio/voices/iv/iv_blip_03.wav"),
-	preload("res://audio/voices/iv/iv_blip_04.wav"),
-	preload("res://audio/voices/iv/iv_blip_05.wav"),
-	preload("res://audio/voices/iv/iv_blip_06.wav")
-]
 
 const FIRST_WARNINGS: Array[String] = [
 	"Falsche Richtung!",
@@ -114,17 +106,7 @@ func _ready() -> void:
 
 
 func _play_iv_blip() -> void:
-	iv_voice.stream = IV_BLIPS.pick_random()
-
-	iv_voice.pitch_scale = maxf(
-		0.1,
-		voice_pitch + randf_range(
-			-pitch_variation,
-			pitch_variation
-		)
-	)
-
-	iv_voice.play()
+	IVVoice.play(iv_voice, voice_pitch, pitch_variation)
 
 
 # ==========================================

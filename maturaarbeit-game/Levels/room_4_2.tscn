@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://pby8y2dhqy4v"]
 
-[ext_resource type="Script" uid="uid://4y0r5hwam80n" path="res://system/stages/scene4_finale_director.gd" id="1_nbhjh"]
+[ext_resource type="Script" uid="uid://4y0r5hwam80n" path="res://system/subscenes/scene4/scene4_finale_director.gd" id="1_nbhjh"]
 
 [node name="room_4_2" type="Node2D" unique_id=76889716]
 

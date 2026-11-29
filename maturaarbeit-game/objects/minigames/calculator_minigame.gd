@@ -1,7 +1,6 @@
 
-extends Control
+extends "res://objects/minigames/electronics_board_base.gd"
 
-signal finished
 signal card_insertion_interrupted
 signal power_connected
 
@@ -25,8 +24,6 @@ const PLUG_TEXTURE := preload(
 	"res://textures/sprites/stecker.png"
 )
 
-const CABLE_BORDER := Color("#922b2b")
-const CABLE_INSIDE := Color("#ac3232")
 const POWER_CABLE_BORDER := Color("#423d84")
 const POWER_CABLE_INSIDE := Color("#484390")
 
@@ -39,20 +36,11 @@ const PORT_DIRECTIONS := {
 
 
 
-@export_group("Cursor")
-@export var cursor_speed := 150.0
-@export var cursor_start_speed := 40.0
-@export var cursor_acceleration_time := 0.3
-@export var interaction_distance := 10.0
-@export var snap_distance := 14.0
 
 @export_group("Cables")
 @export var loose_cable_gap := 18.0
 @export var cable_snap_distance := 10.0
 
-@export_group("Selection")
-@export var selection_scale := 1.10
-@export var selection_pulse_speed := 2.0
 
 @export_group("Shadows")
 @export var shadow_offset := Vector2(2, 3)
@@ -64,8 +52,6 @@ const PORT_DIRECTIONS := {
 @onready var background: Sprite2D = $Background
 @onready var shadows: Node2D = $Shadows
 @onready var cables: Node2D = $Cables
-@onready var components: Node2D = $Components
-@onready var inventory: Control = $Inventory
 
 @onready var calculator: Sprite2D = $Components/Calculator
 @onready var circuit: Sprite2D = $Components/CiruitBoard
@@ -89,14 +75,12 @@ const PORT_DIRECTIONS := {
 @export var plug_cable_offset := Vector2(0, 0.5)
 
 
-var cursor: Node2D
 var game_card: Sprite2D
 var display_label: Label
 
 var cursor_position := Vector2(0, 77)
 var cursor_hold_time := 0.0
 var previous_direction := Vector2.ZERO
-var pulse_time := 0.0
 
 var wires: Array[Dictionary] = []
 var story_repaired_wires := 0
@@ -108,8 +92,6 @@ var ending := false
 
 var socket_active := false
 var plug_held := false
-var story_handler: Callable
-var story_busy := false
 var socket_stage: Node2D
 var socket_sprite: Sprite2D
 var plug_sprite: Sprite2D
@@ -121,7 +103,7 @@ var plug_wire_inside: Line2D
 
 
 # ==========================================
-# INITIALIZATION
+# INITIALIZATION / STORY
 # ==========================================
 
 func _ready() -> void:
@@ -186,21 +168,11 @@ func _set_story_footer(value: String) -> void:
 	inventory.show()
 
 
-func _story_event(event: String) -> bool:
-	if not story_handler.is_valid():
-		return false
 
-	story_busy = true
 
-	var result: Variant = await story_handler.call(
-		event,
-		self
-	)
-
-	story_busy = false
-
-	return bool(result)
-
+# ==========================================
+# BOARD COMPONENTS / UI
+# ==========================================
 
 func _create_power_cable() -> void:
 	var port: Marker2D = power_module.get_node(
@@ -229,9 +201,6 @@ func _create_power_cable() -> void:
 	border.points = points
 	inside.points = points
 
-# ==========================================
-# SHADOWS
-# ==========================================
 
 func _create_shadows() -> void:
 	var modules: Array[Sprite2D] = [
@@ -264,15 +233,78 @@ func _create_shadows() -> void:
 		) + shadow_offset
 
 
-# ==========================================
-# PORT SYSTEM
-# ==========================================
+func _create_game_card() -> void:
+	game_card = Sprite2D.new()
 
-func _point(node: Node2D) -> Vector2:
-	return components.to_local(
-		node.global_position
-	).round()
+	game_card.texture = GAME_CARD
+	game_card.position = card_home
+	game_card.z_index = 5
 
+	components.add_child(game_card)
+
+	game_card.hide()
+
+
+func _create_display() -> void:
+	display_label = Label.new()
+
+	display_label.position = (
+		calculator.position + Vector2(-27, -30)
+	)
+
+	display_label.size = Vector2(54, 18)
+
+	display_label.horizontal_alignment = (
+		HORIZONTAL_ALIGNMENT_CENTER
+	)
+
+	display_label.vertical_alignment = (
+		VERTICAL_ALIGNMENT_CENTER
+	)
+
+	display_label.add_theme_font_override(
+		"font",
+		preload("res://fonts/8bitoperator_jve.ttf")
+	)
+
+	display_label.add_theme_font_size_override(
+		"font_size", 8
+	)
+
+	display_label.add_theme_color_override(
+		"font_color", Color("#34472d")
+	)
+
+	display_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	display_label.z_index = 3
+
+	add_child(display_label)
+
+	display_label.hide()
+
+
+func _create_cursor() -> void:
+	cursor = Node2D.new()
+
+	cursor.name = "Cursor"
+	cursor.position = cursor_position
+	cursor.z_index = 20
+
+	components.add_child(cursor)
+
+	cursor.draw.connect(_draw_cursor)
+	cursor.queue_redraw()
+
+
+func _draw_cursor() -> void:
+	_draw_board_cursor(selected_wire >= 0)
+
+
+
+
+# ==========================================
+# CIRCUIT / CABLE ROUTING
+# ==========================================
 
 func _port_direction(port: Marker2D) -> Vector2:
 	var suffix := String(port.name).get_slice("_", 1)
@@ -288,22 +320,6 @@ func _port_direction(port: Marker2D) -> Vector2:
 		Vector2.ZERO
 	)
 
-
-func _is_positive(port: Marker2D) -> bool:
-	return String(port.name).begins_with(
-		"PortPositive_"
-	)
-
-
-func _is_negative(port: Marker2D) -> bool:
-	return String(port.name).begins_with(
-		"PortNegative_"
-	)
-
-
-# ==========================================
-# CIRCUIT CONFIGURATION
-# ==========================================
 
 func _create_circuit() -> void:
 	# Calculator -> Circuit
@@ -406,7 +422,6 @@ func _create_circuit() -> void:
 	)
 
 
-
 func _add_wire(
 	source_module: Node2D,
 	source_name: String,
@@ -500,10 +515,6 @@ func _shorten_route(
 	return result
 
 
-# ==========================================
-# CABLE ROUTING
-# ==========================================
-
 func _make_line(
 	width: float,
 	color: Color
@@ -521,18 +532,6 @@ func _make_line(
 	cables.add_child(line)
 
 	return line
-
-
-func _axis_direction(a: Vector2, b: Vector2) -> Vector2:
-	var difference := b - a
-
-	if difference.x == 0.0:
-		return Vector2(0, signf(difference.y))
-
-	if difference.y == 0.0:
-		return Vector2(signf(difference.x), 0)
-
-	return Vector2.ZERO
 
 
 func _automatic_route(
@@ -620,7 +619,6 @@ func _connected_route(
 	return points
 
 
-
 func _loose_route(
 	wire: Dictionary
 ) -> PackedVector2Array:
@@ -686,7 +684,6 @@ func _loose_route(
 	return points
 
 
-
 func _update_wire(index: int) -> void:
 	var wire := wires[index]
 
@@ -715,8 +712,6 @@ func _update_wire(index: int) -> void:
 
 	border.points = converted
 	inside.points = converted
-
-
 
 
 func _release_wire() -> void:
@@ -757,7 +752,6 @@ func _release_wire() -> void:
 		)
 
 
-
 func _all_wires_connected() -> bool:
 	if wires.size() != 10:
 		return false
@@ -769,163 +763,28 @@ func _all_wires_connected() -> bool:
 	return true
 
 
-# ==========================================
-# INVENTORY
-# ==========================================
-
-func _create_inventory() -> void:
-	inventory.position = Vector2(-144, 40)
-	inventory.size = Vector2(289, 76)
-	inventory.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var panel := Panel.new()
-	panel.size = Vector2(289, 76)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var style := StyleBoxFlat.new()
-
-	style.bg_color = Color.BLACK
-	style.border_color = Color.WHITE
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(4)
-	style.anti_aliasing = false
-
-	panel.add_theme_stylebox_override(
-		"panel",
-		style
+func _get_waypoint_route(route_name: String) -> Array:
+	var group := components.get_node_or_null(
+		"CableWaypoints/" + route_name
 	)
 
-	inventory.add_child(panel)
+	var points: Array = []
+
+	if group == null:
+		return points
+
+	for child in group.get_children():
+		if child is Marker2D:
+			points.append(_point(child))
+
+	return points
 
 
-func _create_game_card() -> void:
-	game_card = Sprite2D.new()
-
-	game_card.texture = GAME_CARD
-	game_card.position = card_home
-	game_card.z_index = 5
-
-	components.add_child(game_card)
-
-	game_card.hide()
 
 
 # ==========================================
-# CALCULATOR DISPLAY
+# PLAYER INPUT / CARD / POWER
 # ==========================================
-
-func _create_display() -> void:
-	display_label = Label.new()
-
-	display_label.position = (
-		calculator.position + Vector2(-27, -30)
-	)
-
-	display_label.size = Vector2(54, 18)
-
-	display_label.horizontal_alignment = (
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
-
-	display_label.vertical_alignment = (
-		VERTICAL_ALIGNMENT_CENTER
-	)
-
-	display_label.add_theme_font_override(
-		"font",
-		preload("res://fonts/8bitoperator_jve.ttf")
-	)
-
-	display_label.add_theme_font_size_override(
-		"font_size", 8
-	)
-
-	display_label.add_theme_color_override(
-		"font_color", Color("#34472d")
-	)
-
-	display_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	display_label.z_index = 3
-
-	add_child(display_label)
-
-	display_label.hide()
-
-
-# ==========================================
-# CURSOR
-# ==========================================
-
-func _create_cursor() -> void:
-	cursor = Node2D.new()
-
-	cursor.name = "Cursor"
-	cursor.position = cursor_position
-	cursor.z_index = 20
-
-	components.add_child(cursor)
-
-	cursor.draw.connect(_draw_cursor)
-	cursor.queue_redraw()
-
-
-func _get_selection_scale() -> float:
-	var wave := (
-		1.0 - cos(
-			pulse_time * TAU * selection_pulse_speed
-		)
-	) * 0.5
-
-	return lerpf(
-		1.0, selection_scale, wave
-	)
-
-
-func _draw_cursor() -> void:
-	if selected_wire >= 0:
-		var pulse := _get_selection_scale()
-
-		var outer := 5.0 * pulse
-		var inner := 3.0 * pulse
-
-		cursor.draw_rect(
-			Rect2(
-				Vector2(-outer, -outer) * 0.5,
-				Vector2(outer, outer)
-			),
-			CABLE_BORDER
-		)
-
-		cursor.draw_rect(
-			Rect2(
-				Vector2(-inner, -inner) * 0.5,
-				Vector2(inner, inner)
-			),
-			CABLE_INSIDE
-		)
-
-		return
-
-	cursor.draw_rect(
-		Rect2(-4, -1, 9, 3),
-		Color.BLACK
-	)
-
-	cursor.draw_rect(
-		Rect2(-1, -4, 3, 9),
-		Color.BLACK
-	)
-
-	cursor.draw_rect(
-		Rect2(-3, 0, 7, 1),
-		Color.WHITE
-	)
-
-	cursor.draw_rect(
-		Rect2(0, -3, 1, 7),
-		Color.WHITE
-	)
-
 
 func _physics_process(delta: float) -> void:
 	if story_busy:
@@ -1011,10 +870,6 @@ func _update_selection() -> void:
 		)
 
 
-# ==========================================
-# INPUT
-# ==========================================
-
 func _input(event: InputEvent) -> void:
 	if story_busy:
 		return
@@ -1038,16 +893,6 @@ func _input(event: InputEvent) -> void:
 
 		if not ending:
 			_interact()
-
-
-func _sprite_hit(sprite: Sprite2D) -> bool:
-	var local_cursor := sprite.to_local(
-		cursor.global_position
-	)
-
-	return sprite.get_rect().grow(3.0).has_point(
-		local_cursor
-	)
 
 
 func _interact() -> void:
@@ -1100,57 +945,6 @@ func _interact() -> void:
 		_try_power_on()
 
 
-# ==========================================
-# POWER ON
-# ==========================================
-
-
-
-func _try_power_on() -> void:
-	if powered:
-		return
-
-	if not _all_wires_connected():
-		return
-
-	powered = true
-
-	switch.texture = SWITCH_ON
-
-	# Schalter an, aber kein Strom.
-	display_label.hide()
-
-	if story_handler.is_valid():
-		await _story_event("calc_switch")
-		return
-
-	# Bisheriger Dev-Modus.
-	game_card.show()
-
-
-
-func _get_waypoint_route(route_name: String) -> Array:
-	var group := components.get_node_or_null(
-		"CableWaypoints/" + route_name
-	)
-
-	var points: Array = []
-
-	if group == null:
-		return points
-
-	for child in group.get_children():
-		if child is Marker2D:
-			points.append(_point(child))
-
-	return points
-
-# ==========================================
-# GAME CARD INSERTION
-# ==========================================
-
-
-
 func _release_game_card() -> void:
 	holding_card = false
 	game_card.scale = Vector2.ONE
@@ -1188,10 +982,33 @@ func _release_game_card() -> void:
 	_start_socket_minigame()
 
 
+func _try_power_on() -> void:
+	if powered:
+		return
+
+	if not _all_wires_connected():
+		return
+
+	powered = true
+
+	switch.texture = SWITCH_ON
+
+	# Schalter an, aber kein Strom.
+	display_label.hide()
+
+	if story_handler.is_valid():
+		await _story_event("calc_switch")
+		return
+
+	# Bisheriger Dev-Modus.
+	game_card.show()
+
+
+
+
 # ==========================================
 # SOCKET MINIGAME
 # ==========================================
-
 
 func _start_socket_minigame() -> void:
 	socket_active = true
@@ -1275,7 +1092,6 @@ func _start_socket_minigame() -> void:
 		socket_inventory.show()
 
 
-
 func _create_socket_wire() -> void:
 	var rect := socket_sprite.get_rect()
 
@@ -1305,24 +1121,6 @@ func _create_socket_wire() -> void:
 	inside.points = points
 
 
-
-func _fit_socket_sprite(
-	sprite: Sprite2D,
-	maximum_size: Vector2
-) -> void:
-	var dimensions := sprite.texture.get_size()
-
-	var factor := minf(
-		maximum_size.x / dimensions.x,
-		maximum_size.y / dimensions.y
-	)
-
-	# Kleine Pixel-Art-Texturen nicht hochskalieren.
-	factor = minf(factor, 1.0)
-
-	sprite.scale = Vector2.ONE * factor
-
-
 func _create_socket_line(
 	width: float,
 	color: Color
@@ -1345,7 +1143,6 @@ func _create_socket_line(
 	return line
 
 
-
 func _update_plug_wire() -> void:
 	var rect := plug_sprite.get_rect()
 
@@ -1365,15 +1162,15 @@ func _update_plug_wire() -> void:
 
 	plug_wire_border.points = points
 	plug_wire_inside.points = points
-	
+
 
 func _move_plug_with_wire(
 	new_position: Vector2
 ) -> void:
 	plug_sprite.position = new_position.round()
 	_update_plug_wire()
-	
-	
+
+
 func _socket_interact() -> void:
 	if plug_held:
 		_release_plug()
@@ -1386,7 +1183,6 @@ func _socket_interact() -> void:
 		plug_sprite.position = cursor.position
 
 		_update_plug_wire()
-
 
 
 func _release_plug() -> void:
@@ -1442,7 +1238,6 @@ func _release_plug() -> void:
 	await get_tree().create_timer(0.5).timeout
 
 	_finish_socket_minigame()
-
 
 
 func _finish_socket_minigame() -> void:

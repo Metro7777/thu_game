@@ -7,9 +7,6 @@ const FONT_SIZE := 16
 const CHAR_WIDTH := 8.0
 const LINE_HEIGHT := 18.0
 
-const BOX_SCENE = preload(
-	"res://system/dialogue/DialogueBox.tscn"
-)
 
 const EYES_IDLE = preload(
 	"res://textures/dialogue/innervoice/iv_eyes_idle.png"
@@ -27,14 +24,6 @@ const MOUTH_TALK = preload(
 	"res://textures/dialogue/innervoice/iv_mouth_smiletalk.png"
 )
 
-const VOICE_BLIPS: Array[AudioStream] = [
-	preload("res://audio/voices/iv/iv_blip_01.wav"),
-	preload("res://audio/voices/iv/iv_blip_02.wav"),
-	preload("res://audio/voices/iv/iv_blip_03.wav"),
-	preload("res://audio/voices/iv/iv_blip_04.wav"),
-	preload("res://audio/voices/iv/iv_blip_05.wav"),
-	preload("res://audio/voices/iv/iv_blip_06.wav")
-]
 
 
 @export var voice_pitch := 0.567
@@ -93,7 +82,7 @@ var wink_left := 0.0
 signal battle_requested
 
 const IVData = preload(
-	"res://system/stages/iv_dialogue_data.gd"
+	"res://system/dialogue/iv_dialogue_data.gd"
 )
 
 const IV_TEXTURE_PATH := (
@@ -163,6 +152,10 @@ var rainbow_elapsed := 0.0
 var laugh_elapsed := 0.0
 
 
+# ==========================================
+# INITIALIZATION
+# ==========================================
+
 func _ready() -> void:
 	z_index = 102
 
@@ -186,6 +179,24 @@ func _ready() -> void:
 	)
 
 
+func start() -> void:
+	voice.volume_db = voice_volume
+
+	first_line_y = (
+		170.0 + FONT.get_ascent(FONT_SIZE)
+	)
+
+	greeting_y = 120.0 + (
+		FONT.get_ascent(FONT_SIZE)
+		- FONT.get_descent(FONT_SIZE)
+	) * 0.5
+
+	state = "greeting"
+	greeting_visible = true
+
+	_begin_typing("Hallo Ari.")
+
+
 func _load_expression_textures() -> void:
 	for value in EYE_NAMES:
 		var texture := load(
@@ -205,6 +216,55 @@ func _load_expression_textures() -> void:
 		if texture != null:
 			mouth_textures[value] = texture
 
+
+func _create_panel() -> void:
+	var box := get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
+	panel = box.panel.duplicate() as Panel
+
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.modulate.a = 0.0
+
+	add_child(panel)
+
+	panel.hide()
+
+
+func _create_face() -> void:
+	face = Node2D.new()
+	face.position = Vector2(160, 100)
+	face.z_index = 1
+
+	add_child(face)
+
+	eyes = Sprite2D.new()
+	eyes.texture = EYES_IDLE
+	eyes.centered = false
+	eyes.position = Vector2(-40, -40)
+
+	face.add_child(eyes)
+
+	mouth = Sprite2D.new()
+	mouth.texture = MOUTH_SMILE
+	mouth.centered = false
+	mouth.position = Vector2(
+		-40,
+		40 - MOUTH_SMILE.get_height()
+	)
+
+	face.add_child(mouth)
+
+	face.hide()
+	
+	print("IV Eyes: ", EYES_IDLE.get_size())
+	print("IV Mouth: ", MOUTH_SMILE.get_size())
+	print("IV Mouth Talk: ", MOUTH_TALK.get_size())
+
+
+
+
+# ==========================================
+# FACE / EXPRESSION
+# ==========================================
 
 func _set_eyes(value: String) -> void:
 	if value == "none":
@@ -248,176 +308,6 @@ func _apply_expression() -> void:
 	mouth_elapsed = 0.0
 	horror_elapsed = 0.0
 	horror_frame = 0
-
-
-func start() -> void:
-	voice.volume_db = voice_volume
-
-	first_line_y = (
-		170.0 + FONT.get_ascent(FONT_SIZE)
-	)
-
-	greeting_y = 120.0 + (
-		FONT.get_ascent(FONT_SIZE)
-		- FONT.get_descent(FONT_SIZE)
-	) * 0.5
-
-	state = "greeting"
-	greeting_visible = true
-
-	_begin_typing("Hallo Ari.")
-
-
-# ==========================================
-# VISUALS
-# ==========================================
-
-
-func _create_panel() -> void:
-	var template := BOX_SCENE.instantiate()
-
-	panel = template.get_node("Panel") as Panel
-
-	template.remove_child(panel)
-	template.free()
-
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.modulate.a = 0.0
-
-	add_child(panel)
-
-	panel.hide()
-
-
-func _create_face() -> void:
-	face = Node2D.new()
-	face.position = Vector2(160, 100)
-	face.z_index = 1
-
-	add_child(face)
-
-	eyes = Sprite2D.new()
-	eyes.texture = EYES_IDLE
-	eyes.centered = false
-	eyes.position = Vector2(-40, -40)
-
-	face.add_child(eyes)
-
-	mouth = Sprite2D.new()
-	mouth.texture = MOUTH_SMILE
-	mouth.centered = false
-	mouth.position = Vector2(
-		-40,
-		40 - MOUTH_SMILE.get_height()
-	)
-
-	face.add_child(mouth)
-
-	face.hide()
-	
-	print("IV Eyes: ", EYES_IDLE.get_size())
-	print("IV Mouth: ", MOUTH_SMILE.get_size())
-	print("IV Mouth Talk: ", MOUTH_TALK.get_size())
-
-# ==========================================
-# TYPEWRITER / VOICE
-# ==========================================
-
-
-func _begin_typing(value: String) -> void:
-	type_text = value
-	visible_count = 0
-	type_elapsed = 0.0
-	typing = not value.is_empty()
-
-	mouth_elapsed = 0.0
-	mouth_open = false
-	mouth.texture = MOUTH_SMILE
-
-	ink.queue_redraw()
-
-
-func _play_blip(character: String) -> void:
-	if character in [
-		" ", "\n", ".", ",", "!", "?", ":", ";"
-	]:
-		return
-
-	voice.stream = VOICE_BLIPS.pick_random()
-
-	voice.pitch_scale = maxf(
-		0.1,
-		voice_pitch + randf_range(
-			-pitch_variation,
-			pitch_variation
-		)
-	)
-
-	voice.play()
-
-
-
-func _process(delta: float) -> void:
-	if typing:
-		type_elapsed += delta
-
-		while typing:
-			var delay := maxf(
-				0.01,
-				_character_delay(visible_count)
-			)
-
-			if type_elapsed < delay:
-				break
-
-			type_elapsed -= delay
-
-			var character := type_text.substr(
-				visible_count,
-				1
-			)
-
-			visible_count += 1
-
-			_play_blip(character)
-
-			if visible_count >= type_text.length():
-				typing = false
-
-	# Choices separat schreiben.
-	if choice.active:
-		choice_elapsed += delta
-
-		var delay := maxf(
-			0.01,
-			choice_typing_delay
-		)
-
-		while choice_elapsed >= delay:
-			choice_elapsed -= delay
-
-			choice_visible = mini(
-				choice_visible + 1,
-				_choice_total_length()
-			)
-	# Countdown erst starten, wenn sämtliche
-	# Choices vollständig geschrieben sind.
-	if (
-		choice.active
-		and choice_visible >= _choice_total_length()
-	):
-		choice_confirm_lock_left = maxf(
-			0.0,
-			choice_confirm_lock_left - delta
-		)
-	_update_face(delta)
-
-	if state == "rainbow":
-		_update_rainbow_crashout(delta)
-
-	ink.queue_redraw()
-
-
 
 
 func _update_face(delta: float) -> void:
@@ -511,10 +401,202 @@ func _update_horror_face(
 
 
 
+
 # ==========================================
-# GREETING TRANSITION
+# TEXT / VOICE / INPUT
 # ==========================================
 
+func _begin_typing(value: String) -> void:
+	type_text = value
+	visible_count = 0
+	type_elapsed = 0.0
+	typing = not value.is_empty()
+
+	mouth_elapsed = 0.0
+	mouth_open = false
+	mouth.texture = MOUTH_SMILE
+
+	ink.queue_redraw()
+
+
+func _play_blip(character: String) -> void:
+	IVVoice.play_character(character, voice, voice_pitch, pitch_variation)
+
+
+func _process(delta: float) -> void:
+	if typing:
+		var reveal := DialogueWriter.advance_plain_reveal(
+			type_text, visible_count, type_elapsed + delta,
+			Callable(self, "_character_delay"),
+			Callable(self, "_play_blip")
+		)
+		visible_count = int(reveal["count"])
+		type_elapsed = float(reveal["elapsed"])
+		typing = bool(reveal["typing"])
+
+	# Choices separat schreiben.
+	if choice.active:
+		choice_elapsed += delta
+
+		var delay := maxf(
+			0.01,
+			choice_typing_delay
+		)
+
+		while choice_elapsed >= delay:
+			choice_elapsed -= delay
+
+			choice_visible = mini(
+				choice_visible + 1,
+				_choice_total_length()
+			)
+	# Countdown erst starten, wenn sämtliche
+	# Choices vollständig geschrieben sind.
+	if (
+		choice.active
+		and choice_visible >= _choice_total_length()
+	):
+		choice_confirm_lock_left = maxf(
+			0.0,
+			choice_confirm_lock_left - delta
+		)
+	_update_face(delta)
+
+	if state == "rainbow":
+		_update_rainbow_crashout(delta)
+
+	ink.queue_redraw()
+
+
+func handle_input(event: InputEvent) -> void:
+	# Unskippable Animationssequenzen.
+	if state in [
+		"lowering",
+		"face_reveal",
+		"rainbow",
+		"exiting",
+		"battle_pending"
+	]:
+		return
+
+	# Laufenden Dialog sofort fertigschreiben.
+	if typing:
+		if event.is_action_pressed("interact"):
+			visible_count = type_text.length()
+			typing = false
+			type_elapsed = 0.0
+
+			dialogue_was_skipped = true
+
+			voice.stop()
+			_set_mouth_texture(current_mouth)
+
+			ink.queue_redraw()
+
+		return
+
+	if choice.active:
+		if choice_visible < _choice_total_length():
+			return
+
+		# Nur Interact blockieren.
+		# Navigation bleibt möglich.
+		if (
+			choice_confirm_lock_left > 0.0
+			and event.is_action_pressed("interact")
+		):
+			return
+
+		choice.handle_input(event)
+		return
+
+	if not event.is_action_pressed("interact"):
+		return
+
+	match state:
+		"greeting":
+			_lower_greeting()
+
+		"pages":
+			_advance_page()
+
+		"identity":
+			page_text = ""
+			page_fx = ""
+
+			_begin_typing("")
+
+			_open_choices(
+				[
+					"I-Ich hab eine innere Stimme?",
+					"Nein"
+				],
+				"identity_choice"
+			)
+
+
+func _is_red_character(
+	index: int
+) -> bool:
+	match page_fx:
+		"rage":
+			return true
+
+		"rage_break":
+			return index < 8
+
+		"promise":
+			var start_index := type_text.find(
+				"NIE WIEDER"
+			)
+
+			return (
+				start_index >= 0
+				and index >= start_index
+				and index < start_index + 10
+			)
+
+	return false
+
+
+func _character_delay(index: int) -> float:
+	# Ausschliesslich die erste Begrüssung.
+	if state == "greeting":
+		return typing_delay
+
+	# Bewusst dramatische Textpassagen.
+	if page_fx in ["slow", "threat"]:
+		return dramatic_typing_delay
+
+	if page_fx == "promise":
+		if _is_red_character(index):
+			return dramatic_typing_delay
+
+	if page_fx in ["rage", "rage_break"]:
+		if _is_red_character(index):
+			return 0.08
+
+	return normal_typing_delay
+
+
+func _character_shake(
+	index: int
+) -> float:
+	if page_fx == "threat":
+		return 2.0
+
+	if page_fx in ["rage", "rage_break"]:
+		if _is_red_character(index):
+			return 3.0
+
+	return 0.0
+
+
+
+
+# ==========================================
+# STORY FLOW / CHOICES
+# ==========================================
 
 func _lower_greeting() -> void:
 	state = "lowering"
@@ -552,9 +634,60 @@ func _lower_greeting() -> void:
 	)
 
 
-# ==========================================
-# CHOICES
-# ==========================================
+func _reveal_face() -> void:
+	state = "face_reveal"
+
+	face.scale = Vector2(0.2, 0.2)
+	face.modulate = Color.BLACK
+
+	eyes.texture = EYES_IDLE
+	_set_mouth_texture(current_mouth)
+
+	face.show()
+
+	var tween := create_tween()
+	tween.set_parallel(true)
+
+	tween.tween_property(
+		face,
+		"scale",
+		Vector2.ONE,
+		face_reveal_duration
+	).set_trans(Tween.TRANS_SINE).set_ease(
+		Tween.EASE_OUT
+	)
+
+	tween.tween_property(
+		face,
+		"modulate",
+		Color.WHITE,
+		face_reveal_duration
+	)
+
+	await tween.finished
+
+	# IV schaut Ari schweigend an.
+	await get_tree().create_timer(
+		face_pause_duration
+	).timeout
+
+	# IV zwinkert für exakt 0.5 Sekunden.
+	eyes.texture = EYES_WINK
+
+	await get_tree().create_timer(0.5).timeout
+
+	# Augen wieder öffnen.
+	eyes.texture = EYES_IDLE
+
+	# Kurze, unangenehme Stille.
+	await get_tree().create_timer(0.75).timeout
+
+	# Erst jetzt beginnt IV zu sprechen.
+	state = "identity"
+
+	page_text = "Ich bin deine innere Stimme."
+
+	_begin_typing(page_text)
 
 
 func _open_choices(
@@ -581,6 +714,7 @@ func _open_choices(
 		choice_confirm_lock_left = 0.0
 
 	dialogue_was_skipped = false
+
 
 func _choice_total_length() -> int:
 	var total := 0
@@ -669,13 +803,6 @@ func _begin_denial_route() -> void:
 	)
 
 
-
-# ==========================================
-# DIALOGUE ROUTES
-# ==========================================
-
-
-
 func _begin_hesitation_dialogue() -> void:
 	_begin_pages(
 		[
@@ -701,12 +828,12 @@ func _begin_hesitation_dialogue() -> void:
 		"hesitation"
 	)
 
+
 func _begin_common_dialogue() -> void:
 	_begin_pages(
 		IVData.before_reveal(suppressed_will),
 		"common"
 	)
-
 
 
 func _begin_pages(
@@ -745,8 +872,6 @@ func _show_current_page() -> void:
 
 	_apply_expression()
 	_begin_typing(page_text)
-
-
 
 
 func _advance_page() -> void:
@@ -797,75 +922,16 @@ func _advance_page() -> void:
 			_begin_rainbow_crashout()
 
 
-# ==========================================
-# IV REVEAL
-# ==========================================
-
-
-func _reveal_face() -> void:
-	state = "face_reveal"
-
-	face.scale = Vector2(0.2, 0.2)
-	face.modulate = Color.BLACK
-
-	eyes.texture = EYES_IDLE
-	_set_mouth_texture(current_mouth)
-
-	face.show()
-
-	var tween := create_tween()
-	tween.set_parallel(true)
-
-	tween.tween_property(
-		face,
-		"scale",
-		Vector2.ONE,
-		face_reveal_duration
-	).set_trans(Tween.TRANS_SINE).set_ease(
-		Tween.EASE_OUT
-	)
-
-	tween.tween_property(
-		face,
-		"modulate",
-		Color.WHITE,
-		face_reveal_duration
-	)
-
-	await tween.finished
-
-	# IV schaut Ari schweigend an.
-	await get_tree().create_timer(
-		face_pause_duration
-	).timeout
-
-	# IV zwinkert für exakt 0.5 Sekunden.
-	eyes.texture = EYES_WINK
-
-	await get_tree().create_timer(0.5).timeout
-
-	# Augen wieder öffnen.
-	eyes.texture = EYES_IDLE
-
-	# Kurze, unangenehme Stille.
-	await get_tree().create_timer(0.75).timeout
-
-	# Erst jetzt beginnt IV zu sprechen.
-	state = "identity"
-
-	page_text = "Ich bin deine innere Stimme."
-
-	_begin_typing(page_text)
 
 
 # ==========================================
-# TEXT RENDERING
+# RENDERING
 # ==========================================
-
 
 func _draw_ink() -> void:
 	if greeting_visible:
-		_draw_centered_line(
+		DialogueEffects.draw_centered_line(
+			ink, FONT, FONT_SIZE, CHAR_WIDTH,
 			"Hallo Ari.",
 			greeting_y,
 			visible_count,
@@ -879,153 +945,14 @@ func _draw_ink() -> void:
 		_draw_choices()
 
 
-func _draw_centered_line(
-	value: String,
-	y: float,
-	count: int,
-	color: Color
-) -> void:
-	var x := 160.0 - (
-		value.length() * CHAR_WIDTH
-	) * 0.5
-
-	_draw_line(
-		value,
-		Vector2(x, y),
-		count,
-		color
-	)
-
-
-func _draw_line(
-	value: String,
-	origin: Vector2,
-	count: int,
-	color: Color
-) -> void:
-	for i in range(
-		mini(count, value.length())
-	):
-		ink.draw_char(
-			FONT,
-			Vector2(
-				origin.x + i * CHAR_WIDTH,
-				origin.y
-			).round(),
-			value.substr(i, 1),
-			FONT_SIZE,
-			color
-		)
-
-
-
 func _draw_page() -> void:
-	var lines := page_text.split("\n")
-	var global_index := 0
-
-	for line_index in range(lines.size()):
-		var line: String = lines[line_index]
-
-		var start_x := (
-			160.0
-			- line.length() * CHAR_WIDTH * 0.5
-		)
-
-		for i in range(line.length()):
-			var index := global_index + i
-
-			if index >= visible_count:
-				break
-
-			var character := line.substr(i, 1)
-
-			var glyph_position := Vector2(
-				start_x + i * CHAR_WIDTH,
-				first_line_y +
-				line_index * LINE_HEIGHT
-			)
-
-			var shake_amount := (
-				_character_shake(index)
-			)
-
-			if shake_amount > 0.0:
-				glyph_position += Vector2(
-					randf_range(
-						-shake_amount,
-						shake_amount
-					),
-					randf_range(
-						-shake_amount,
-						shake_amount
-					)
-				)
-
-			glyph_position = glyph_position.round()
-
-			if _is_red_character(index):
-				_draw_glowing_character(
-					character,
-					glyph_position
-				)
-			else:
-				ink.draw_char(
-					FONT,
-					glyph_position,
-					character,
-					FONT_SIZE,
-					Color.WHITE
-				)
-
-		global_index += line.length() + 1
-
-
-func _draw_glowing_character(
-	character: String,
-	glyph_position: Vector2
-) -> void:
-	if character == " ":
-		return
-
-	var t := float(
-		Time.get_ticks_msec()
-	) / 1000.0
-
-	var pulse := 0.85 + sin(t * 4.0) * 0.15
-
-	for radius in [3, 2, 1]:
-		var glow := RED_TEXT
-
-		glow.a = (
-			0.22 / float(radius)
-		) * pulse
-
-		for direction in [
-			Vector2.LEFT,
-			Vector2.RIGHT,
-			Vector2.UP,
-			Vector2.DOWN,
-			Vector2(-1, -1),
-			Vector2(1, -1),
-			Vector2(-1, 1),
-			Vector2(1, 1)
-		]:
-			ink.draw_char(
-				FONT,
-				glyph_position +
-				direction * float(radius),
-				character,
-				FONT_SIZE,
-				glow
-			)
-
-	ink.draw_char(
-		FONT,
-		glyph_position,
-		character,
-		FONT_SIZE,
-		RED_TEXT
+	DialogueEffects.draw_plain_page(
+		ink, FONT, FONT_SIZE, CHAR_WIDTH, LINE_HEIGHT,
+		page_text, visible_count, 160.0, first_line_y, RED_TEXT,
+		Callable(self, "_character_shake"),
+		Callable(self, "_is_red_character")
 	)
+
 
 func _choices_stacked() -> bool:
 	for option in choice.options:
@@ -1033,9 +960,6 @@ func _choices_stacked() -> bool:
 			return true
 
 	return false
-	
-	
-
 
 
 func _draw_choices() -> void:
@@ -1048,12 +972,13 @@ func _draw_choices() -> void:
 		var color := Color.WHITE
 
 		if i == choice.get_selected_index():
-			color = Color("#484390")
+			color = DialogueWriter.CHOICE_SELECTED_COLOR
 
 		var count := maxi(0, remaining)
 
 		if options.size() == 1:
-			_draw_centered_line(
+			DialogueEffects.draw_centered_line(
+			ink, FONT, FONT_SIZE, CHAR_WIDTH,
 				value,
 				first_line_y + LINE_HEIGHT,
 				count,
@@ -1061,7 +986,8 @@ func _draw_choices() -> void:
 			)
 
 		elif _choices_stacked():
-			_draw_centered_line(
+			DialogueEffects.draw_centered_line(
+			ink, FONT, FONT_SIZE, CHAR_WIDTH,
 				value,
 				first_line_y +
 				i * LINE_HEIGHT,
@@ -1078,7 +1004,8 @@ func _draw_choices() -> void:
 					- value.length() * CHAR_WIDTH
 				)
 
-			_draw_line(
+			DialogueEffects.draw_plain_line(
+			ink, FONT, FONT_SIZE, CHAR_WIDTH,
 				value,
 				Vector2(
 					x,
@@ -1090,6 +1017,12 @@ func _draw_choices() -> void:
 
 		remaining -= value.length()
 
+
+
+
+# ==========================================
+# ESCALATION / BATTLE TRANSITION
+# ==========================================
 
 func _get_local_account_name() -> String:
 	var account_name := ""
@@ -1120,7 +1053,6 @@ func _get_local_account_name() -> String:
 	).replace(
 		"\t", ""
 	).strip_edges()
-
 
 
 func _begin_rainbow_crashout() -> void:
@@ -1200,6 +1132,7 @@ func _update_rainbow_crashout(
 
 		get_tree().quit()
 
+
 func _request_battle() -> void:
 	choice.stop()
 
@@ -1211,134 +1144,3 @@ func _request_battle() -> void:
 	print("[IV] Tutorial battle requested.")
 
 	battle_requested.emit()
-	
-	
-
-
-func _is_red_character(
-	index: int
-) -> bool:
-	match page_fx:
-		"rage":
-			return true
-
-		"rage_break":
-			return index < 8
-
-		"promise":
-			var start_index := type_text.find(
-				"NIE WIEDER"
-			)
-
-			return (
-				start_index >= 0
-				and index >= start_index
-				and index < start_index + 10
-			)
-
-	return false
-
-func _character_delay(index: int) -> float:
-	# Ausschliesslich die erste Begrüssung.
-	if state == "greeting":
-		return typing_delay
-
-	# Bewusst dramatische Textpassagen.
-	if page_fx in ["slow", "threat"]:
-		return dramatic_typing_delay
-
-	if page_fx == "promise":
-		if _is_red_character(index):
-			return dramatic_typing_delay
-
-	if page_fx in ["rage", "rage_break"]:
-		if _is_red_character(index):
-			return 0.08
-
-	return normal_typing_delay
-
-func _character_shake(
-	index: int
-) -> float:
-	if page_fx == "threat":
-		return 2.0
-
-	if page_fx in ["rage", "rage_break"]:
-		if _is_red_character(index):
-			return 3.0
-
-	return 0.0
-
-
-# ==========================================
-# INPUT
-# ==========================================
-
-
-
-
-func handle_input(event: InputEvent) -> void:
-	# Unskippable Animationssequenzen.
-	if state in [
-		"lowering",
-		"face_reveal",
-		"rainbow",
-		"exiting",
-		"battle_pending"
-	]:
-		return
-
-	# Laufenden Dialog sofort fertigschreiben.
-	if typing:
-		if event.is_action_pressed("interact"):
-			visible_count = type_text.length()
-			typing = false
-			type_elapsed = 0.0
-
-			dialogue_was_skipped = true
-
-			voice.stop()
-			_set_mouth_texture(current_mouth)
-
-			ink.queue_redraw()
-
-		return
-
-	if choice.active:
-		if choice_visible < _choice_total_length():
-			return
-
-		# Nur Interact blockieren.
-		# Navigation bleibt möglich.
-		if (
-			choice_confirm_lock_left > 0.0
-			and event.is_action_pressed("interact")
-		):
-			return
-
-		choice.handle_input(event)
-		return
-
-	if not event.is_action_pressed("interact"):
-		return
-
-	match state:
-		"greeting":
-			_lower_greeting()
-
-		"pages":
-			_advance_page()
-
-		"identity":
-			page_text = ""
-			page_fx = ""
-
-			_begin_typing("")
-
-			_open_choices(
-				[
-					"I-Ich hab eine innere Stimme?",
-					"Nein"
-				],
-				"identity_choice"
-			)

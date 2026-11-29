@@ -373,3 +373,132 @@ func _update_special3_trails(delta: float) -> void:
 
 		if special3_trails[i].x >= 40.0:
 			special3_trails[i] = Vector2.ZERO
+
+# ==========================================
+# SHARED CUSTOM-LAYOUT DRAWING
+# ==========================================
+
+# For animated story overlays that own their own layout, not a new writer.
+static func draw_plain_line(
+	target: CanvasItem,
+	font: Font,
+	font_size: int,
+	spacing: float,
+	value: String,
+	origin: Vector2,
+	count: int,
+	color: Color
+) -> void:
+	for i in range(mini(count, value.length())):
+		target.draw_char(font, (
+			origin + Vector2(float(i) * spacing, 0.0)
+		).round(), value.substr(i, 1), font_size, color)
+
+
+static func draw_centered_line(
+	target: CanvasItem,
+	font: Font,
+	font_size: int,
+	spacing: float,
+	value: String,
+	y: float,
+	count: int,
+	color: Color,
+	center_x: float = 160.0
+) -> void:
+	draw_plain_line(target, font, font_size, spacing, value, Vector2(
+		center_x - float(value.length()) * spacing * 0.5, y
+	), count, color)
+
+
+# Strong, pulsing escalation glow. T3/TF remain the normal dialogue glow.
+# Drawing a single layer lets the battle keep all glow behind all letters.
+static func draw_radial_glow_layer(
+	target: CanvasItem,
+	font: Font,
+	font_size: int,
+	character: String,
+	glyph_position: Vector2,
+	color: Color,
+	radius: int,
+	pulse: float
+) -> void:
+	if character.is_empty() or character == " ":
+		return
+	if radius == 0:
+		target.draw_char(font, glyph_position, character, font_size, color)
+		return
+
+	var glow := color
+	glow.a = (0.22 / float(radius)) * pulse
+
+	for direction in [
+		Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN,
+		Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)
+	]:
+		target.draw_char(font, glyph_position + direction * float(radius),
+			character, font_size, glow)
+
+
+static func draw_radial_glow(
+	target: CanvasItem,
+	font: Font,
+	font_size: int,
+	character: String,
+	glyph_position: Vector2,
+	color: Color
+) -> void:
+	var t := float(Time.get_ticks_msec()) / 1000.0
+	var pulse := 0.85 + sin(t * 4.0) * 0.15
+
+	for radius in [3, 2, 1, 0]:
+		draw_radial_glow_layer(target, font, font_size, character,
+			glyph_position, color, radius, pulse)
+
+
+static func draw_plain_page(
+	target: CanvasItem,
+	font: Font,
+	font_size: int,
+	spacing: float,
+	line_height: float,
+	value: String,
+	visible_count: int,
+	center_x: float,
+	first_line_y: float,
+	highlight_color: Color,
+	shake_for_index: Callable,
+	is_highlighted: Callable
+) -> void:
+	var lines := value.split("\n")
+	var global_index := 0
+
+	for line_index in range(lines.size()):
+		var line: String = lines[line_index]
+		var start_x := center_x - float(line.length()) * spacing * 0.5
+
+		for i in range(line.length()):
+			var index := global_index + i
+			if index >= visible_count:
+				break
+
+			var glyph_position := Vector2(
+				start_x + float(i) * spacing,
+				first_line_y + float(line_index) * line_height
+			)
+			var shake_amount := float(shake_for_index.call(index))
+			if shake_amount > 0.0:
+				glyph_position += Vector2(
+					randf_range(-shake_amount, shake_amount),
+					randf_range(-shake_amount, shake_amount)
+				)
+
+			var character := line.substr(i, 1)
+			glyph_position = glyph_position.round()
+			if bool(is_highlighted.call(index)):
+				draw_radial_glow(target, font, font_size, character,
+					glyph_position, highlight_color)
+			else:
+				target.draw_char(font, glyph_position, character, font_size, Color.WHITE)
+
+		global_index += line.length() + 1

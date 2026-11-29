@@ -3,9 +3,6 @@ extends Node
 
 signal sequence_finished
 
-const WRITER_SCENE := preload(
-	"res://system/dialogue/DialogueWriter.tscn"
-)
 
 const FATHER_TEXTURE := preload(
 	"res://textures/sprites/father.png"
@@ -89,6 +86,10 @@ var resisting := false
 var resistance_presses := 0
 
 
+# ==========================================
+# INITIALIZATION / CLEANUP
+# ==========================================
+
 func setup(scene_director: Node) -> void:
 	director = scene_director
 
@@ -124,6 +125,22 @@ func setup(scene_director: Node) -> void:
 
 	music.finished.connect(_on_music_finished)
 
+
+func _exit_tree() -> void:
+	if is_instance_valid(music):
+		music.stop()
+
+	if is_instance_valid(ari):
+		_leave_father_party()
+
+		ari.release_movement_lock(LOCK)
+
+
+
+
+# ==========================================
+# FATHER MOVEMENT
+# ==========================================
 
 func _wp(index: int) -> Vector2:
 	var marker: Marker2D = waypoints[index]
@@ -229,8 +246,10 @@ func _leave_father_party() -> void:
 	party_attached = false
 
 
+
+
 # ==========================================
-# DIALOGUES
+# DIALOGUE
 # ==========================================
 
 func _dad(
@@ -294,8 +313,28 @@ func _iv(lines: Array) -> void:
 	await story.talk(lines)
 
 
+func _play_centered_iv(
+	parent: CanvasLayer,
+	messages: Array[String],
+	text_color: Color,
+	rate_multiplier: float = 1.0,
+	can_skip: bool = true
+) -> void:
+	await box.play_presented(messages, [], {
+		"layer": parent.layer + 1,
+		"center_vertical": true,
+		"charline": 36,
+		"color": text_color,
+		"rate": rate_multiplier,
+		"skippable": can_skip,
+		"blip": Callable(director, "_play_iv_blip")
+	})
+
+
+
+
 # ==========================================
-# FIRST CONFRONTATION
+# FIRST CONFRONTATION / SECOND VACUUM
 # ==========================================
 
 func start() -> void:
@@ -382,10 +421,6 @@ func start() -> void:
 
 	await _vacuum_second_intro()
 
-
-# ==========================================
-# FINE DUST
-# ==========================================
 
 func _collect_floor_positions() -> void:
 	floor_positions.clear()
@@ -535,10 +570,6 @@ func _walk_to_dust(dust: Sprite2D) -> void:
 	)
 
 
-# ==========================================
-# VACUUM II INTRODUCTION
-# ==========================================
-
 func _vacuum_second_intro() -> void:
 	var main := get_tree().current_scene
 
@@ -664,10 +695,6 @@ func _vacuum_second_intro() -> void:
 		"WIR HABEN WENIG ZEIT!"
 	])
 
-
-# ==========================================
-# SECOND VACUUM GAMEPLAY
-# ==========================================
 
 func _physics_process(_delta: float) -> void:
 	if stage != Stage.VACUUM_SECOND:
@@ -857,8 +884,9 @@ func _update_vacuum_hud() -> void:
 
 
 
+
 # ==========================================
-# COUNTDOWN HUD
+# COUNTDOWN / TIMEOUT
 # ==========================================
 
 func _create_timer_hud() -> void:
@@ -1019,8 +1047,10 @@ func _on_music_finished() -> void:
 		_request_rescue(false)
 
 
+
+
 # ==========================================
-# EARLY ESCAPE / TIMEOUT
+# RESCUE / INPUT
 # ==========================================
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1152,8 +1182,10 @@ func _run_rescue(early: bool) -> void:
 		ari.release_movement_lock(LOCK)
 
 
+
+
 # ==========================================
-# DESTRUCTION EFFECTS
+# OBJECT / SCREEN EFFECTS
 # ==========================================
 
 func _copy_visual(source: Sprite2D) -> Sprite2D:
@@ -1373,8 +1405,25 @@ func _iv_cat_glitch() -> void:
 	layer.queue_free()
 
 
+func _create_crack(
+	parent: Node,
+	points: Array
+) -> void:
+	var crack := Line2D.new()
+
+	crack.width = 1.5
+	crack.default_color = Color.WHITE
+	crack.antialiased = false
+
+	crack.points = PackedVector2Array(points)
+
+	parent.add_child(crack)
+
+
+
+
 # ==========================================
-# RESISTANCE MINIGAME
+# FINAL CONFRONTATION / SCENE 3.5
 # ==========================================
 
 func _resist_father(
@@ -1470,11 +1519,6 @@ func _resist_father(
 		+ Vector2(0, -25)
 	)
 
-
-
-# ==========================================
-# FINAL FATHER CONFRONTATION
-# ==========================================
 
 func _run_final_confrontation() -> void:
 	stage = Stage.FINAL_CONFRONTATION
@@ -1715,10 +1759,6 @@ func _run_final_confrontation() -> void:
 	await _throw_table_into_camera(table_object)
 
 
-# ==========================================
-# CAMERA IMPACT / SCENE END
-# ==========================================
-
 func _throw_table_into_camera(
 	table_object: Sprite2D
 ) -> void:
@@ -1846,9 +1886,6 @@ func _throw_table_into_camera(
 
 	await _run_scene3_5(crack_layer)
 
-# ==========================================
-# SCENE 3.5 - THE DECISION
-# ==========================================
 
 func _run_scene3_5(
 	crack_layer: CanvasLayer
@@ -1950,78 +1987,7 @@ func _run_scene3_5(
 		white
 	)
 
-func _play_centered_iv(
-	parent: CanvasLayer,
-	messages: Array[String],
-	text_color: Color,
-	rate_multiplier: float = 1.0,
-	can_skip: bool = true
-) -> void:
-	var writer := (
-		WRITER_SCENE.instantiate()
-		as DialogueWriter
-	)
 
-	parent.add_child(writer)
-
-	writer.z_index = 10
-	writer.position = Vector2.ZERO
-
-	writer.charline = 36
-	writer.center_each_line = true
-	writer.default_color = text_color
-	writer.custom_rate_multiplier = rate_multiplier
-	writer.skippable = can_skip
-
-	writer.custom_blip = Callable(
-		director,
-		"_play_iv_blip"
-	)
-
-	writer.message_started.connect(
-		_center_iv_page.bind(writer)
-	)
-
-	writer.start(messages)
-
-	await writer.finished
-
-	writer.hide()
-	writer.queue_free()
-
-
-func _center_iv_page(
-	_message_index: int,
-	writer: DialogueWriter
-) -> void:
-	var font := DialogueWriter.DIALOGUE_FONT
-	var font_size := DialogueWriter.FONT_SIZE
-
-	var line_count := writer.text.split("&").size()
-
-	writer.position.y = roundf(
-		120.0
-		+ (
-			font.get_ascent(font_size)
-			- font.get_descent(font_size)
-		) * 0.5
-		- float(line_count - 1)
-		* writer.vspace * 0.5
-	)
-
-func _create_crack(
-	parent: Node,
-	points: Array
-) -> void:
-	var crack := Line2D.new()
-
-	crack.width = 1.5
-	crack.default_color = Color.WHITE
-	crack.antialiased = false
-
-	crack.points = PackedVector2Array(points)
-
-	parent.add_child(crack)
 
 
 # ==========================================
@@ -2069,13 +2035,3 @@ func start_final_dev() -> void:
 	)
 
 	await _run_final_confrontation()
-
-
-func _exit_tree() -> void:
-	if is_instance_valid(music):
-		music.stop()
-
-	if is_instance_valid(ari):
-		_leave_father_party()
-
-		ari.release_movement_lock(LOCK)

@@ -7,9 +7,6 @@ const TRAIN := preload(
 	"res://textures/credits/train_above_behind.png"
 )
 
-const WRITER_SCENE := preload(
-	"res://system/dialogue/DialogueWriter.tscn"
-)
 
 @export var finale_title := "THU GAME"
 
@@ -36,18 +33,7 @@ const BUILDINGS: Array[Texture2D] = [
 	preload("res://textures/credits/skyline_house_2.png")
 ]
 
-const IVStory = preload(
-	"res://system/stages/scene3_electronics_story.gd"
-)
 
-const IV_BLIPS: Array[AudioStream] = [
-	preload("res://audio/voices/iv/iv_blip_01.wav"),
-	preload("res://audio/voices/iv/iv_blip_02.wav"),
-	preload("res://audio/voices/iv/iv_blip_03.wav"),
-	preload("res://audio/voices/iv/iv_blip_04.wav"),
-	preload("res://audio/voices/iv/iv_blip_05.wav"),
-	preload("res://audio/voices/iv/iv_blip_06.wav")
-]
 
 @export_group("Perspective")
 
@@ -61,10 +47,6 @@ const IV_BLIPS: Array[AudioStream] = [
 
 @export_group("Finale")
 
-@export var dawn_start := 5.0
-@export var dawn_duration := 20.0
-@export var skyline_start := 9.0
-@export var skyline_duration := 16.0
 @export var skyline_building_count := 38
 @export var skyline_rise_speed := 0.055
 
@@ -91,7 +73,6 @@ var tree_variants: Array[Texture2D] = []
 var buildings: Array[Dictionary] = []
 
 var track_phase := 0.0
-var elapsed := 0.0
 
 var dawn := 0.0
 var skyline_progress := 0.0
@@ -99,11 +80,14 @@ var skyline_progress := 0.0
 var rng := RandomNumberGenerator.new()
 
 var dialogue_box: DialogueBox
-var iv
 var iv_voice: AudioStreamPlayer
 
 var dialogue_completed := false
 
+
+# ==========================================
+# INITIALIZATION / SUBSCENE
+# ==========================================
 
 func _ready() -> void:
 	rng.randomize()
@@ -154,6 +138,30 @@ func _on_subscene_started(
 
 	_log_finale("The final ride started.")
 
+
+func _exit_tree() -> void:
+	if is_instance_valid(ari):
+		ari.show()
+
+		ari.call(
+			"release_movement_lock",
+			LOCK
+		)
+
+		var camera := ari.get_node_or_null(
+			"Camera2D"
+		) as Camera2D
+
+		if is_instance_valid(camera):
+			camera.make_current()
+
+
+
+
+# ==========================================
+# MUSIC
+# ==========================================
+
 func _start_finale_music() -> void:
 	if finale_music == null:
 		return
@@ -183,8 +191,11 @@ func _start_finale_music() -> void:
 
 	_log_finale("Music started.")
 
+
+
+
 # ==========================================
-# TRAIN
+# TRAIN / FOREST / SKYLINE SETUP
 # ==========================================
 
 func _create_train() -> void:
@@ -198,10 +209,6 @@ func _create_train() -> void:
 
 	add_child(train)
 
-
-# ==========================================
-# TREE COLOR VARIATIONS
-# ==========================================
 
 func _create_tree_variants() -> void:
 	tree_variants.clear()
@@ -259,10 +266,6 @@ func _create_tree_variants() -> void:
 			)
 
 
-# ==========================================
-# FOREST
-# ==========================================
-
 func _create_forest() -> void:
 	for i in range(tree_count):
 		var tree := Sprite2D.new()
@@ -299,6 +302,95 @@ func _randomize_tree(index: int) -> void:
 	tree_despawn_depths[index] = 1.0
 	tree_ages[index] = 0.0
 	tree_despawn_checked[index] = false
+
+
+func _create_skyline() -> void:
+	buildings.clear()
+
+	for layer in range(3):
+		var count := skyline_building_count
+
+		# Deutlich dichtere Vordergrundbebauung.
+		if layer == 2:
+			count = 70
+
+		for i in range(count):
+			var width := rng.randf_range(
+				6.0,
+				15.0
+			)
+
+			var height := rng.randf_range(
+				15.0,
+				48.0
+			)
+
+			# Entfernte Skyline.
+			if layer == 0:
+				height *= 0.65
+				width *= 0.8
+
+			# Kleine Gebäude vor den Hochhäusern.
+			elif layer == 2:
+				height = rng.randf_range(
+					7.0,
+					17.0
+				)
+
+				width = rng.randf_range(
+					5.0,
+					11.0
+				)
+
+			var x := (
+				float(i)
+				/ float(maxi(count - 1, 1))
+				* 320.0
+			)
+
+			x += rng.randf_range(-3.0, 3.0)
+
+			buildings.append({
+				"texture": BUILDINGS.pick_random(),
+				"x": roundf(x),
+				"width": roundf(width),
+				"height": roundf(height),
+				"layer": layer
+			})
+
+
+
+
+# ==========================================
+# ANIMATION / PROGRESSION
+# ==========================================
+
+func _process(delta: float) -> void:
+	if not running:
+		return
+
+
+	_update_finale_progress(delta)
+
+	track_phase = fposmod(
+		track_phase + delta * travel_speed,
+		1.0
+	)
+
+	for i in range(trees.size()):
+		tree_ages[i] += delta
+		tree_depths[i] += delta * travel_speed
+
+		_check_tree_despawn(i)
+
+		if tree_depths[i] >= tree_despawn_depths[i]:
+			tree_depths[i] = 0.0
+
+			_randomize_tree(i)
+
+		_update_tree(i)
+
+	queue_redraw()
 
 
 func _update_tree(index: int) -> void:
@@ -402,6 +494,7 @@ func _update_tree(index: int) -> void:
 	else:
 		tree.modulate.a = 1.0
 
+
 func _check_tree_despawn(index: int) -> void:
 	if tree_despawn_checked[index]:
 		return
@@ -467,161 +560,6 @@ func _check_tree_despawn(index: int) -> void:
 	)
 
 
-# ==========================================
-# SKYLINE
-# ==========================================
-
-func _create_skyline() -> void:
-	buildings.clear()
-
-	for layer in range(3):
-		var count := skyline_building_count
-
-		# Deutlich dichtere Vordergrundbebauung.
-		if layer == 2:
-			count = 70
-
-		for i in range(count):
-			var width := rng.randf_range(
-				6.0,
-				15.0
-			)
-
-			var height := rng.randf_range(
-				15.0,
-				48.0
-			)
-
-			# Entfernte Skyline.
-			if layer == 0:
-				height *= 0.65
-				width *= 0.8
-
-			# Kleine Gebäude vor den Hochhäusern.
-			elif layer == 2:
-				height = rng.randf_range(
-					7.0,
-					17.0
-				)
-
-				width = rng.randf_range(
-					5.0,
-					11.0
-				)
-
-			var x := (
-				float(i)
-				/ float(maxi(count - 1, 1))
-				* 320.0
-			)
-
-			x += rng.randf_range(-3.0, 3.0)
-
-			buildings.append({
-				"texture": BUILDINGS.pick_random(),
-				"x": roundf(x),
-				"width": roundf(width),
-				"height": roundf(height),
-				"layer": layer
-			})
-
-
-func _draw_skyline() -> void:
-	if skyline_progress <= 0.0:
-		return
-
-	var rise := skyline_progress
-
-	for building in buildings:
-		var texture: Texture2D = building["texture"]
-
-		var height: float = building["height"]
-		var width: float = building["width"]
-		var x: float = building["x"]
-		var layer: int = building["layer"]
-
-		var base_y := (
-			horizon
-			+ 55.0 * (1.0 - rise)
-		)
-
-		var tint := Color("#8A8398").lerp(
-			Color("#FFDB9B"),
-			dawn
-		)
-
-		if layer == 0:
-			base_y -= 4.0
-
-			tint = tint.lerp(
-				Color("#AAA0B3"),
-				0.3
-			)
-
-		elif layer == 2:
-			# Kleine Gebäude folgen der Wölbung
-			# des sichtbaren Horizonts.
-			var distance := clampf(
-				absf(x + width * 0.5 - 160.0)
-				/ 160.0,
-				0.0,
-				1.0
-			)
-
-			base_y -= sin(
-				distance * PI * 0.5
-			) * 6.0
-
-			tint = tint.lerp(
-				Color("#B39B73"),
-				0.25
-			)
-
-		draw_texture_rect(
-			texture,
-			Rect2(
-				roundf(x),
-				roundf(base_y - height),
-				width,
-				height
-			),
-			false,
-			tint
-		)
-
-
-# ==========================================
-# MAIN ANIMATION
-# ==========================================
-
-func _process(delta: float) -> void:
-	if not running:
-		return
-
-	elapsed += delta
-
-	_update_finale_progress(delta)
-
-	track_phase = fposmod(
-		track_phase + delta * travel_speed,
-		1.0
-	)
-
-	for i in range(trees.size()):
-		tree_ages[i] += delta
-		tree_depths[i] += delta * travel_speed
-
-		_check_tree_despawn(i)
-
-		if tree_depths[i] >= tree_despawn_depths[i]:
-			tree_depths[i] = 0.0
-
-			_randomize_tree(i)
-
-		_update_tree(i)
-
-	queue_redraw()
-
 func _update_finale_progress(delta: float) -> void:
 	var progress := 0.0
 
@@ -678,8 +616,11 @@ func _update_finale_progress(delta: float) -> void:
 		delta * skyline_rise_speed
 	)
 
+
+
+
 # ==========================================
-# WORLD RENDERING
+# DRAWING
 # ==========================================
 
 func _draw() -> void:
@@ -881,10 +822,6 @@ func _draw_ground() -> void:
 	)
 
 
-# ==========================================
-# RAILWAY
-# ==========================================
-
 func _draw_tracks() -> void:
 	var ballast := PackedVector2Array([
 		Vector2(156, horizon),
@@ -967,8 +904,74 @@ func _draw_tracks() -> void:
 	)
 
 
+func _draw_skyline() -> void:
+	if skyline_progress <= 0.0:
+		return
+
+	var rise := skyline_progress
+
+	for building in buildings:
+		var texture: Texture2D = building["texture"]
+
+		var height: float = building["height"]
+		var width: float = building["width"]
+		var x: float = building["x"]
+		var layer: int = building["layer"]
+
+		var base_y := (
+			horizon
+			+ 55.0 * (1.0 - rise)
+		)
+
+		var tint := Color("#8A8398").lerp(
+			Color("#FFDB9B"),
+			dawn
+		)
+
+		if layer == 0:
+			base_y -= 4.0
+
+			tint = tint.lerp(
+				Color("#AAA0B3"),
+				0.3
+			)
+
+		elif layer == 2:
+			# Kleine Gebäude folgen der Wölbung
+			# des sichtbaren Horizonts.
+			var distance := clampf(
+				absf(x + width * 0.5 - 160.0)
+				/ 160.0,
+				0.0,
+				1.0
+			)
+
+			base_y -= sin(
+				distance * PI * 0.5
+			) * 6.0
+
+			tint = tint.lerp(
+				Color("#B39B73"),
+				0.25
+			)
+
+		draw_texture_rect(
+			texture,
+			Rect2(
+				roundf(x),
+				roundf(base_y - height),
+				width,
+				height
+			),
+			false,
+			tint
+		)
+
+
+
+
 # ==========================================
-# INNER VOICE
+# INNER VOICE / ENDING
 # ==========================================
 
 func _setup_iv() -> void:
@@ -981,20 +984,9 @@ func _setup_iv() -> void:
 
 	add_child(iv_voice)
 
-	iv = IVStory.new()
-	add_child(iv)
-	iv.setup(self)
-
 
 func _play_iv_blip() -> void:
-	iv_voice.stream = IV_BLIPS.pick_random()
-
-	iv_voice.pitch_scale = maxf(
-		0.1,
-		0.567 + randf_range(-0.067, 0.067)
-	)
-
-	iv_voice.play()
+	IVVoice.play(iv_voice)
 
 
 func _run_final_dialogue() -> void:
@@ -1002,37 +994,6 @@ func _run_final_dialogue() -> void:
 
 	while dialogue_box.active:
 		await get_tree().process_frame
-
-	var writer: DialogueWriter = dialogue_box.writer
-
-	# Ursprüngliche Einstellungen sichern.
-	var old_position := writer.position
-	var old_charline := writer.charline
-	var old_center := writer.center_each_line
-	var old_blip := writer.custom_blip
-	var old_color := writer.default_color
-	var old_panel_visible := dialogue_box.panel.visible
-	var old_skippable := writer.skippable
-	var old_rate_multiplier := writer.custom_rate_multiplier
-
-	# Dialog ohne Hintergrund und Porträt.
-	dialogue_box.panel.hide()
-
-	writer.position = Vector2.ZERO
-	writer.charline = 33
-	writer.center_each_line = true
-	writer.default_color = Color.WHITE
-	writer.custom_rate_multiplier = 2.5
-	writer.skippable = false
-
-	writer.custom_blip = Callable(
-		self,
-		"_play_iv_blip"
-	)
-
-	writer.message_started.connect(
-		_center_finale_text
-	)
 
 	var messages: Array[String] = [
 		"\\ac\\T2Du hast das Richtige getan, Ari./",
@@ -1045,35 +1006,21 @@ func _run_final_dialogue() -> void:
 	]
 
 	final_dialogue_running = true
-
-	dialogue_box.start_local_dialogue(messages)
-
-	await writer.finished
+	await dialogue_box.play_presented(messages, [], {
+		"center_vertical": true,
+		"charline": 33,
+		"rate": 2.5,
+		"skippable": false,
+		"blip": Callable(self, "_play_iv_blip")
+	})
 
 	final_dialogue_running = false
 	dawn = 1.0
-
-	writer.message_started.disconnect(
-		_center_finale_text
-	)
-
-	# Normale Dialogbox wiederherstellen.
-	writer.position = old_position
-	writer.charline = old_charline
-	writer.center_each_line = old_center
-	writer.custom_blip = old_blip
-	writer.default_color = old_color
-	writer.custom_rate_multiplier = old_rate_multiplier
-	writer.skippable = old_skippable
-
-	dialogue_box.panel.visible = old_panel_visible
-
 	dialogue_completed = true
-
 	_log_finale("IV dialogue completed.")
 
 	await _run_finale_ending()
-	
+
 
 func _run_finale_ending() -> void:
 	if ending_started:
@@ -1257,53 +1204,20 @@ func _run_finale_ending() -> void:
 	# ZURÜCK ZUR REALITÄT
 	# ======================================
 
-	var writer := (
-		WRITER_SCENE.instantiate()
-		as DialogueWriter
-	)
-
-	layer.add_child(writer)
-
-	writer.z_index = 10
-
-	writer.position = Vector2(
-		0,
-		roundf(
-			120.0
-			+ (
-				DialogueWriter.DIALOGUE_FONT.get_ascent(
-					DialogueWriter.FONT_SIZE
-				)
-				- DialogueWriter.DIALOGUE_FONT.get_descent(
-					DialogueWriter.FONT_SIZE
-				)
-			) * 0.5
-		)
-	)
-
-	writer.charline = 33
-	writer.center_each_line = true
-	writer.skippable = false
-	writer.custom_rate_multiplier = 5.0
-	writer.default_color = Color.WHITE
-
-	writer.custom_blip = Callable(
-		self,
-		"_play_iv_blip"
-	)
-
 	var messages: Array[String] = [
 		"\\acZurück zur Realität./%"
 	]
 
 	_log_finale("Final message started.")
 
-	writer.start(messages)
-
-	await writer.finished
-
-	writer.hide()
-
+	await dialogue_box.play_presented(messages, [], {
+		"layer": layer.layer + 1,
+		"center_vertical": true,
+		"charline": 33,
+		"rate": 5.0,
+		"skippable": false,
+		"blip": Callable(self, "_play_iv_blip")
+	})
 	await get_tree().create_timer(1.0).timeout
 
 	main.call("finish_subscene", "finale")
@@ -1311,6 +1225,13 @@ func _run_finale_ending() -> void:
 	_log_finale("Demo completed. Exiting game.")
 
 	get_tree().quit()
+
+
+
+
+# ==========================================
+# LOGGING
+# ==========================================
 
 func _log_finale(message: String) -> void:
 	print(
@@ -1320,43 +1241,3 @@ func _log_finale(message: String) -> void:
 			message
 		]
 	)
-
-func _center_finale_text(
-	_message_index: int
-) -> void:
-	var writer: DialogueWriter = dialogue_box.writer
-
-	var font := DialogueWriter.DIALOGUE_FONT
-	var font_size := DialogueWriter.FONT_SIZE
-
-	var line_count := writer.text.split("&").size()
-
-	writer.position.y = roundf(
-		120.0
-		+ (
-			font.get_ascent(font_size)
-			- font.get_descent(font_size)
-		) * 0.5
-		- float(line_count - 1)
-		* writer.vspace * 0.5
-	)
-
-# ==========================================
-# CLEANUP
-# ==========================================
-
-func _exit_tree() -> void:
-	if is_instance_valid(ari):
-		ari.show()
-
-		ari.call(
-			"release_movement_lock",
-			LOCK
-		)
-
-		var camera := ari.get_node_or_null(
-			"Camera2D"
-		) as Camera2D
-
-		if is_instance_valid(camera):
-			camera.make_current()

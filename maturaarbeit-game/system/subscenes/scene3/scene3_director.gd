@@ -11,21 +11,13 @@ const DUST_TEXTURE: Texture2D = preload(
 )
 
 const ElectronicsStoryScript := preload(
-	"res://system/stages/scene3_electronics_story.gd"
+	"res://system/subscenes/scene3/scene3_electronics_story.gd"
 )
 
 const FatherStoryScript := preload(
-	"res://system/stages/scene3_father_story.gd"
+	"res://system/subscenes/scene3/scene3_father_story.gd"
 )
 
-const IV_BLIPS: Array[AudioStream] = [
-	preload("res://audio/voices/iv/iv_blip_01.wav"),
-	preload("res://audio/voices/iv/iv_blip_02.wav"),
-	preload("res://audio/voices/iv/iv_blip_03.wav"),
-	preload("res://audio/voices/iv/iv_blip_04.wav"),
-	preload("res://audio/voices/iv/iv_blip_05.wav"),
-	preload("res://audio/voices/iv/iv_blip_06.wav")
-]
 
 
 const BOARD_LOCK: StringName = &"scene3_boards"
@@ -59,9 +51,6 @@ var lamp_repaired := false
 var calculator_finished := false
 
 
-# ==========================================
-# SETTINGS
-# ==========================================
 
 @export_group("Vacuum")
 
@@ -98,9 +87,6 @@ var calculator_finished := false
 @export var pitch_variation := 0.067
 @export var voice_volume := -3.0
 
-# ==========================================
-# REFERENCES
-# ==========================================
 
 @onready var room := get_parent() as Node2D
 
@@ -132,9 +118,6 @@ var calculator_finished := false
 	as DialogueBox
 )
 
-# ==========================================
-# STATE
-# ==========================================
 
 var active := false
 var finishing := false
@@ -160,8 +143,9 @@ var percentage_label: Label
 var iv_voice: AudioStreamPlayer
 var previous_blip: Callable
 
+
 # ==========================================
-# INITIALIZATION
+# INITIALIZATION / SUBSCENE
 # ==========================================
 
 func _ready() -> void:
@@ -201,7 +185,6 @@ func _ready() -> void:
 		call_deferred("_start_first_vacuum")
 
 
-
 func _initialize_boards() -> void:
 	elecboard.collision_layer = 0
 	calcboard.collision_layer = 0
@@ -224,36 +207,6 @@ func _initialize_boards() -> void:
 	)
 
 	main.set("scene3_repair_hesitated", false)
-
-
-
-func _get_father_story() -> Node:
-	if is_instance_valid(father_story):
-		return father_story
-
-	father_story = FatherStoryScript.new()
-
-	add_child(father_story)
-
-	father_story.setup(self)
-
-	father_story.connect(
-		"sequence_finished",
-		_on_father_sequence_finished
-	)
-
-	return father_story
-
-
-func _on_father_sequence_finished() -> void:
-	var main := get_tree().current_scene
-
-	main.call(
-		"finish_subscene",
-		"father_final"
-	)
-
-	scene3_finished.emit()
 
 
 func _on_subscene_start_requested(
@@ -295,6 +248,25 @@ func _on_subscene_start_requested(
 			)
 
 
+func _exit_tree() -> void:
+	_restore_voice()
+
+	if is_instance_valid(board_choice_manager):
+		board_choice_manager.unregister_receiver(
+			"scene3_director",
+			self
+		)
+
+	if is_instance_valid(ari):
+		ari.release_movement_lock(BOARD_LOCK)
+
+
+
+
+# ==========================================
+# FIRST VACUUM
+# ==========================================
+
 func _start_first_vacuum() -> void:
 	if active:
 		return
@@ -330,9 +302,6 @@ func _start_first_vacuum() -> void:
 		"[SCENE 3] First vacuum subscene started."
 	)
 
-# ==========================================
-# DUST GENERATION
-# ==========================================
 
 func _spawn_dust() -> void:
 	fine_dust_contacts.clear()
@@ -502,6 +471,7 @@ func _create_dust_tile(
 
 	initial_dust_weight += total_weight
 
+
 func _get_dust_weight(size_px: int) -> float:
 	if size_px <= 4:
 		return 0.0
@@ -511,9 +481,6 @@ func _get_dust_weight(size_px: int) -> float:
 
 	return pow(float(size_px) / 12.0, 2.0)
 
-# ==========================================
-# VACUUM
-# ==========================================
 
 func _physics_process(_delta: float) -> void:
 	if not active or finishing:
@@ -690,8 +657,49 @@ func _update_cleanliness() -> void:
 
 	_update_hud()
 
+
+func _finish_first_vacuum() -> void:
+	if finishing:
+		return
+
+	finishing = true
+
+	var dialogue_id := (
+		"scene3_vacuum_finished_refused"
+		if refuse_seen
+		else "scene3_vacuum_finished"
+	)
+
+	await _play_iv_dialogue(dialogue_id)
+
+	active = false
+
+	barrier_shape.set_deferred(
+		"disabled",
+		true
+	)
+
+	if is_instance_valid(hud_layer):
+		hud_layer.queue_free()
+
+	var main := get_tree().current_scene
+
+	if main != null:
+		main.call(
+			"advance_subscene_to",
+			SUBSCENE_ID,
+			"electronics_story"
+		)
+
+	print("[SCENE 3] First vacuum completed.")
+	boards_unlocked = true
+	first_vacuum_finished.emit()
+
+
+
+
 # ==========================================
-# HUD
+# CLEANLINESS HUD
 # ==========================================
 
 func _create_hud() -> void:
@@ -754,40 +762,10 @@ func _create_label(
 	label_position: Vector2,
 	label_size: Vector2
 ) -> Label:
-	var label := Label.new()
-
-	label.text = value
-	label.position = label_position
-	label.size = label_size
-
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	label.add_theme_font_override(
-		"font",
-		DialogueWriter.DIALOGUE_FONT
+	return DialogueWriter.make_label(
+		value, label_position, label_size,
+		DialogueWriter.FONT_SIZE, Color.WHITE, 2
 	)
-
-	label.add_theme_font_size_override(
-		"font_size",
-		DialogueWriter.FONT_SIZE
-	)
-
-	label.add_theme_color_override(
-		"font_color",
-		Color.WHITE
-	)
-
-	label.add_theme_color_override(
-		"font_outline_color",
-		Color.BLACK
-	)
-
-	label.add_theme_constant_override(
-		"outline_size",
-		2
-	)
-
-	return label
 
 
 func _update_hud() -> void:
@@ -805,8 +783,11 @@ func _update_hud() -> void:
 			"%d%%" % floori(cleanliness)
 		)
 
+
+
+
 # ==========================================
-# REFUSE
+# INNER VOICE / REFUSAL
 # ==========================================
 
 func _on_refuse_entered(body: Node2D) -> void:
@@ -821,10 +802,6 @@ func _on_refuse_entered(body: Node2D) -> void:
 
 	refuse_seen = true
 	refuse_pending = true
-
-# ==========================================
-# IV DIALOGUE
-# ==========================================
 
 
 func _play_iv_dialogue(dialogue_id: String) -> void:
@@ -886,17 +863,7 @@ func _auto_advance_iv_cutoff() -> void:
 
 
 func _play_iv_blip() -> void:
-	iv_voice.stream = IV_BLIPS.pick_random()
-
-	iv_voice.pitch_scale = maxf(
-		0.1,
-		voice_pitch + randf_range(
-			-pitch_variation,
-			pitch_variation
-		)
-	)
-
-	iv_voice.play()
+	IVVoice.play(iv_voice, voice_pitch, pitch_variation)
 
 
 func _restore_voice() -> void:
@@ -913,8 +880,9 @@ func _restore_voice() -> void:
 
 
 
+
 # ==========================================
-# SCENE 3 - ELECTRONICS STORY
+# ELECTRONICS / STORY CHOICES
 # ==========================================
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -983,10 +951,6 @@ func _get_interacted_board() -> Area2D:
 	return nearest
 
 
-# ==========================================
-# CHOICE RECEIVER
-# ==========================================
-
 func receive_choice_packet(packet: Dictionary) -> void:
 	if not board_busy:
 		return
@@ -1002,10 +966,6 @@ func receive_choice_packet(packet: Dictionary) -> void:
 		"repair_refuse":
 			repair_choice = 1
 
-
-# ==========================================
-# CALCBOARD INTERACTION
-# ==========================================
 
 func _interact_calcboard() -> void:
 	# Nach der Lampenreparatur ist das
@@ -1043,10 +1003,6 @@ func _interact_calcboard() -> void:
 			"scene3_calc_reminder"
 		)
 
-
-# ==========================================
-# ELECBOARD INTERACTION
-# ==========================================
 
 func _interact_elecboard() -> void:
 	if lamp_repaired:
@@ -1087,10 +1043,6 @@ func _interact_elecboard() -> void:
 
 	await _run_repair_choices(first_dialogue)
 
-
-# ==========================================
-# REPAIR CHOICE ESCALATION
-# ==========================================
 
 func _run_repair_choices(
 	first_dialogue: String
@@ -1155,10 +1107,6 @@ func _remember_hesitation() -> void:
 	)
 
 
-# ==========================================
-# REPAIR RETRY
-# ==========================================
-
 func _handle_repair_retry() -> void:
 	var elapsed_ms := (
 		Time.get_ticks_msec()
@@ -1181,11 +1129,6 @@ func _handle_repair_retry() -> void:
 	await _start_lamp_story()
 
 
-# ==========================================
-# LAMP MINIGAME
-# ==========================================
-
-
 func _start_lamp_story() -> void:
 	var main = get_tree().current_scene
 	var story = _get_electronics_story()
@@ -1204,11 +1147,6 @@ func _start_lamp_story() -> void:
 	lamp_repaired = true
 
 	print("[SCENE 3] Lamp repaired.")
-
-
-# ==========================================
-# CALCULATOR MINIGAME
-# ==========================================
 
 
 func _start_calculator_story() -> void:
@@ -1240,47 +1178,6 @@ func _start_calculator_story() -> void:
 	father_controller.call_deferred("start")
 
 
-# ==========================================
-# COMPLETION
-# ==========================================
-
-func _finish_first_vacuum() -> void:
-	if finishing:
-		return
-
-	finishing = true
-
-	var dialogue_id := (
-		"scene3_vacuum_finished_refused"
-		if refuse_seen
-		else "scene3_vacuum_finished"
-	)
-
-	await _play_iv_dialogue(dialogue_id)
-
-	active = false
-
-	barrier_shape.set_deferred(
-		"disabled",
-		true
-	)
-
-	if is_instance_valid(hud_layer):
-		hud_layer.queue_free()
-
-	var main := get_tree().current_scene
-
-	if main != null:
-		main.call(
-			"advance_subscene_to",
-			SUBSCENE_ID,
-			"electronics_story"
-		)
-
-	print("[SCENE 3] First vacuum completed.")
-	boards_unlocked = true
-	first_vacuum_finished.emit()
-
 func _get_electronics_story() -> Node:
 	if is_instance_valid(electronics_story):
 		return electronics_story
@@ -1293,14 +1190,37 @@ func _get_electronics_story() -> Node:
 
 	return electronics_story
 
-func _exit_tree() -> void:
-	_restore_voice()
 
-	if is_instance_valid(board_choice_manager):
-		board_choice_manager.unregister_receiver(
-			"scene3_director",
-			self
-		)
 
-	if is_instance_valid(ari):
-		ari.release_movement_lock(BOARD_LOCK)
+
+# ==========================================
+# FATHER TRANSITION
+# ==========================================
+
+func _get_father_story() -> Node:
+	if is_instance_valid(father_story):
+		return father_story
+
+	father_story = FatherStoryScript.new()
+
+	add_child(father_story)
+
+	father_story.setup(self)
+
+	father_story.connect(
+		"sequence_finished",
+		_on_father_sequence_finished
+	)
+
+	return father_story
+
+
+func _on_father_sequence_finished() -> void:
+	var main := get_tree().current_scene
+
+	main.call(
+		"finish_subscene",
+		"father_final"
+	)
+
+	scene3_finished.emit()

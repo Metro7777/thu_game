@@ -3,14 +3,6 @@ extends "res://system/battle/argument_battle.gd"
 const IVData = preload("res://system/battle/iv_battle_data.gd")
 const TEXTURE_PATH := "res://textures/dialogue/innervoice/"
 const BLINK_MARKER := Color("#01FE02")
-const IV_BLIPS: Array[AudioStream] = [
-	preload("res://audio/voices/iv/iv_blip_01.wav"),
-	preload("res://audio/voices/iv/iv_blip_02.wav"),
-	preload("res://audio/voices/iv/iv_blip_03.wav"),
-	preload("res://audio/voices/iv/iv_blip_04.wav"),
-	preload("res://audio/voices/iv/iv_blip_05.wav"),
-	preload("res://audio/voices/iv/iv_blip_06.wav")
-]
 
 @export var allow_abort := true
 @export var voice_pitch := 0.567
@@ -88,17 +80,7 @@ func _play_iv_blip() -> void:
 		writer.play_default_blip()
 		return
 
-	iv_voice.stream = IV_BLIPS.pick_random()
-
-	iv_voice.pitch_scale = maxf(
-		0.1,
-		voice_pitch + randf_range(
-			-pitch_variation,
-			pitch_variation
-		)
-	)
-
-	iv_voice.play()
+	IVVoice.play(iv_voice, voice_pitch, pitch_variation)
 
 
 # STORY-DIALOGE: der originale DialogueWriter bleibt zuständig.

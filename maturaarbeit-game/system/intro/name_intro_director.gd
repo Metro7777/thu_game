@@ -1,175 +1,84 @@
-
 extends CanvasLayer
 
 signal completed
 
-const FONT := preload(
-	"res://fonts/8bitoperator_jve.ttf"
-)
-
-const WRITER_SCENE := preload(
-	"res://system/dialogue/DialogueWriter.tscn"
-)
-
 const FORCED_NAME := "ARI"
+const INTRO_MUSIC := preload("res://audio/music/there_was_nothing.mp3")
 
-enum Phase {
-	INPUT,
-	ZOOM,
-	CHOICE,
-	RESPONSE,
-	TRANSITION
-}
+enum Phase { INPUT, ZOOM, CHOICE, RESPONSE, TRANSITION }
 
 var phase := Phase.INPUT
-
 var entered_letters := 0
 var selected_choice := -1
 
 var background: ColorRect
 var content: Node2D
-
-var heading: Label
-var hint: Label
-var name_label: Label
-var question: Label
-
-var writer: DialogueWriter
-
-var name_anchor := Vector2(0, 93)
-var shaking := false
+var heading: DialogueCaption
+var hint: DialogueCaption
+var name_label: DialogueCaption
+var dialogue_box: DialogueBox
+var music: AudioStreamPlayer
 
 var blur_rect: ColorRect
 var blur_material: ShaderMaterial
 var screen_copy: BackBufferCopy
 
 
+# ==========================================
+# INITIALIZATION
+# ==========================================
+
 func _ready() -> void:
 	layer = 130
-
+	dialogue_box = get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
 	_create_interface()
 	_create_blur()
-
+	_start_music()
 	_log("Name definition started.")
 
 
-# ==========================================
-# INTERFACE
-# ==========================================
+func _start_music() -> void:
+	music = AudioStreamPlayer.new()
+	var stream := INTRO_MUSIC.duplicate() as AudioStreamMP3
+	stream.loop = true
+	music.stream = stream
+	music.volume_db = -60.0
+	add_child(music)
+	music.play()
 
+	var fade := create_tween()
+	fade.tween_property(music, "volume_db", -16.0, 1.2)
+
+
+# ==========================================
+# STATIC TEXT / INTERFACE
+# ==========================================
 
 func _create_interface() -> void:
 	background = ColorRect.new()
-
 	background.size = Vector2(320, 240)
 	background.color = Color.BLACK
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
 	add_child(background)
 
 	content = Node2D.new()
 	content.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-
 	add_child(content)
 
-	heading = _create_label(
-		"Definiere deinen Namen:",
-		Vector2(0, 48),
-		Vector2(320, 24),
-		DialogueWriter.FONT_SIZE
-	)
+	heading = DialogueCaption.new()
+	heading.position = Vector2(160, 60)
+	content.add_child(heading)
+	heading.set_text("Definiere deinen Namen:", "3")
 
-	_apply_glow(heading, Color.WHITE)
+	name_label = DialogueCaption.new()
+	name_label.position = Vector2(160, 117)
+	content.add_child(name_label)
+	name_label.set_text("_", "3", DialogueWriter.CHOICE_SELECTED_COLOR)
 
-	name_label = _create_label(
-		"_",
-		name_anchor,
-		Vector2(320, 48),
-		DialogueWriter.FONT_SIZE
-	)
-
-	name_label.pivot_offset = Vector2(160, 24)
-
-	_apply_glow(
-		name_label,
-		DialogueWriter.CHOICE_SELECTED_COLOR
-	)
-
-	hint = _create_label(
-		"(Nutze die Tastatur)",
-		Vector2(0, 159),
-		Vector2(320, 60),
-		DialogueWriter.FONT_SIZE
-	)
-
-	hint.modulate = Color("#AAAAAA")
-
-
-func _apply_glow(
-	label: Label,
-	color: Color
-) -> void:
-	label.add_theme_color_override(
-		"font_color",
-		color
-	)
-
-	var glow := color
-	glow.a = 0.22
-
-	label.add_theme_color_override(
-		"font_shadow_color",
-		glow
-	)
-
-	label.add_theme_constant_override(
-		"shadow_outline_size",
-		4
-	)
-
-	label.add_theme_constant_override(
-		"shadow_offset_x",
-		0
-	)
-
-	label.add_theme_constant_override(
-		"shadow_offset_y",
-		0
-	)
-
-
-func _create_label(
-	value: String,
-	label_position: Vector2,
-	label_size: Vector2,
-	font_size: int
-) -> Label:
-	var label := Label.new()
-
-	label.text = value
-	label.position = label_position
-	label.size = label_size
-
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	label.add_theme_font_override("font", FONT)
-
-	label.add_theme_font_size_override(
-		"font_size",
-		font_size
-	)
-
-	label.add_theme_color_override(
-		"font_color",
-		Color.WHITE
-	)
-
-	content.add_child(label)
-
-	return label
+	hint = DialogueCaption.new()
+	hint.position = Vector2(160, 185)
+	content.add_child(hint)
+	hint.set_text("(Nutze die Tastatur)", "0", Color("#AAAAAA"))
 
 
 # ==========================================
@@ -177,246 +86,121 @@ func _create_label(
 # ==========================================
 
 func _input(event: InputEvent) -> void:
+	if phase != Phase.INPUT:
+		return
 	if event is not InputEventKey:
 		return
 
 	var key := event as InputEventKey
-
-	# Kein Weiterklicken durch gehaltene Tasten.
-	if key.echo:
-		get_viewport().set_input_as_handled()
-		return
-
-	if phase != Phase.INPUT:
-		return
-
 	get_viewport().set_input_as_handled()
 
-	if not key.pressed:
+	if not key.pressed or key.echo:
 		return
 
-	if (
-		key.keycode == KEY_BACKSPACE
-		or key.keycode == KEY_DELETE
-	):
+	if key.keycode == KEY_BACKSPACE or key.keycode == KEY_DELETE:
 		_handle_deletion()
 		return
 
 	if key.ctrl_pressed or key.meta_pressed:
 		return
-
-	# Nur tatsächliche Texteingaben.
-	# Shift, Pfeiltasten usw. zählen nicht.
 	if key.unicode < 32 or key.unicode == 127:
 		return
 
 	entered_letters += 1
+	var value := FORCED_NAME.substr(0, entered_letters)
+	if entered_letters < FORCED_NAME.length():
+		value += "_"
 
-	name_label.text = FORCED_NAME.substr(
-		0,
-		entered_letters
-	)
+	name_label.set_text(value, "3", DialogueWriter.CHOICE_SELECTED_COLOR)
+	hint.set_text("(Nutze die Tastatur)", "0", Color("#AAAAAA"))
 
-	hint.text = "(Nutze die Tastatur)"
-
-	if entered_letters < 3:
-		name_label.text += "_"
-	else:
+	if entered_letters == FORCED_NAME.length():
 		phase = Phase.ZOOM
-
 		call_deferred("_zoom_name")
 
 
 func _handle_deletion() -> void:
 	match entered_letters:
 		1:
-			hint.text = (
-				"(Dein Name beginnt jetzt mit A.)"
-			)
-
+			hint.set_text("(Dein Name beginnt jetzt mit A.)", "0", Color("#AAAAAA"))
 			_log("Deletion of A refused.")
-
 		2:
-			hint.text = (
-				"(Manche Entscheidungen sind\n"
-				+ "unumkehrbar. Wie zum Beispiel\n"
-				+ "diese hier.)"
+			hint.set_text(
+				"(Manche Entscheidungen sind\nunumkehrbar. Wie zum Beispiel\ndiese hier.)",
+				"0", Color("#AAAAAA")
 			)
-
 			_log("Deletion of R refused.")
 
 
 # ==========================================
-# NAME REVEAL
+# NAME REVEAL / DIALOGUE
 # ==========================================
-
 
 func _zoom_name() -> void:
 	heading.hide()
 	hint.hide()
 
-	name_label.text = FORCED_NAME
+	# Existing text type F: gentle shake + glow.
+	name_label.set_text(FORCED_NAME, "F", DialogueWriter.CHOICE_SELECTED_COLOR)
 
-	shaking = true
-
-	var zoom := create_tween()
-	zoom.set_parallel(true)
-
-	zoom.tween_property(
-		name_label,
-		"scale",
-		Vector2(3.0, 3.0),
-		0.85
-	).set_trans(Tween.TRANS_QUAD).set_ease(
-		Tween.EASE_OUT
-	)
-
-	zoom.tween_property(
-		self,
-		"name_anchor",
-		Vector2(0, 49),
-		0.85
-	).set_trans(Tween.TRANS_QUAD).set_ease(
-		Tween.EASE_OUT
-	)
+	var zoom := create_tween().set_parallel(true)
+	zoom.tween_property(name_label, "scale", Vector2(3.0, 3.0), 0.85).set_trans(
+		Tween.TRANS_QUAD
+	).set_ease(Tween.EASE_OUT)
+	zoom.tween_property(name_label, "position", Vector2(160, 73), 0.85).set_trans(
+		Tween.TRANS_QUAD
+	).set_ease(Tween.EASE_OUT)
 
 	await zoom.finished
-
 	await get_tree().create_timer(0.5).timeout
 
 	_log("Name defined: ARI")
-
 	await _ask_confirmation()
 
-
-
-func _process(_delta: float) -> void:
-	if shaking:
-		name_label.position = (
-			name_anchor
-			+ Vector2(
-				randf_range(-0.75, 0.75),
-				randf_range(-0.75, 0.75)
-			)
-		).round()
-	else:
-		name_label.position = name_anchor.round()
-
-
-# ==========================================
-# CONFIRMATION
-# ==========================================
 
 func _ask_confirmation() -> void:
 	phase = Phase.CHOICE
 
-	question = _create_label(
-		"Ist der Name definiert?",
-		Vector2(0, 128),
-		Vector2(320, 24),
-		16
-	)
-
-	# Frage erscheint mit Typewriter-Effekt.
-	question.visible_characters = 0
-
-	for i in range(question.text.length()):
-		question.visible_characters = i + 1
-
-		await get_tree().create_timer(
-			0.035
-		).timeout
-
-	writer = WRITER_SCENE.instantiate() as DialogueWriter
-
-	content.add_child(writer)
-
-	writer.position = Vector2(13, 165)
-	writer.charline = 36
-	writer.vspace = 15.0
-
-	writer.story_vertical_choices = true
-	writer.skippable = false
-
-	writer.choice_selected.connect(
-		_on_choice_selected
-	)
-
 	var messages: Array[String] = [
-		"\\C2"
+		"\\ac\\T3Ist der Name definiert?\\T0\\C2"
 	]
+	var choices: Array = [{
+		"id": "name_confirmation",
+		"options": [
+			"Das habe ich nicht eingegeben.",
+			"Ja, toller Name, los gehts!"
+		]
+	}]
 
-	var choices: Array = [
-		{
-			"id": "name_confirmation",
-			"options": [
-				"Das habe ich nicht eingegeben.",
-				"Ja, toller Name, los gehts!"
-			]
-		}
-	]
+	# Reuse Main/DialogueBox/DialogueWriter, including markup and sound.
+	selected_choice = await dialogue_box.play_presented(messages, choices, {
+		"layer": layer + 1,
+		"position": Vector2(13, 128),
+		"vertical_choices": true,
+		"choice_row_offset": 2,
+		"skippable": false
+	})
 
-	writer.start(messages, choices)
-
-	await writer.finished
-
-	question.hide()
-	writer.hide()
-
-	_log(
-		"Name confirmation choice: %d"
-		% (selected_choice + 1)
-	)
+	_log("Name confirmation choice: %d" % (selected_choice + 1))
 
 	if selected_choice == 0:
-		await _play_resistance_response()
+		phase = Phase.RESPONSE
+		var response: Array[String] = [
+			"\\acManche Dinge im Leben werden&eben bereits über dich&hinweg entschieden.../",
+			"\\ac\\T3\\c#484390A R I/%"
+		]
+		await dialogue_box.play_presented(response, [], {
+			"layer": layer + 1,
+			"position": Vector2(0, 145),
+			"rate": 2.0,
+			"skippable": false
+		})
 
 	await _fade_into_reality()
 
 
-func _on_choice_selected(
-	_choice_set: int,
-	option_index: int,
-	_option: String
-) -> void:
-	selected_choice = option_index
-
-
 # ==========================================
-# RESISTANCE RESPONSE
-# ==========================================
-
-func _play_resistance_response() -> void:
-	phase = Phase.RESPONSE
-
-	# Separate Writer-Instanz für normalen Text.
-	var response := (
-		WRITER_SCENE.instantiate()
-		as DialogueWriter
-	)
-
-	content.add_child(response)
-
-	response.position = Vector2(0, 145)
-	response.charline = 36
-	response.center_each_line = true
-	response.custom_rate_multiplier = 2.0
-	response.skippable = false
-
-	var messages: Array[String] = [
-		"\\acManche Dinge im Leben werden&eben bereits über dich&hinweg entschieden.../",
-		"\\acA R I/%"
-	]
-
-	response.start(messages)
-
-	await response.finished
-
-	response.queue_free()
-
-
-# ==========================================
-# BLUR AND TRANSITION
+# BLUR / TRANSITION
 # ==========================================
 
 func _create_blur() -> void:
@@ -507,9 +291,13 @@ func _fade_into_reality() -> void:
 		Tween.EASE_IN
 	)
 
+	if is_instance_valid(music):
+		fade.tween_property(music, "volume_db", -60.0, 2.0)
+
 	await fade.finished
 
-	shaking = false
+	if is_instance_valid(music):
+		music.stop()
 
 	content.hide()
 	screen_copy.hide()

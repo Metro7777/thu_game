@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" uid="uid://dlo71ieb5mkr8" path="res://system/dialogue/DialogueBox.tscn" id="4_1bvp3"]
 [ext_resource type="Script" uid="uid://c6vciqyf3fsel" path="res://system/choice/choice_manager.gd" id="4_lquwl"]
 [ext_resource type="Script" uid="uid://dgh5pyhkvhdi4" path="res://system/game_actions.gd" id="5_7mycd"]
-[ext_resource type="Script" uid="uid://cqppp6x8762kr" path="res://system/cutscene/cutscene_controller.gd" id="6_272bh"]
 
 [node name="Main" type="Node2D" unique_id=1128765089]
 y_sort_enabled = true
@@ -32,7 +31,5 @@ script = ExtResource("4_lquwl")
 [node name="GameActions" type="Node" parent="." unique_id=1704105921]
 script = ExtResource("5_7mycd")
 
-[node name="CutsceneController" type="Node" parent="." unique_id=207492724]
-script = ExtResource("6_272bh")
 
 [node name="DialogueBox" parent="." unique_id=1099379541 instance=ExtResource("4_1bvp3")]

@@ -19,7 +19,7 @@ const WHITE := Color(0.95, 0.95, 0.95)
 const GOLD := Color(1.0, 0.78, 0.34)
 const YELLOW := DialogueWriter.CHOICE_SELECTED_COLOR
 const MuettohVisual = preload(
-	"res://textures/battle_sprites/Mother/geek.gd"
+	"res://system/battle/visuals/mother_sprite_renderer.gd"
 )
 @export var will_animation_speed := 180.0
 @export var will_trail_speed := 75.0

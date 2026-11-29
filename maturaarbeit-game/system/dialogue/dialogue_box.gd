@@ -21,6 +21,9 @@ var runtime_choice_packets: Array[Dictionary] = []
 var interaction_actor: CharacterBody2D = null
 
 
+# ==========================================
+# INITIALIZATION / CLEANUP
+# ==========================================
 
 func _ready() -> void:
 	add_to_group("dialogue_box")
@@ -40,8 +43,98 @@ func _ready() -> void:
 	)
 
 	hide()
-	
-	
+
+
+func _register_choice_receiver() -> void:
+	choice_manager = (
+		get_tree().get_first_node_in_group("choice_manager")
+		as ChoiceManager
+	)
+
+	if choice_manager == null:
+		push_warning(
+			"[DialogueBox] ChoiceManager not found."
+		)
+		return
+
+	choice_manager.register_receiver(
+		CHOICE_ADDRESS,
+		self
+	)
+
+
+func _exit_tree() -> void:
+	if (
+		choice_manager != null
+		and is_instance_valid(choice_manager)
+	):
+		choice_manager.unregister_receiver(
+			CHOICE_ADDRESS,
+			self
+		)
+
+
+
+
+# ==========================================
+# DIALOGUE ENTRY POINTS
+# ==========================================
+
+func start_dialogue(
+	dialogue_id: String
+) -> void:
+	if active:
+		return
+		
+	runtime_choice_active = false
+	runtime_choice_packets.clear()
+
+	var messages := DialogueDatabase.get_dialogue(
+		dialogue_id
+	)
+
+	var choices := DialogueDatabase.get_choices(
+		dialogue_id
+	)
+
+	if messages.is_empty():
+		return
+
+	current_dialogue_id = dialogue_id
+
+	active = true
+	movement_lock_requested.emit(MOVEMENT_LOCK_SOURCE)
+	show()
+
+	writer.start(
+		messages,
+		choices
+	)
+
+
+func start_local_dialogue(
+	messages: Array[String],
+	choices: Array = []
+) -> void:
+	if active:
+		return
+
+	runtime_choice_active = true
+	runtime_choice_packets.clear()
+
+	current_dialogue_id = "local_story_dialogue"
+
+	active = true
+
+	movement_lock_requested.emit(
+		MOVEMENT_LOCK_SOURCE
+	)
+
+	show()
+
+	writer.start(messages, choices)
+
+
 func start_runtime_choices(
 	prompt: String,
 	options: Array[String],
@@ -91,8 +184,124 @@ func start_runtime_choices(
 		messages,
 		choice_sets
 	)
-	
-	
+
+
+# Story text on arbitrary overlays, with the persistent writer.
+# All visual settings are restored when the local dialogue ends.
+# Returns the selected option, or -1 if there was no selection.
+func play_presented(
+	messages: Array[String],
+	choices: Array = [],
+	presentation: Dictionary = {}
+) -> int:
+	while active:
+		await get_tree().process_frame
+
+	var previous_layer := layer
+	var previous_panel := panel.visible
+	var previous := {
+		"position": writer.position,
+		"scale": writer.scale,
+		"charline": writer.charline,
+		"center_each_line": writer.center_each_line,
+		"default_color": writer.default_color,
+		"custom_rate_multiplier": writer.custom_rate_multiplier,
+		"custom_blip": writer.custom_blip,
+		"skippable": writer.skippable,
+		"story_vertical_choices": writer.story_vertical_choices,
+		"choice_row_offset": writer.choice_row_offset,
+		"single_choice_bottom_right": writer.single_choice_bottom_right,
+		"hspace": writer.hspace,
+		"vspace": writer.vspace
+	}
+
+	layer = int(presentation.get("layer", layer))
+	panel.visible = bool(presentation.get("panel", false))
+
+	writer.position = presentation.get("position", Vector2.ZERO)
+	writer.scale = Vector2.ONE
+	writer.charline = int(presentation.get("charline", 36))
+	writer.center_each_line = bool(presentation.get("center", true))
+	writer.default_color = presentation.get("color", Color.WHITE)
+	writer.custom_rate_multiplier = float(presentation.get("rate", 1.0))
+	writer.custom_blip = presentation.get("blip", Callable())
+	writer.skippable = bool(presentation.get("skippable", true))
+	writer.story_vertical_choices = bool(presentation.get("vertical_choices", false))
+	writer.choice_row_offset = int(presentation.get("choice_row_offset", 0))
+	writer.single_choice_bottom_right = false
+
+	var selection: Array[int] = [-1]
+	var capture := func(_set: int, index: int, _option: String) -> void:
+		selection[0] = index
+
+	writer.choice_selected.connect(capture)
+
+	var center_callback := Callable(writer, "center_page_vertically").bind(
+		float(presentation.get("center_y", 120.0))
+	)
+	var center_vertical := bool(presentation.get("center_vertical", false))
+	if center_vertical:
+		writer.message_started.connect(center_callback)
+
+	start_local_dialogue(messages, choices)
+	if active:
+		await writer.finished
+
+	if writer.choice_selected.is_connected(capture):
+		writer.choice_selected.disconnect(capture)
+	if writer.message_started.is_connected(center_callback):
+		writer.message_started.disconnect(center_callback)
+
+	for property in previous:
+		writer.set(property, previous[property])
+	panel.visible = previous_panel
+	layer = previous_layer
+
+	return selection[0]
+
+
+
+
+# ==========================================
+# CHOICE PACKETS / WRITER LIFECYCLE
+# ==========================================
+
+func receive_choice_packet(
+	packet: Dictionary
+) -> void:
+	var action := String(
+		packet.get("action", "")
+	)
+
+	match action:
+		"start_dialogue":
+			var payload: Dictionary = packet.get(
+				"payload",
+				{}
+			)
+
+			var dialogue_id := String(
+				payload.get(
+					"dialogue_id",
+					""
+				)
+			)
+
+			if dialogue_id.is_empty():
+				push_warning(
+					"[DialogueBox] start_dialogue packet has no dialogue_id."
+				)
+				return
+
+			pending_dialogue_id = dialogue_id
+
+		_:
+			push_warning(
+				"[DialogueBox] Unknown choice action: %s"
+				% action
+			)
+
+
 func _on_writer_choice_selected(
 	choice_set: int,
 	option_index: int,
@@ -141,38 +350,6 @@ func _on_writer_choice_selected(
 		choice_id,
 		option_index
 	)
-	
-
-func start_dialogue(
-	dialogue_id: String
-) -> void:
-	if active:
-		return
-		
-	runtime_choice_active = false
-	runtime_choice_packets.clear()
-
-	var messages := DialogueDatabase.get_dialogue(
-		dialogue_id
-	)
-
-	var choices := DialogueDatabase.get_choices(
-		dialogue_id
-	)
-
-	if messages.is_empty():
-		return
-
-	current_dialogue_id = dialogue_id
-
-	active = true
-	movement_lock_requested.emit(MOVEMENT_LOCK_SOURCE)
-	show()
-
-	writer.start(
-		messages,
-		choices
-	)
 
 
 func _on_writer_finished() -> void:
@@ -214,71 +391,13 @@ func _on_writer_finished() -> void:
 
 	movement_lock_released.emit(MOVEMENT_LOCK_SOURCE)
 
-	
-func _register_choice_receiver() -> void:
-	choice_manager = (
-		get_tree().get_first_node_in_group("choice_manager")
-		as ChoiceManager
-	)
-
-	if choice_manager == null:
-		push_warning(
-			"[DialogueBox] ChoiceManager not found."
-		)
-		return
-
-	choice_manager.register_receiver(
-		CHOICE_ADDRESS,
-		self
-	)
 
 
-func _exit_tree() -> void:
-	if (
-		choice_manager != null
-		and is_instance_valid(choice_manager)
-	):
-		choice_manager.unregister_receiver(
-			CHOICE_ADDRESS,
-			self
-		)
-		
-		
-func receive_choice_packet(
-	packet: Dictionary
-) -> void:
-	var action := String(
-		packet.get("action", "")
-	)
 
-	match action:
-		"start_dialogue":
-			var payload: Dictionary = packet.get(
-				"payload",
-				{}
-			)
+# ==========================================
+# SPEAKER / LAYOUT
+# ==========================================
 
-			var dialogue_id := String(
-				payload.get(
-					"dialogue_id",
-					""
-				)
-			)
-
-			if dialogue_id.is_empty():
-				push_warning(
-					"[DialogueBox] start_dialogue packet has no dialogue_id."
-				)
-				return
-
-			pending_dialogue_id = dialogue_id
-
-		_:
-			push_warning(
-				"[DialogueBox] Unknown choice action: %s"
-				% action
-			)
-			
 func set_position_above(enabled: bool) -> void:
 	if enabled:
 		panel.position.y = 8.0
@@ -381,26 +500,3 @@ func _shake_actor(actor: Node2D) -> void:
 		home,
 		0.04
 	)
-
-
-func start_local_dialogue(
-	messages: Array[String],
-	choices: Array = []
-) -> void:
-	if active:
-		return
-
-	runtime_choice_active = true
-	runtime_choice_packets.clear()
-
-	current_dialogue_id = "local_story_dialogue"
-
-	active = true
-
-	movement_lock_requested.emit(
-		MOVEMENT_LOCK_SOURCE
-	)
-
-	show()
-
-	writer.start(messages, choices)

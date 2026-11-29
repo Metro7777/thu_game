@@ -3,14 +3,6 @@ extends "res://system/battle/argument_battle.gd"
 
 
 const ESCALATION_RED := Color("#FF3030")
-const IV_VOICE_BLIPS: Array[AudioStream] = [
-	preload("res://audio/voices/iv/iv_blip_01.wav"),
-	preload("res://audio/voices/iv/iv_blip_02.wav"),
-	preload("res://audio/voices/iv/iv_blip_03.wav"),
-	preload("res://audio/voices/iv/iv_blip_04.wav"),
-	preload("res://audio/voices/iv/iv_blip_05.wav"),
-	preload("res://audio/voices/iv/iv_blip_06.wav")
-]
 
 @export var iv_pitch_variation := 0.067
 @export var iv_typing_delay := 0.12
@@ -20,7 +12,7 @@ const IV_VOICE_BLIPS: Array[AudioStream] = [
 @export var iv_voice_sound: AudioStream
 
 const IVIntroScript = preload(
-	"res://system/stages/scene2_5_iv.gd"
+	"res://system/subscenes/scene2/scene2_5_iv.gd"
 )
 
 const IVBattleScript = preload(
@@ -891,41 +883,10 @@ func _draw_escalation_words() -> void:
 				+ word_shake
 			).round()
 
-			# Eigentlicher Buchstabe.
-			if radius == 0:
-				red_words_layer.draw_char(
-					FONT,
-					draw_position,
-					character,
-					FONT_SIZE,
-					ESCALATION_RED
-				)
-				continue
-
-			# Transparenter roter Glow.
-			var glow_color := ESCALATION_RED
-
-			glow_color.a = (
-				0.22 / float(radius)
-			) * glow_strength
-
-			for direction in [
-				Vector2.LEFT,
-				Vector2.RIGHT,
-				Vector2.UP,
-				Vector2.DOWN,
-				Vector2(-1, -1),
-				Vector2(1, -1),
-				Vector2(-1, 1),
-				Vector2(1, 1)
-			]:
-				red_words_layer.draw_char(
-					FONT,
-					draw_position + direction * float(radius),
-					character,
-					FONT_SIZE,
-					glow_color
-				)
+			DialogueEffects.draw_radial_glow_layer(
+				red_words_layer, FONT, FONT_SIZE, character,
+				draw_position, ESCALATION_RED, radius, glow_strength
+			)
 
 
 func _fade_to(
@@ -1154,79 +1115,23 @@ func _on_iv_scene_finished() -> void:
 	finished.emit()
 
 func _show_iv_greeting(value: String = "Hallo Ari.") -> void:
-	iv_greeting = Label.new()
-
+	iv_greeting = DialogueWriter.make_label(value, Vector2.ZERO, Vector2(320, 240))
 	iv_greeting.name = "IVGreeting"
-	iv_greeting.position = Vector2.ZERO
-	iv_greeting.size = Vector2(320, 240)
-
-	iv_greeting.text = value
 	iv_greeting.visible_characters = 0
-
-	iv_greeting.horizontal_alignment = (
-		HORIZONTAL_ALIGNMENT_CENTER
-	)
-
-	iv_greeting.vertical_alignment = (
-		VERTICAL_ALIGNMENT_CENTER
-	)
-
-	iv_greeting.add_theme_font_override(
-		"font",
-		FONT
-	)
-
-	iv_greeting.add_theme_font_size_override(
-		"font_size",
-		FONT_SIZE
-	)
-
-	iv_greeting.add_theme_color_override(
-		"font_color",
-		Color.WHITE
-	)
-
-	iv_greeting.mouse_filter = (
-		Control.MOUSE_FILTER_IGNORE
-	)
-
+	iv_greeting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	iv_greeting.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	iv_greeting.z_index = 102
-
 	add_child(iv_greeting)
 
 	var voice := AudioStreamPlayer.new()
-
 	voice.name = "IVVoice"
 	voice.volume_db = iv_voice_volume
-
 	add_child(voice)
 
-	for i in range(iv_greeting.text.length()):
-		iv_greeting.visible_characters = i + 1
+	var on_character := func(character: String) -> void:
+		IVVoice.play_character(character, voice, iv_voice_pitch, iv_pitch_variation)
 
-		var character := iv_greeting.text.substr(i, 1)
-
-		if not character in [
-			" ", "\n", ".", ",", "!", "?", ":", ";"
-		]:
-			voice.stream = IV_VOICE_BLIPS.pick_random()
-
-			voice.pitch_scale = maxf(
-				0.1,
-				iv_voice_pitch + randf_range(
-					-iv_pitch_variation,
-					iv_pitch_variation
-				)
-			)
-
-			voice.play()
-
-		await get_tree().create_timer(
-			iv_typing_delay
-		).timeout
-
-		if not is_inside_tree():
-			return
+	await DialogueWriter.reveal_label(iv_greeting, iv_typing_delay, on_character)
 
 
 func start_iv_preview() -> void:

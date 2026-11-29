@@ -5,10 +5,10 @@
 [ext_resource type="Texture2D" uid="uid://c76dtrdq3e7ra" path="res://textures/backgrounds/gleise.png" id="3_nhjq6"]
 [ext_resource type="Texture2D" uid="uid://54p0l2ldqf58" path="res://textures/backgrounds/bahnsteig_additions.png" id="4_xkkfe"]
 [ext_resource type="Texture2D" uid="uid://bdyvgja5y2q7w" path="res://textures/backgrounds/landschaft.png" id="5_ycbmq"]
-[ext_resource type="Script" uid="uid://cyfim8pxa4icr" path="res://system/stages/scene4_mountain_parallax.gd" id="6_s463p"]
+[ext_resource type="Script" uid="uid://cyfim8pxa4icr" path="res://system/scene4/environment/scene4_mountain_parallax.gd" id="6_s463p"]
 [ext_resource type="PackedScene" uid="uid://ch8f80btqjnrn" path="res://system/camera/CameraWall.tscn" id="6_ywxxg"]
-[ext_resource type="Script" uid="uid://cw5nj0t5y6s6c" path="res://system/stages/scene4_station_director.gd" id="7_ycbmq"]
-[ext_resource type="Script" uid="uid://blv3km4vj4kyo" path="res://system/stages/scene4_rain.gd" id="8_ywxxg"]
+[ext_resource type="Script" uid="uid://cw5nj0t5y6s6c" path="res://system/subscenes/scene4/scene4_station_director.gd" id="7_ycbmq"]
+[ext_resource type="Script" uid="uid://blv3km4vj4kyo" path="res://system/scene4/environment/scene4_rain.gd" id="8_ywxxg"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_s463p"]
 size = Vector2(10, 480)

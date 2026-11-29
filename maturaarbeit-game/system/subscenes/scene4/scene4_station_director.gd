@@ -27,7 +27,7 @@ const DOOR_SINGLE := preload(
 )
 
 const IVStory = preload(
-	"res://system/stages/scene3_electronics_story.gd"
+	"res://system/dialogue/iv_story.gd"
 )
 
 const BOARDING_LOCK := &"station_boarding"
@@ -57,14 +57,6 @@ var boarding_visuals_saved := false
 
 var original_dialogue_layer := -1
 
-const IV_BLIPS: Array[AudioStream] = [
-	preload("res://audio/voices/iv/iv_blip_01.wav"),
-	preload("res://audio/voices/iv/iv_blip_02.wav"),
-	preload("res://audio/voices/iv/iv_blip_03.wav"),
-	preload("res://audio/voices/iv/iv_blip_04.wav"),
-	preload("res://audio/voices/iv/iv_blip_05.wav"),
-	preload("res://audio/voices/iv/iv_blip_06.wav")
-]
 
 const BOUNDARY_LOCK := &"station_boundary"
 
@@ -147,14 +139,7 @@ func _ready() -> void:
 	iv.setup(self)
 
 func _play_iv_blip() -> void:
-	iv_voice.stream = IV_BLIPS.pick_random()
-
-	iv_voice.pitch_scale = maxf(
-		0.1,
-		0.567 + randf_range(-0.067, 0.067)
-	)
-
-	iv_voice.play()
+	IVVoice.play(iv_voice, 0.567, 0.067)
 
 
 func _on_subscene_started(

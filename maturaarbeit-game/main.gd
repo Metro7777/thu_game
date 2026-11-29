@@ -99,7 +99,6 @@ const SUBSCENES_BY_ROOM := {
 
 @onready var ari: CharacterBody2D = $Ari
 @onready var dialogue_box: DialogueBox = $DialogueBox
-@onready var cutscene_controller: CutsceneController = $CutsceneController
 @onready var manager: ChoiceManager = $ChoiceManager
 @onready var level_loader: Node = $LevelLoader
 
@@ -109,6 +108,10 @@ var scene3_repair_hesitated := false
 var argument_battle_layer: CanvasLayer = null
 var electronics_layer: CanvasLayer = null
 
+
+# ==========================================
+# INITIALIZATION / CLEANUP
+# ==========================================
 
 func _ready() -> void:
 	manager.register_receiver(DEV_ADDRESS, self)
@@ -121,13 +124,6 @@ func _ready() -> void:
 		Callable(ari, "release_movement_lock")
 	)
 
-	cutscene_controller.movement_lock_requested.connect(
-		Callable(ari, "request_movement_lock")
-	)
-
-	cutscene_controller.movement_lock_released.connect(
-		Callable(ari, "release_movement_lock")
-	)
 	
 	if GameConfig.start_with_intro:
 		subscene_transitioning = true
@@ -139,6 +135,475 @@ func _ready() -> void:
 		call_deferred("_start_name_intro")
 
 
+func _exit_tree() -> void:
+	if manager != null and is_instance_valid(manager):
+		manager.unregister_receiver(
+			DEV_ADDRESS,
+			self
+		)
+
+
+
+
+# ==========================================
+# STARTUP / STORY TRANSITIONS
+# ==========================================
+
+func _start_name_intro() -> void:
+	var intro = NAME_INTRO.new()
+
+	intro.name = "NameIntro"
+
+	add_child(intro)
+
+	await intro.completed
+
+	_log_subscene(
+		"Transition: Name Intro -> Kindergarten"
+	)
+
+	var kindergarten := load(
+		"res://Levels/room_1_0.tscn"
+	) as PackedScene
+
+	if kindergarten == null:
+		push_error(
+			"[INTRO] Kindergarten could not be loaded."
+		)
+		return
+
+	# subscene_transitioning ist weiterhin true.
+	# Dadurch startet das Versteckspiel noch nicht.
+	await level_loader.load_room(
+		kindergarten,
+		&"default"
+	)
+
+	await get_tree().process_frame
+
+	# Die Dialogbox erscheint über der Schwarzblende.
+	var old_dialogue_layer := dialogue_box.layer
+
+	dialogue_box.layer = 131
+
+	var messages: Array[String] = [
+		"* Ari!/",
+		"* Komm da raus!/%"
+	]
+
+	dialogue_box.start_local_dialogue(messages)
+
+	await dialogue_box.writer.finished
+
+	await get_tree().process_frame
+
+	# Jetzt beginnt der reguläre Kindergarten-Ablauf.
+	active_subscene_id = "hide_and_seek"
+
+	_log_subscene(
+		"STARTED: hide_and_seek"
+	)
+
+	await intro.reveal_world()
+
+	dialogue_box.layer = old_dialogue_layer
+
+	subscene_start_requested.emit(
+		"hide_and_seek"
+	)
+
+	intro.queue_free()
+
+	ari.release_movement_lock(
+		&"name_intro"
+	)
+
+	subscene_transitioning = false
+
+	_log_subscene(
+		"Name Intro -> Kindergarten completed."
+	)
+
+
+func finish_scene3_transition(
+	white_layer: CanvasLayer,
+	white: ColorRect
+) -> void:
+	ari.request_movement_lock(
+		&"scene4_transition"
+	)
+
+	active_subscene_id = ""
+
+	await level_loader.call(
+		"load_room_from_path",
+		"res://Levels/room_4_0.tscn",
+		&"default"
+	)
+
+	await get_tree().process_frame
+
+	var fade := create_tween()
+
+	fade.tween_property(
+		white,
+		"color:a",
+		0.0,
+		1.8
+	)
+
+	await fade.finished
+
+	white_layer.queue_free()
+
+	ari.release_movement_lock(
+		&"scene4_transition"
+	)
+
+	subscene_transitioning = false
+
+	print("[SCENE 3.5] Finished.")
+	print("[SCENE 4] Entered.")
+	
+	active_subscene_id = "bye_home"
+
+	subscene_start_requested.emit("bye_home")
+
+
+func enter_scene4_station(
+	light_material: ShaderMaterial
+) -> void:
+	if subscene_transitioning:
+		return
+
+	var station := load(
+		"res://Levels/room_4_1.tscn"
+	) as PackedScene
+
+	if station == null:
+		push_error("[SCENE 4] Station could not be loaded.")
+
+		ari.release_movement_lock(
+			&"scene4_wrongway"
+		)
+
+		return
+
+	subscene_transitioning = true
+
+	ari.request_movement_lock(
+		&"station_transition"
+	)
+
+	# Persistente Weissblende.
+	var white_layer := CanvasLayer.new()
+	white_layer.name = "StationWhiteout"
+	white_layer.layer = 130
+
+	add_child(white_layer)
+
+	var white := ColorRect.new()
+
+	white.color = Color(1, 1, 1, 0)
+	white.size = get_viewport().get_visible_rect().size
+	white.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	white_layer.add_child(white)
+
+	# Alle Lichtringe innerhalb von 0.8 Sekunden
+	# vollständig aufleuchten lassen.
+	var flash := create_tween()
+	flash.set_parallel(true)
+
+	flash.tween_property(
+		light_material,
+		"shader_parameter/flash_amount",
+		1.0,
+		0.8
+	)
+
+	# Auch eventuell sichtbare Bildschirmecken
+	# vollständig weiss werden lassen.
+	flash.tween_property(
+		white,
+		"color:a",
+		1.0,
+		0.2
+	).set_delay(0.6)
+
+	await flash.finished
+
+	white.color = Color.WHITE
+
+	await get_tree().process_frame
+
+	# Roomwechsel erst bei komplett weissem Bild.
+	finish_subscene("bye_home")
+
+	await level_loader.load_room(
+		station,
+		&"default"
+	)
+
+	await get_tree().process_frame
+
+	# Bahnhof aus dem Weissbild einblenden.
+	var fade := create_tween()
+
+	fade.tween_property(
+		white,
+		"color:a",
+		0.0,
+		0.8
+	)
+
+	await fade.finished
+
+	white_layer.queue_free()
+
+	ari.release_movement_lock(
+		&"station_transition"
+	)
+
+	subscene_transitioning = false
+	active_subscene_id = "station"
+
+	subscene_start_requested.emit("station")
+
+	print("[SCENE 4] Station entered.")
+
+
+func enter_scene4_finale(
+	black_layer: CanvasLayer,
+	black: ColorRect
+) -> void:
+	if subscene_transitioning:
+		return
+
+	var finale := load(
+		"res://Levels/room_4_2.tscn"
+	) as PackedScene
+
+	if finale == null:
+		push_error(
+			"[%s] [FINALE] Room could not be loaded."
+			% Time.get_time_string_from_system()
+		)
+
+		black_layer.queue_free()
+		return
+
+	subscene_transitioning = true
+
+	ari.request_movement_lock(
+		&"finale_transition"
+	)
+
+	_log_subscene(
+		"Transition: Station -> Finale"
+	)
+
+	finish_subscene("station")
+
+	await level_loader.load_room(
+		finale,
+		&"default"
+	)
+
+	await get_tree().process_frame
+
+	active_subscene_id = "finale"
+
+	subscene_start_requested.emit("finale")
+
+	var fade := create_tween()
+
+	fade.tween_property(
+		black,
+		"color:a",
+		0.0,
+		1.5
+	)
+
+	await fade.finished
+
+	black_layer.queue_free()
+
+	ari.release_movement_lock(
+		&"finale_transition"
+	)
+
+	subscene_transitioning = false
+
+	_log_subscene("Finale entered.")
+
+
+
+
+# ==========================================
+# SUBSCENE LIFECYCLE
+# ==========================================
+
+func start_subscene(subscene_id: String) -> void:
+	if subscene_transitioning:
+		return
+
+	var room: Node2D = level_loader.current_room
+
+	if not is_instance_valid(room):
+		return
+
+	var available: Array = SUBSCENES_BY_ROOM.get(
+		room.name,
+		[]
+	)
+
+	var valid := false
+
+	for entry_variant in available:
+		var entry: Dictionary = entry_variant
+
+		if String(entry["id"]) == subscene_id:
+			valid = true
+			break
+
+	if not valid:
+		push_warning(
+			"[SUBSCENE] Invalid subscene: %s"
+			% subscene_id
+		)
+		return
+
+	subscene_transitioning = true
+
+	_log_subscene(
+		"START requested: %s"
+		% subscene_id
+	)
+
+	# Jeder Start beginnt mit einem vollständigen Room-Reset.
+	var reset_successful: bool = await _reset_current_room()
+
+	if not reset_successful:
+		subscene_transitioning = false
+		return
+
+	active_subscene_id = subscene_id
+	subscene_transitioning = false
+
+	_log_subscene(
+		"STARTED: %s"
+		% subscene_id
+	)
+
+	subscene_start_requested.emit(subscene_id)
+
+
+func advance_subscene_to(
+	from_id: String,
+	to_id: String
+) -> void:
+	if active_subscene_id != from_id:
+		return
+
+	active_subscene_id = to_id
+
+	_log_subscene(
+		"CONTINUED: %s -> %s"
+		% [from_id, to_id]
+	)
+
+
+func terminate_subscene(subscene_id: String) -> void:
+	if subscene_transitioning:
+		return
+
+	if active_subscene_id != subscene_id:
+		push_warning(
+			"[SUBSCENE] Cannot terminate inactive subscene: %s"
+			% subscene_id
+		)
+		return
+
+	subscene_transitioning = true
+
+	_log_subscene(
+		"TERMINATE requested: %s"
+		% subscene_id
+	)
+
+	var reset_successful: bool = await _reset_current_room()
+
+	subscene_transitioning = false
+
+	if not reset_successful:
+		return
+
+	_log_subscene("State: IDLE")
+
+
+func finish_subscene(subscene_id: String) -> void:
+	if active_subscene_id != subscene_id:
+		return
+
+	active_subscene_id = ""
+
+	_log_subscene(
+		"FINISHED naturally: %s"
+		% subscene_id
+	)
+
+
+func _reset_current_room() -> bool:
+	var room: Node2D = level_loader.current_room
+
+	if not is_instance_valid(room):
+		push_warning("[SUBSCENE] No room to reset.")
+		return false
+
+
+	var room_path: String = room.scene_file_path
+
+	if room_path.is_empty():
+		push_error("[SUBSCENE] Room has no scene file path.")
+		return false
+
+	var room_scene := load(room_path) as PackedScene
+
+	if room_scene == null:
+		push_error(
+			"[SUBSCENE] Cannot reload room: %s"
+			% room_path
+		)
+		return false
+
+	_log_subscene("Resetting room: %s" % room.name)
+
+	if not active_subscene_id.is_empty():
+		subscene_terminated.emit(active_subscene_id)
+
+	active_subscene_id = ""
+
+	# Entfernt die alte Room-Instanz und erstellt sie neu.
+	await level_loader.load_room(
+		room_scene,
+		&"default"
+	)
+
+	if not is_instance_valid(level_loader.current_room):
+		push_error("[SUBSCENE] Room reset failed.")
+		return false
+
+	_log_subscene("Reset completed.")
+
+	return true
+
+
+
+
+# ==========================================
+# DEV INPUT / MENUS
+# ==========================================
 
 func _input(event: InputEvent) -> void:
 	if not GameConfig.dev_mode:
@@ -203,13 +668,6 @@ func _input(event: InputEvent) -> void:
 
 	get_viewport().set_input_as_handled()
 
-	get_viewport().set_input_as_handled()
-
-
-
-# ==========================================
-# DEV SUBSCENE MENU
-# ==========================================
 
 func _dev_show_subscene_menu() -> void:
 	var room: Node2D = level_loader.current_room
@@ -290,262 +748,6 @@ func _dev_no_subscene() -> void:
 	)
 
 
-# ==========================================
-# SUBSCENE LIFECYCLE
-# ==========================================
-
-func start_subscene(subscene_id: String) -> void:
-	if subscene_transitioning:
-		return
-
-	var room: Node2D = level_loader.current_room
-
-	if not is_instance_valid(room):
-		return
-
-	var available: Array = SUBSCENES_BY_ROOM.get(
-		room.name,
-		[]
-	)
-
-	var valid := false
-
-	for entry_variant in available:
-		var entry: Dictionary = entry_variant
-
-		if String(entry["id"]) == subscene_id:
-			valid = true
-			break
-
-	if not valid:
-		push_warning(
-			"[SUBSCENE] Invalid subscene: %s"
-			% subscene_id
-		)
-		return
-
-	subscene_transitioning = true
-
-	_log_subscene(
-		"START requested: %s"
-		% subscene_id
-	)
-
-	# Jeder Start beginnt mit einem vollständigen Room-Reset.
-	var reset_successful: bool = await _reset_current_room()
-
-	if not reset_successful:
-		subscene_transitioning = false
-		return
-
-	active_subscene_id = subscene_id
-	subscene_transitioning = false
-
-	_log_subscene(
-		"STARTED: %s"
-		% subscene_id
-	)
-
-	subscene_start_requested.emit(subscene_id)
-
-
-
-func advance_subscene_to(
-	from_id: String,
-	to_id: String
-) -> void:
-	if active_subscene_id != from_id:
-		return
-
-	active_subscene_id = to_id
-
-	_log_subscene(
-		"CONTINUED: %s -> %s"
-		% [from_id, to_id]
-	)
-
-
-func terminate_subscene(subscene_id: String) -> void:
-	if subscene_transitioning:
-		return
-
-	if active_subscene_id != subscene_id:
-		push_warning(
-			"[SUBSCENE] Cannot terminate inactive subscene: %s"
-			% subscene_id
-		)
-		return
-
-	subscene_transitioning = true
-
-	_log_subscene(
-		"TERMINATE requested: %s"
-		% subscene_id
-	)
-
-	var reset_successful: bool = await _reset_current_room()
-
-	subscene_transitioning = false
-
-	if not reset_successful:
-		return
-
-	_log_subscene("State: IDLE")
-
-
-func finish_subscene(subscene_id: String) -> void:
-	if active_subscene_id != subscene_id:
-		return
-
-	active_subscene_id = ""
-
-	_log_subscene(
-		"FINISHED naturally: %s"
-		% subscene_id
-	)
-
-
-# ==========================================
-# CENTRAL RESET
-# ==========================================
-
-func _reset_current_room() -> bool:
-	var room: Node2D = level_loader.current_room
-
-	if not is_instance_valid(room):
-		push_warning("[SUBSCENE] No room to reset.")
-		return false
-
-	# Persistente Cutscenes können aktuell noch nicht
-	# sicher abgebrochen werden.
-	if cutscene_controller.active:
-		push_warning(
-			"[SUBSCENE] Reset blocked: cutscene still active."
-		)
-		return false
-
-	var room_path: String = room.scene_file_path
-
-	if room_path.is_empty():
-		push_error("[SUBSCENE] Room has no scene file path.")
-		return false
-
-	var room_scene := load(room_path) as PackedScene
-
-	if room_scene == null:
-		push_error(
-			"[SUBSCENE] Cannot reload room: %s"
-			% room_path
-		)
-		return false
-
-	_log_subscene("Resetting room: %s" % room.name)
-
-	if not active_subscene_id.is_empty():
-		subscene_terminated.emit(active_subscene_id)
-
-	active_subscene_id = ""
-
-	# Entfernt die alte Room-Instanz und erstellt sie neu.
-	await level_loader.load_room(
-		room_scene,
-		&"default"
-	)
-
-	if not is_instance_valid(level_loader.current_room):
-		push_error("[SUBSCENE] Room reset failed.")
-		return false
-
-	_log_subscene("Reset completed.")
-
-	return true
-
-
-# ==========================================
-# LOGGING
-# ==========================================
-
-func _log_subscene(message: String) -> void:
-	var timestamp := Time.get_time_string_from_system()
-
-	print(
-		"[%s] [SUBSCENE] %s"
-		% [timestamp, message]
-	)
-
-
-# ==========================================
-# CHOICE PACKETS
-# ==========================================
-
-func receive_choice_packet(packet: Dictionary) -> void:
-	if not GameConfig.dev_mode:
-		return
-
-	var action := String(
-		packet.get("action", "")
-	)
-
-	match action:
-		"load_room":
-			var payload: Dictionary = packet.get(
-				"payload",
-				{}
-			)
-
-			var room_number := int(
-				payload.get("room_number", -1)
-			)
-
-			var room_variant := int(
-				payload.get("room_variant", -1)
-			)
-
-			call_deferred(
-				"_dev_load_room",
-				room_number,
-				room_variant
-			)
-
-		"start_subscene", "terminate_subscene":
-			var payload: Dictionary = packet.get(
-				"payload",
-				{}
-			)
-
-			var subscene_id := String(
-				payload.get("subscene_id", "")
-			)
-
-			call_deferred(
-				"_dev_handle_subscene_action",
-				action,
-				subscene_id
-			)
-			
-		"start_argument_battle":
-			var payload: Dictionary = packet.get("payload", {})
-
-			call_deferred(
-				"_dev_start_argument_battle",
-				String(payload.get("opponent_id", "hollow"))
-			)
-
-		"start_electronics":
-			call_deferred("_dev_start_electronics")
-
-		_:
-			push_warning(
-				"[DEV] Unknown action: %s"
-				% action
-			)
-			
-		
-
-		
-
-
-
 func _dev_handle_subscene_action(
 	action: String,
 	subscene_id: String
@@ -558,10 +760,6 @@ func _dev_handle_subscene_action(
 			terminate_subscene(subscene_id)
 
 
-# ==========================================
-# EXISTING ROOM DEV SHORTCUT
-# ==========================================
-
 func _dev_load_room(
 	room_number: int,
 	room_variant: int = -1
@@ -569,8 +767,6 @@ func _dev_load_room(
 	if subscene_transitioning:
 		return
 
-	if cutscene_controller.active:
-		return
 
 	if room_number < 0:
 		_show_missing_room()
@@ -647,6 +843,7 @@ func _dev_load_room(
 
 	subscene_transitioning = false
 
+
 func _dev_select_room_variant(
 	room_number: int,
 	variants: Array[int]
@@ -694,14 +891,110 @@ func _show_missing_room() -> void:
 	)
 
 
-func _exit_tree() -> void:
-	if manager != null and is_instance_valid(manager):
-		manager.unregister_receiver(
-			DEV_ADDRESS,
-			self
-		)
+func _dev_start_zoomtest() -> void:
+	if not GameConfig.dev_mode:
+		return
+
+	if dialogue_box.active or subscene_transitioning:
+		return
+
+	if is_instance_valid(electronics_layer):
+		return
+
+	if is_instance_valid(argument_battle_layer):
+		return
+
+	if has_node("ZoomTest"):
+		return
+
+	var zoom_script := load(
+		"res://objects/dev/zoom_test.gd"
+	) as Script
+
+	if zoom_script == null:
+		push_warning("[ZOOMTEST] Script not found.")
+		return
+
+	var zoom_test := zoom_script.new() as CanvasLayer
+	zoom_test.name = "ZoomTest"
+
+	add_child(zoom_test)
 
 
+
+
+# ==========================================
+# CHOICE PACKETS
+# ==========================================
+
+func receive_choice_packet(packet: Dictionary) -> void:
+	if not GameConfig.dev_mode:
+		return
+
+	var action := String(
+		packet.get("action", "")
+	)
+
+	match action:
+		"load_room":
+			var payload: Dictionary = packet.get(
+				"payload",
+				{}
+			)
+
+			var room_number := int(
+				payload.get("room_number", -1)
+			)
+
+			var room_variant := int(
+				payload.get("room_variant", -1)
+			)
+
+			call_deferred(
+				"_dev_load_room",
+				room_number,
+				room_variant
+			)
+
+		"start_subscene", "terminate_subscene":
+			var payload: Dictionary = packet.get(
+				"payload",
+				{}
+			)
+
+			var subscene_id := String(
+				payload.get("subscene_id", "")
+			)
+
+			call_deferred(
+				"_dev_handle_subscene_action",
+				action,
+				subscene_id
+			)
+			
+		"start_argument_battle":
+			var payload: Dictionary = packet.get("payload", {})
+
+			call_deferred(
+				"_dev_start_argument_battle",
+				String(payload.get("opponent_id", "hollow"))
+			)
+
+		"start_electronics":
+			call_deferred("_dev_start_electronics")
+
+		_:
+			push_warning(
+				"[DEV] Unknown action: %s"
+				% action
+			)
+
+
+
+
+# ==========================================
+# BATTLE LIFECYCLE
+# ==========================================
 
 func _dev_start_argument_battle(
 	opponent_id: String,
@@ -827,42 +1120,22 @@ func _on_argument_battle_finished(
 	_dev_end_argument_battle()
 
 
-
-# ==========================================
-# DEV ELECTRONICS MINIGAME
-# ==========================================
-
-
-
-func _dev_start_zoomtest() -> void:
-	if not GameConfig.dev_mode:
-		return
-
-	if dialogue_box.active or subscene_transitioning:
-		return
-
-	if is_instance_valid(electronics_layer):
-		return
+func _dev_end_argument_battle() -> void:
+	ari.release_movement_lock(BATTLE_LOCK)
 
 	if is_instance_valid(argument_battle_layer):
-		return
+		argument_battle_layer.queue_free()
 
-	if has_node("ZoomTest"):
-		return
+	argument_battle_layer = null
 
-	var zoom_script := load(
-		"res://objects/dev/zoom_test.gd"
-	) as Script
+	print("[BATTLE] Returned to game.")
 
-	if zoom_script == null:
-		push_warning("[ZOOMTEST] Script not found.")
-		return
 
-	var zoom_test := zoom_script.new() as CanvasLayer
-	zoom_test.name = "ZoomTest"
 
-	add_child(zoom_test)
 
+# ==========================================
+# ELECTRONICS LIFECYCLE
+# ==========================================
 
 func start_story_electronics(
 	calculator_mode: bool = false,
@@ -951,303 +1224,15 @@ func _close_electronics(completed: bool) -> void:
 
 
 
-func _dev_end_argument_battle() -> void:
-	ari.release_movement_lock(BATTLE_LOCK)
-
-	if is_instance_valid(argument_battle_layer):
-		argument_battle_layer.queue_free()
-
-	argument_battle_layer = null
-
-	print("[BATTLE] Returned to game.")
 
 # ==========================================
-# SCENE 3.5 -> SCENE 4
+# LOGGING
 # ==========================================
 
-func finish_scene3_transition(
-	white_layer: CanvasLayer,
-	white: ColorRect
-) -> void:
-	ari.request_movement_lock(
-		&"scene4_transition"
-	)
-
-	active_subscene_id = ""
-
-	await level_loader.call(
-		"load_room_from_path",
-		"res://Levels/room_4_0.tscn",
-		&"default"
-	)
-
-	await get_tree().process_frame
-
-	var fade := create_tween()
-
-	fade.tween_property(
-		white,
-		"color:a",
-		0.0,
-		1.8
-	)
-
-	await fade.finished
-
-	white_layer.queue_free()
-
-	ari.release_movement_lock(
-		&"scene4_transition"
-	)
-
-	subscene_transitioning = false
-
-	print("[SCENE 3.5] Finished.")
-	print("[SCENE 4] Entered.")
-	
-	active_subscene_id = "bye_home"
-
-	subscene_start_requested.emit("bye_home")
-	
-func enter_scene4_station(
-	light_material: ShaderMaterial
-) -> void:
-	if subscene_transitioning:
-		return
-
-	var station := load(
-		"res://Levels/room_4_1.tscn"
-	) as PackedScene
-
-	if station == null:
-		push_error("[SCENE 4] Station could not be loaded.")
-
-		ari.release_movement_lock(
-			&"scene4_wrongway"
-		)
-
-		return
-
-	subscene_transitioning = true
-
-	ari.request_movement_lock(
-		&"station_transition"
-	)
-
-	# Persistente Weissblende.
-	var white_layer := CanvasLayer.new()
-	white_layer.name = "StationWhiteout"
-	white_layer.layer = 130
-
-	add_child(white_layer)
-
-	var white := ColorRect.new()
-
-	white.color = Color(1, 1, 1, 0)
-	white.size = get_viewport().get_visible_rect().size
-	white.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	white_layer.add_child(white)
-
-	# Alle Lichtringe innerhalb von 0.8 Sekunden
-	# vollständig aufleuchten lassen.
-	var flash := create_tween()
-	flash.set_parallel(true)
-
-	flash.tween_property(
-		light_material,
-		"shader_parameter/flash_amount",
-		1.0,
-		0.8
-	)
-
-	# Auch eventuell sichtbare Bildschirmecken
-	# vollständig weiss werden lassen.
-	flash.tween_property(
-		white,
-		"color:a",
-		1.0,
-		0.2
-	).set_delay(0.6)
-
-	await flash.finished
-
-	white.color = Color.WHITE
-
-	await get_tree().process_frame
-
-	# Roomwechsel erst bei komplett weissem Bild.
-	finish_subscene("bye_home")
-
-	await level_loader.load_room(
-		station,
-		&"default"
-	)
-
-	await get_tree().process_frame
-
-	# Bahnhof aus dem Weissbild einblenden.
-	var fade := create_tween()
-
-	fade.tween_property(
-		white,
-		"color:a",
-		0.0,
-		0.8
-	)
-
-	await fade.finished
-
-	white_layer.queue_free()
-
-	ari.release_movement_lock(
-		&"station_transition"
-	)
-
-	subscene_transitioning = false
-	active_subscene_id = "station"
-
-	subscene_start_requested.emit("station")
-
-	print("[SCENE 4] Station entered.")
-	
-
-func enter_scene4_finale(
-	black_layer: CanvasLayer,
-	black: ColorRect
-) -> void:
-	if subscene_transitioning:
-		return
-
-	var finale := load(
-		"res://Levels/room_4_2.tscn"
-	) as PackedScene
-
-	if finale == null:
-		push_error(
-			"[%s] [FINALE] Room could not be loaded."
-			% Time.get_time_string_from_system()
-		)
-
-		black_layer.queue_free()
-		return
-
-	subscene_transitioning = true
-
-	ari.request_movement_lock(
-		&"finale_transition"
-	)
-
-	_log_subscene(
-		"Transition: Station -> Finale"
-	)
-
-	finish_subscene("station")
-
-	await level_loader.load_room(
-		finale,
-		&"default"
-	)
-
-	await get_tree().process_frame
-
-	active_subscene_id = "finale"
-
-	subscene_start_requested.emit("finale")
-
-	var fade := create_tween()
-
-	fade.tween_property(
-		black,
-		"color:a",
-		0.0,
-		1.5
-	)
-
-	await fade.finished
-
-	black_layer.queue_free()
-
-	ari.release_movement_lock(
-		&"finale_transition"
-	)
-
-	subscene_transitioning = false
-
-	_log_subscene("Finale entered.")
-
-
-func _start_name_intro() -> void:
-	var intro = NAME_INTRO.new()
-
-	intro.name = "NameIntro"
-
-	add_child(intro)
-
-	await intro.completed
-
-	_log_subscene(
-		"Transition: Name Intro -> Kindergarten"
-	)
-
-	var kindergarten := load(
-		"res://Levels/room_1_0.tscn"
-	) as PackedScene
-
-	if kindergarten == null:
-		push_error(
-			"[INTRO] Kindergarten could not be loaded."
-		)
-		return
-
-	# subscene_transitioning ist weiterhin true.
-	# Dadurch startet das Versteckspiel noch nicht.
-	await level_loader.load_room(
-		kindergarten,
-		&"default"
-	)
-
-	await get_tree().process_frame
-
-	# Die Dialogbox erscheint über der Schwarzblende.
-	var old_dialogue_layer := dialogue_box.layer
-
-	dialogue_box.layer = 131
-
-	var messages: Array[String] = [
-		"* Ari!/",
-		"* Komm da raus!/%"
-	]
-
-	dialogue_box.start_local_dialogue(messages)
-
-	await dialogue_box.writer.finished
-
-	await get_tree().process_frame
-
-	# Jetzt beginnt der reguläre Kindergarten-Ablauf.
-	active_subscene_id = "hide_and_seek"
-
-	_log_subscene(
-		"STARTED: hide_and_seek"
-	)
-
-	subscene_start_requested.emit(
-		"hide_and_seek"
-	)
-
-	await intro.reveal_world()
-
-	dialogue_box.layer = old_dialogue_layer
-
-	intro.queue_free()
-
-	ari.release_movement_lock(
-		&"name_intro"
-	)
-
-	subscene_transitioning = false
-
-	_log_subscene(
-		"Name Intro -> Kindergarten completed."
+func _log_subscene(message: String) -> void:
+	var timestamp := Time.get_time_string_from_system()
+
+	print(
+		"[%s] [SUBSCENE] %s"
+		% [timestamp, message]
 	)

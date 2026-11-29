@@ -137,7 +137,6 @@ tile_set = SubResource("TileSet_8gaby")
 rendering_quadrant_size = 20
 
 [node name="CameraWalls" type="Node2D" parent="." unique_id=1624921880]
-visible = false
 
 [node name="CameraWall11" parent="CameraWalls" unique_id=1533105302 instance=ExtResource("3_vkvaw")]
 
@@ -206,7 +205,6 @@ position = Vector2(1100, 800)
 shape = SubResource("RectangleShape2D_aspm7")
 
 [node name="SpawnPoints" type="Node2D" parent="." unique_id=1741180094]
-visible = false
 
 [node name="default" type="Marker2D" parent="SpawnPoints" unique_id=783997864]
 position = Vector2(1100, -140)
@@ -218,7 +216,6 @@ position = Vector2(180, -860)
 position = Vector2(270, -500)
 
 [node name="Keypoints" type="Node2D" parent="." unique_id=1665599072]
-visible = false
 
 [node name="final" type="Marker2D" parent="Keypoints" unique_id=743373690]
 position = Vector2(270, -280)
@@ -227,7 +224,6 @@ position = Vector2(270, -280)
 position = Vector2(180, -1020)
 
 [node name="Marker" type="Node2D" parent="." unique_id=1915542953]
-visible = false
 
 [node name="mülltonne" type="Marker2D" parent="Marker" unique_id=798689452]
 position = Vector2(90, 120)
@@ -258,7 +254,6 @@ position = Vector2(280, -140)
 metadata/_edit_lock_ = true
 
 [node name="Actors" type="Node2D" parent="." unique_id=958160156]
-visible = false
 y_sort_enabled = true
 
 [node name="Rvlin_seeker" parent="Actors" unique_id=1915848210 instance=ExtResource("5_8gaby")]
@@ -287,27 +282,21 @@ metadata/_edit_lock_ = true
 [node name="TvKid" parent="Actors" unique_id=1661980104 instance=ExtResource("11_avohq")]
 
 [node name="HideAndSeekStageController" type="Node2D" parent="." unique_id=469264404]
-visible = false
 script = ExtResource("11_nc8et")
 
 [node name="PartyFollowController" type="Node2D" parent="." unique_id=353629847]
-visible = false
 script = ExtResource("12_arrd2")
 
 [node name="Stage3Director" type="Node2D" parent="." unique_id=1824095526]
-visible = false
 script = ExtResource("13_gxed2")
 
 [node name="Stage4Director" type="Node2D" parent="." unique_id=72253762]
-visible = false
 script = ExtResource("15_px8up")
 
 [node name="Scene1TVDirector" type="Node2D" parent="." unique_id=1095148176]
-visible = false
 script = ExtResource("16_7i8ru")
 
 [node name="NavigationRegion2D" type="NavigationRegion2D" parent="." unique_id=262902182]
-visible = false
 navigation_polygon = SubResource("NavigationPolygon_l0cr5")
 metadata/_edit_lock_ = true
 
@@ -316,11 +305,9 @@ vertices = PackedVector2Array(560, 340, 560, 460, 880, 460, 880, 560, 1060, 560,
 affect_navigation_mesh = true
 
 [node name="RvlinSearchController" type="Node2D" parent="." unique_id=192386738]
-visible = false
 script = ExtResource("14_cad17")
 
 [node name="RvlinSearchMovements" type="Node2D" parent="." unique_id=1093962812]
-visible = false
 
 [node name="mülltonne" type="Node2D" parent="RvlinSearchMovements" unique_id=830432032]
 
@@ -393,7 +380,6 @@ position = Vector2(680, 560)
 position = Vector2(740, 560)
 
 [node name="ActionZones" type="Node2D" parent="." unique_id=1120074848]
-visible = false
 
 [node name="BuildingBarrierOutside" type="Area2D" parent="ActionZones" unique_id=1819788675]
 script = ExtResource("17_xtusm")
@@ -420,11 +406,9 @@ disabled = true
 debug_color = Color(0.99999994, 0.014116436, 0.037470173, 0.41960785)
 
 [node name="Tv" parent="." unique_id=1803671471 instance=ExtResource("18_c4pc1")]
-visible = false
 position = Vector2(-720, -1180)
 
 [node name="TvMarkers" type="Node2D" parent="." unique_id=2003402755]
-visible = false
 position = Vector2(-720, -1180)
 
 [node name="rvlin" type="Marker2D" parent="TvMarkers" unique_id=1804534870]

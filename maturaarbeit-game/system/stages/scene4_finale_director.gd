@@ -575,6 +575,8 @@ func _process(delta: float) -> void:
 
 		_update_tree(i)
 
+	queue_redraw()
+
 func _update_finale_progress(delta: float) -> void:
 	var progress := 0.0
 
@@ -975,8 +977,6 @@ func _run_final_dialogue() -> void:
 	writer.charline = 33
 	writer.center_each_line = true
 	writer.default_color = Color.WHITE
-	writer.skippable = false
-	writer.skippable = old_skippable
 	writer.custom_rate_multiplier = 2.5
 	writer.skippable = false
 
@@ -1019,6 +1019,7 @@ func _run_final_dialogue() -> void:
 	writer.custom_blip = old_blip
 	writer.default_color = old_color
 	writer.custom_rate_multiplier = old_rate_multiplier
+	writer.skippable = old_skippable
 
 	dialogue_box.panel.visible = old_panel_visible
 

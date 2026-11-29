@@ -480,9 +480,14 @@ func receive_choice_packet(packet: Dictionary) -> void:
 				payload.get("room_number", -1)
 			)
 
+			var room_variant := int(
+				payload.get("room_variant", -1)
+			)
+
 			call_deferred(
 				"_dev_load_room",
-				room_number
+				room_number,
+				room_variant
 			)
 
 		"start_subscene", "terminate_subscene":
@@ -540,17 +545,61 @@ func _dev_handle_subscene_action(
 # EXISTING ROOM DEV SHORTCUT
 # ==========================================
 
-func _dev_load_room(room_number: int) -> void:
+func _dev_load_room(
+	room_number: int,
+	room_variant: int = -1
+) -> void:
 	if subscene_transitioning:
 		return
 
-	if room_number < 0 or room_number > 4:
+	if cutscene_controller.active:
+		return
+
+	if room_number < 0:
 		_show_missing_room()
 		return
 
+	# Alle Varianten des ausgewählten Rooms suchen.
+	if room_variant == -1:
+		var variants: Array[int] = []
+
+		var prefix := "room_%d_" % room_number
+
+		for file in ResourceLoader.list_directory(
+			"res://Levels"
+		):
+			if not file.begins_with(prefix):
+				continue
+
+			if not file.ends_with(".tscn"):
+				continue
+
+			var suffix := file.trim_prefix(
+				prefix
+			).trim_suffix(".tscn")
+
+			if suffix.is_valid_int():
+				variants.append(int(suffix))
+
+		variants.sort()
+
+		if variants.is_empty():
+			_show_missing_room()
+			return
+
+		if variants.size() == 1:
+			room_variant = variants[0]
+
+		else:
+			_dev_select_room_variant(
+				room_number,
+				variants
+			)
+			return
+
 	var room_path := (
-		"res://Levels/room_%d_0.tscn"
-		% room_number
+		"res://Levels/room_%d_%d.tscn"
+		% [room_number, room_variant]
 	)
 
 	if not ResourceLoader.exists(room_path):
@@ -563,9 +612,10 @@ func _dev_load_room(room_number: int) -> void:
 		_show_missing_room()
 		return
 
+	subscene_transitioning = true
+
 	_log_subscene(
-		"Loading room: %s"
-		% room_path
+		"Loading room: %s" % room_path
 	)
 
 	if not active_subscene_id.is_empty():
@@ -573,9 +623,49 @@ func _dev_load_room(room_number: int) -> void:
 
 	active_subscene_id = ""
 
-	level_loader.load_room(
+	await level_loader.load_room(
 		room_scene,
 		&"default"
+	)
+
+	subscene_transitioning = false
+
+func _dev_select_room_variant(
+	room_number: int,
+	variants: Array[int]
+) -> void:
+	var options: Array[String] = []
+	var packets: Array[Dictionary] = []
+
+	if variants.size() > 4:
+		push_warning(
+			"[DEV] More than four room variants."
+		)
+		return
+
+	for variant in variants:
+		options.append(
+			"%d.%d" % [room_number, variant]
+		)
+
+		packets.append({
+			"from": "dev:room_variant",
+			"to": DEV_ADDRESS,
+			"action": "load_room",
+			"payload": {
+				"room_number": room_number,
+				"room_variant": variant
+			}
+		})
+
+	if options.size() < 4:
+		options.append("Cancel")
+		packets.append({})
+
+	dialogue_box.start_runtime_choices(
+		"* Select room %d:" % room_number,
+		options,
+		packets
 	)
 
 

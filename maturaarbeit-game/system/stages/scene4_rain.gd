@@ -20,7 +20,7 @@ extends Node2D
 
 @export var min_intensity := 0.25
 @export var max_intensity := 1.0
-
+@export var dynamic_weather_enabled := true
 @export var min_weather_interval := 4.0
 @export var max_weather_interval := 7.0
 
@@ -117,10 +117,37 @@ func _process(delta: float) -> void:
 
 	queue_redraw()
 
+func fade_rain_to(
+	target: float,
+	duration: float
+) -> void:
+	dynamic_weather_enabled = false
 
+	if weather_tween != null:
+		weather_tween.kill()
+
+	target = clampf(target, 0.0, 1.0)
+
+	if duration <= 0.0:
+		rain_intensity = target
+		queue_redraw()
+		return
+
+	weather_tween = create_tween()
+
+	weather_tween.tween_property(
+		self,
+		"rain_intensity",
+		target,
+		duration
+	).set_trans(
+		Tween.TRANS_LINEAR
+	)
 
 
 func _update_weather(delta: float) -> void:
+	if not dynamic_weather_enabled:
+		return
 	weather_timer -= delta
 
 	if weather_timer > 0.0:

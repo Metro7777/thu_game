@@ -2,6 +2,9 @@
 extends Node2D
 
 const LOCK := &"station_intro"
+@onready var station_rain: Node = (
+	get_parent().get_node("Rain")
+)
 
 const HEAD := preload(
 	"res://textures/other/train_head_headlight.png"
@@ -26,6 +29,33 @@ const DOOR_SINGLE := preload(
 const IVStory = preload(
 	"res://system/stages/scene3_electronics_story.gd"
 )
+
+const BOARDING_LOCK := &"station_boarding"
+
+const IV_WINK := preload(
+	"res://textures/dialogue/innervoice/iv_eyes_wink.png"
+)
+
+const ARRIVAL_LOCK := &"station_arrival"
+
+@export_group("Train Boarding")
+
+@export var boarding_speed := 30.0
+@export var boarding_depth := 15.0
+
+@export var interior_color := Color("#0B102B")
+
+@export var departure_duration := 3.5
+
+var boarding_started := false
+
+var departure_camera: Camera2D
+
+var original_ari_material: Material
+var original_ari_mask: int
+var boarding_visuals_saved := false
+
+var original_dialogue_layer := -1
 
 const IV_BLIPS: Array[AudioStream] = [
 	preload("res://audio/voices/iv/iv_blip_01.wav"),
@@ -156,6 +186,11 @@ func _run_station() -> void:
 	await _walk_upstairs()
 
 	platform_ready = true
+	station_rain.call(
+		"fade_rain_to",
+		0.15,
+		train_wait
+	)
 
 	ari.call("release_movement_lock", LOCK)
 
@@ -180,6 +215,11 @@ func _begin_train_arrival() -> void:
 		return
 
 	arrival_started = true
+	station_rain.call(
+		"fade_rain_to",
+		0.0,
+		arrival_duration
+	)
 
 	_create_train()
 
@@ -190,12 +230,43 @@ func _finish_train_arrival() -> void:
 	await _arrive_train()
 
 	train_arrived = true
+	station_rain.call(
+		"fade_rain_to",
+		0.0,
+		0.0
+	)
+
+	station_rain.hide()
 
 	print("[STATION] Train arrived.")
+
+	_announce_train_boarding()
 
 	await get_tree().create_timer(0.6).timeout
 
 	await _open_train_doors()
+	
+	
+func _announce_train_boarding() -> void:
+	ari.call(
+		"request_movement_lock",
+		ARRIVAL_LOCK
+	)
+
+	# Einen eventuell laufenden IV-Dialog
+	# zuerst vollständig beenden lassen.
+	while boundary_busy or dialogue_box.active:
+		await get_tree().process_frame
+
+	await iv.talk([
+		"Ari, steig in den Zug ein"
+	])
+
+	ari.call(
+		"release_movement_lock",
+		ARRIVAL_LOCK
+	)
+
 
 func _walk_upstairs() -> void:
 	var target := stairs_top.global_position
@@ -307,7 +378,7 @@ func _add_train_door(
 	var door := Node2D.new()
 
 	door.position = door_position
-	door.z_index = 1
+	door.z_index = 0
 
 	carriage.add_child(door)
 
@@ -493,13 +564,40 @@ func _arrive_train() -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(ari):
 		ari.call("release_movement_lock", LOCK)
-
+		ari.call("release_movement_lock", BOUNDARY_LOCK)
+		ari.call("release_movement_lock", BOARDING_LOCK)
 		ari.call(
 			"release_movement_lock",
-			BOUNDARY_LOCK
+			ARRIVAL_LOCK
 		)
 
+		if boarding_visuals_saved:
+			ari.show()
+			ari.collision_mask = original_ari_mask
+
+			var sprite := ari.get_node_or_null(
+				"Sprite2D"
+			) as Sprite2D
+
+			if is_instance_valid(sprite):
+				sprite.material = original_ari_material
+
+			var camera := ari.get_node_or_null(
+				"Camera2D"
+			) as Camera2D
+
+			if is_instance_valid(camera):
+				camera.make_current()
+
+	if (
+		original_dialogue_layer != -1
+		and is_instance_valid(dialogue_box)
+	):
+		dialogue_box.layer = original_dialogue_layer
+
 func _physics_process(_delta: float) -> void:
+	if boarding_started:
+		return
 	if not platform_ready:
 		return
 
@@ -516,6 +614,9 @@ func _physics_process(_delta: float) -> void:
 
 	var room := get_parent() as Node2D
 	var point := room.to_local(ari.global_position)
+	
+	if _try_board_train():
+		return
 
 	# Rechte Seite: Rückkehr zur Treppe.
 	if point.x >= -60.0:
@@ -529,6 +630,44 @@ func _physics_process(_delta: float) -> void:
 	elif point.y >= -4.0:
 		_trigger_boundary("bottom", Vector2.UP)
 
+func _try_board_train() -> bool:
+	if not doors_open:
+		return false
+
+	if not Input.is_action_pressed("move_up"):
+		return false
+
+	for door in door_pairs:
+		var entrance := door.global_position + Vector2(
+			20.0,
+			49.0
+		)
+
+		var difference := (
+			ari.global_position - entrance
+		)
+
+		if absf(difference.x) > 14.0:
+			continue
+
+		if difference.y < -2.0 or difference.y > 16.0:
+			continue
+
+		boarding_started = true
+
+		ari.call(
+			"request_movement_lock",
+			BOARDING_LOCK
+		)
+
+		call_deferred(
+			"_board_train",
+			entrance
+		)
+
+		return true
+
+	return false
 
 func _trigger_boundary(
 	side: String,
@@ -601,6 +740,17 @@ func _boundary_knockback(direction: Vector2) -> void:
 	
 
 func _return_to_stairs() -> void:
+	if train_arrived:
+		await iv.talk([
+			"Ari, steig in den Zug ein"
+		])
+		return
+
+	if arrival_started:
+		await iv.talk([
+			"Oh, Ari! Der Zug kommt!"
+		])
+		return
 	return_attempts += 1
 
 	if return_resolved:
@@ -721,3 +871,324 @@ func _station_choice(
 	writer.battle_long_choices = old_long_choices
 
 	return answer
+
+func _freeze_station_camera() -> void:
+	var camera := ari.get_node(
+		"Camera2D"
+	) as Camera2D
+
+	departure_camera = Camera2D.new()
+	departure_camera.name = "DepartureCamera"
+
+	add_child(departure_camera)
+
+	departure_camera.global_position = (
+		camera.get_screen_center_position()
+	)
+
+	departure_camera.zoom = camera.zoom
+
+	departure_camera.make_current()
+	departure_camera.reset_smoothing()
+	
+func _board_train(entrance: Vector2) -> void:
+	var sprite := ari.get_node(
+		"Sprite2D"
+	) as Sprite2D
+
+	original_ari_material = sprite.material
+	original_ari_mask = ari.collision_mask
+	boarding_visuals_saved = true
+
+	_freeze_station_camera()
+
+	# Nur während des kontrollierten Einstiegs
+	# darf Ari die Bahnsteigkollision passieren.
+	ari.collision_mask = 0
+
+	var shader := Shader.new()
+
+	shader.code = """
+shader_type canvas_item;
+render_mode unshaded;
+
+uniform float darkness : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 cabin_color : source_color;
+
+void fragment() {
+	COLOR.rgb = mix(
+		COLOR.rgb,
+		cabin_color.rgb,
+		darkness
+	);
+}
+"""
+
+	var material := ShaderMaterial.new()
+	material.shader = shader
+
+	material.set_shader_parameter(
+		"cabin_color",
+		interior_color
+	)
+
+	material.set_shader_parameter(
+		"darkness",
+		0.0
+	)
+
+	sprite.material = material
+
+	ari.set(
+		"facing_direction",
+		Vector2i.UP
+	)
+
+	# Zuerst exakt vor der Tür ausrichten.
+	var alignment_target := Vector2(
+		entrance.x,
+		ari.global_position.y
+	)
+
+	await _walk_boarding_to(
+		alignment_target,
+		material,
+		entrance.y
+	)
+
+	# Anschliessend in den Zug hineinlaufen.
+	var inside_target := entrance + Vector2(
+		0.0,
+		-boarding_depth
+	)
+
+	await _walk_boarding_to(
+		inside_target,
+		material,
+		entrance.y
+	)
+
+	material.set_shader_parameter(
+		"darkness",
+		1.0
+	)
+
+	# Ari ist nun vollständig im Innenraum.
+	ari.hide()
+
+	await _close_train_doors()
+
+	await get_tree().create_timer(
+		0.8
+	).timeout
+
+	await _depart_train()
+
+	await _station_ending()
+	
+func _walk_boarding_to(
+	target: Vector2,
+	material: ShaderMaterial,
+	entrance_y: float
+) -> void:
+	var cursor := ari.global_position
+
+	while cursor.distance_to(target) > 0.1:
+		await get_tree().physics_frame
+
+		cursor = cursor.move_toward(
+			target,
+			boarding_speed
+			* get_physics_process_delta_time()
+		)
+
+		ari.global_position = cursor.round()
+
+		var entered_pixels := floorf(
+			entrance_y - ari.global_position.y
+		)
+
+		var darkness := clampf(
+			entered_pixels / boarding_depth,
+			0.0,
+			1.0
+		)
+
+		material.set_shader_parameter(
+			"darkness",
+			darkness
+		)
+
+	ari.global_position = target.round()
+	ari.velocity = Vector2.ZERO
+	
+func _close_train_doors() -> void:
+	if not doors_open:
+		return
+
+	doors_open = false
+
+	var slide := create_tween()
+	slide.set_parallel(true)
+
+	for door in door_pairs:
+		var left := door.get_node(
+			"Mechanism/Left"
+		) as Sprite2D
+
+		var right := door.get_node(
+			"Mechanism/Right"
+		) as Sprite2D
+
+		slide.tween_property(
+			left,
+			"position:x",
+			0.0,
+			door_slide_time + door_brake_time
+		).set_trans(
+			Tween.TRANS_SINE
+		).set_ease(
+			Tween.EASE_IN_OUT
+		)
+
+		slide.tween_property(
+			right,
+			"position:x",
+			20.0,
+			door_slide_time + door_brake_time
+		).set_trans(
+			Tween.TRANS_SINE
+		).set_ease(
+			Tween.EASE_IN_OUT
+		)
+
+	await slide.finished
+
+	var inward := create_tween()
+	inward.set_parallel(true)
+
+	for door in door_pairs:
+		door.get_node("Mechanism/Left").hide()
+		door.get_node("Mechanism/Right").hide()
+		door.get_node("Mechanism/Closed").show()
+
+		var mechanism := door.get_node(
+			"Mechanism"
+		) as Node2D
+
+		inward.tween_property(
+			mechanism,
+			"position:y",
+			0.0,
+			door_outward_time
+		).set_trans(
+			Tween.TRANS_SINE
+		).set_ease(
+			Tween.EASE_IN_OUT
+		)
+
+	await inward.finished
+
+	print("[STATION] Doors closed.")
+	
+func _depart_train() -> void:
+	var train_length := float(
+		HEAD.get_width()
+		+ WAGON.get_width() * 3
+		+ REAR.get_width()
+	)
+
+	var target := train.global_position + Vector2(
+		train_length + 80.0,
+		0.0
+	)
+
+	var departure := create_tween()
+
+	departure.tween_property(
+		train,
+		"global_position",
+		target,
+		departure_duration
+	).set_trans(
+		Tween.TRANS_QUAD
+	).set_ease(
+		Tween.EASE_IN
+	)
+
+	await departure.finished
+
+	train.hide()
+
+	print("[STATION] Train departed.")
+	
+func _station_ending() -> void:
+	# Leere IV-Dialogbox öffnen.
+	iv.talk([""])
+
+	var writer: DialogueWriter = dialogue_box.writer
+
+	# Interact selbst verarbeiten, damit die Box
+	# nicht sofort geschlossen wird.
+	writer.set_process_unhandled_input(false)
+
+	while not writer.halted:
+		await get_tree().process_frame
+
+	# Bereits gehaltene Interact-Taste ignorieren.
+	while Input.is_action_pressed("interact"):
+		await get_tree().process_frame
+
+	# Auf einen neuen Interact warten.
+	while not Input.is_action_just_pressed("interact"):
+		await get_tree().process_frame
+
+	# IV zwinkert.
+	iv.expression_eyes = IV_WINK
+	iv.eyes.texture = IV_WINK
+
+	# Automatisches Blinzeln vorübergehend verhindern.
+	iv.blink_elapsed = -10000.0
+
+	await get_tree().create_timer(
+		1.45
+	).timeout
+
+	await _station_blackout()
+	
+func _station_blackout() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "StationBlackout"
+	layer.layer = 130
+
+	add_child(layer)
+
+	var black := ColorRect.new()
+
+	black.color = Color(0, 0, 0, 0)
+	black.size = get_viewport_rect().size
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	layer.add_child(black)
+
+	var fade := create_tween()
+
+	fade.tween_property(
+		black,
+		"color:a",
+		1.0,
+		0.8
+	)
+
+	await fade.finished
+
+	# Dialogbox erst unter der Schwarzblende schliessen.
+	dialogue_box.writer._finish()
+
+	await get_tree().process_frame
+
+	# Dev-Menü weiterhin über dem Schwarzbild anzeigen.
+	original_dialogue_layer = dialogue_box.layer
+	dialogue_box.layer = 131
+
+	print("[STATION] Ready for train interior.")

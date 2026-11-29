@@ -500,7 +500,10 @@ func _show_return_dialogue() -> void:
 	dialogue_box.set_position_above(
 		screen_position.y > screen_middle
 	)
-
+	WalkingAnimator.face_actor(
+		rvlin,
+		ari.global_position
+	)
 	dialogue_box.start_dialogue(RETURN_DIALOGUE)
 
 	await dialogue_box.writer.finished
@@ -773,6 +776,8 @@ func _arrange_circle() -> void:
 		npc.collision_layer = int(settings["layer"])
 		npc.collision_mask = int(settings["mask"])
 
+	for npc in participants:
+		WalkingAnimator.face_actor(npc, center)
 	print("[STAGE 3] NPC collisions restored!")
 
 
@@ -832,7 +837,9 @@ func snap_circle_for_dev() -> bool:
 		var npc := participants[i]
 		npc.velocity = Vector2.ZERO
 		npc.global_position = target
+		WalkingAnimator.face_actor(npc, center)
 
+	WalkingAnimator.face_actor(ari, center)
 	print(
 		"[STAGE 4 DEV] Circle and Ari positioned."
 	)
@@ -858,5 +865,8 @@ func _physics_process(_delta: float) -> void:
 		circle_ready = false
 
 		print("[STAGE 3] Ari joined the circle!")
-
+		WalkingAnimator.face_actor(
+			ari,
+			final_point.global_position
+		)
 		ari_reached_circle.emit()

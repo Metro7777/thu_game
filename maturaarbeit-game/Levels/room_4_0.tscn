@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://cgds3wfaeaxhu" path="res://system/scene4/environment/scene4_ground_collision.gd" id="2_0wque"]
 [ext_resource type="Texture2D" uid="uid://bdh41qtlai6mt" path="res://textures/buildings/arihouse_night.png" id="2_v3dvc"]
 [ext_resource type="PackedScene" uid="uid://ch8f80btqjnrn" path="res://system/camera/CameraWall.tscn" id="3_b3vkg"]
+[ext_resource type="Script" uid="uid://1dscwa22ckvo" path="res://system/scene1/environment/animated_grass.gd" id="3_l0sc6"]
 [ext_resource type="Texture2D" uid="uid://dnwvmtcu2ta3f" path="res://textures/buildings/tigermart.png" id="3_v3dvc"]
 [ext_resource type="Texture2D" uid="uid://b8rbthqcyfh7g" path="res://textures/buildings/tallbuilding.png" id="5_mphnj"]
 [ext_resource type="Texture2D" uid="uid://he7lofii5hm6" path="res://textures/buildings/longbuilding.png" id="6_prtiu"]
@@ -67,6 +68,9 @@ tile_set = SubResource("TileSet_l0cr5")
 rendering_quadrant_size = 20
 physics_quadrant_size = 20
 script = ExtResource("2_0wque")
+
+[node name="AnimatedGrass" type="Node2D" parent="TileMapLayer" unique_id=781469814]
+script = ExtResource("3_l0sc6")
 
 [node name="SpawnPoints" type="Node2D" parent="." unique_id=2131723584]
 

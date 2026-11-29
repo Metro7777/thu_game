@@ -1,4 +1,4 @@
-
+class_name WalkingAnimator
 extends Sprite2D
 
 const WALK_CYCLE := [0, 1, 2, 1]
@@ -157,6 +157,55 @@ func _direction_from_motion(
 
 	return Vector2i(0, y)
 
+# ==========================================
+# MANUAL FACING
+# ==========================================
+
+func face_world_point(target: Vector2) -> void:
+	if not is_instance_valid(actor):
+		return
+
+	var direction := target - actor.global_position
+
+	if direction.length_squared() < 0.01:
+		return
+
+	if absf(direction.x) > absf(direction.y):
+		visual_direction = Vector2i(
+			int(signf(direction.x)), 0
+		)
+	else:
+		visual_direction = Vector2i(
+			0, int(signf(direction.y))
+		)
+
+	if use_actor_facing:
+		actor.set("facing_direction", visual_direction)
+		last_actor_facing = visual_direction
+
+	last_position = actor.global_position
+
+	_reset_walk()
+	_show_idle()
+
+
+static func face_actor(
+	npc: Node2D,
+	target: Vector2
+) -> void:
+	if not is_instance_valid(npc):
+		return
+
+	var animator := npc as WalkingAnimator
+
+	if animator == null:
+		animator = (
+			npc.get_node_or_null("Sprite2D")
+			as WalkingAnimator
+		)
+
+	if animator != null:
+		animator.face_world_point(target)
 
 func _get_direction_row() -> int:
 	match visual_direction:

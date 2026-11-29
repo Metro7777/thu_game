@@ -780,8 +780,6 @@ func _show_car_cutscene() -> void:
 	dialogue_box.layer = original_dialogue_layer
 	original_dialogue_layer = -1
 
-	ari.release_movement_lock(MOVEMENT_LOCK)
-
 	var main := get_tree().current_scene
 
 	if main != null and main.has_method("finish_subscene"):
@@ -792,10 +790,17 @@ func _show_car_cutscene() -> void:
 	)
 
 	if loader != null:
+		var shop_scene := load(
+			"res://Levels/room_2_0.tscn"
+		) as PackedScene
+
 		loader.call_deferred(
-			"load_room_from_path",
-			"res://Levels/room_2_0.tscn",
-			&"default"
+			"transition_to_room",
+			shop_scene,
+			&"default",
+			0.9,
+			0.8,
+			0.3
 		)
 
 

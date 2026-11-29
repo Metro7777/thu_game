@@ -169,13 +169,13 @@ const DIALOGUES := {
 	"scene1_rvlin_intro": {
 		"messages": [
 			"* Revi: Ich hab dich gefunden!/",
-			"* Revi: O-Oh, Ari...?!/",
-			"* Revi: Oh Mann, sorry, i-ich wollte dich gar nicht finden/",
-			"* Revi: Äh, also ich meinte ich wollte einfach so tun als-/",
-			"* Revi: Ach, äh, vergiss es. Also ich kann auch einfach meine Augen zudrücken.../",
+			"* Revi: Hab mir überlegt, ob ich ein Auge zudrücke bei dir.../",
+			"* Revi: Haha, aber hey, wir möchten ja schließlich fair spielen./",
+			"* Revi: Du bist übrigens der erste, den ich gefunden habe./",
+			"* Revi: Jetzt sind nur noch 5 Verstecker übrig!/",
 			"* .../",
-			"* Revi: Wobei komm. Lass doch gemeinsam die anderen suchen!/",
-			"* Revi: Ich gehe vor!/%"
+			"* Revi: Jetzt wo du auch gefunden bist, bist du auch Sucher!/",
+			"* Revi: Teilen wir uns auf! Ich geh schon mal vor!/%"
 		],
 		"choices": [],
 		"on_finish": [
@@ -190,7 +190,7 @@ const DIALOGUES := {
 	"scene1_rvlin_return": {
 		"messages": [
 			"* Revi: Ari! Ich hab die anderen bereits gefunden!/",
-			"* Revi: Kommt zurück zum Treffpunkt./%"
+			"* Revi: Kommt zurück zum Treffpunkt beim Eingang oben./%"
 		],
 		"choices": []
 	},
@@ -324,7 +324,7 @@ const DIALOGUES := {
 
 	"scene1_rvlin_baum_second": {
 		"messages": [
-			"* Revi: Stinki Stinki, Baumi Baumi, hahaha/%"
+			"* Revi: Hm, verdächtig groß ist er auch... Vielleicht ist da ja jemand./%"
 		],
 		"choices": []
 	},
@@ -342,23 +342,17 @@ const DIALOGUES := {
 	
 	"scene1_stage4_rvlin_final": {
 		"messages": [
-			"* Revi: Juhu, wir haben sie alle gefunden! Danke für deine Hilfe Ari!/",
-			"* Revi: Noch eine Runde jungs?/",
-			"* Kind: Boah und ich dachte ihr findet mich nie!/",
-			"* Kind: Bro dein Versteck hätte selbst eine Kartoffel aufspüren können/",
-			"* Kind: Ja, aber du hast selbst die ganze Zeit gelacht!/",
-			"* Kind: Ey, ich hab euch schon von Weitem gehört!/",
-			"* Kind: Nächstes Mal verstecke ich mich viel besser!/",
-			"* Revi: Haha, dann wird die nächste Runde spannend!/%"
+			"* Revi: Das war eine tolle Runde! Danke für deine Hilfe, Ari!/",
+			"* Kind: Ich rieche immer noch nach... Mülltonne./",
+			"* Kind: Und der Himmel ist blau.^3Aber hey, im Schuppen war es kaum besser./",
+			"* Kind: Und ich...^3 Ich bin immer noch eine Sonnenblume!!!./",
+			"* Revi: Das war so peak, lasst noch eine Runde spielen. Wer sucht dieses mal?/%"
 		],
 		"speaker_nodes": [
 			"Rvlin_seeker",
-			"Rvlin_seeker",
 			"Hider1",
-			"Hider2",
 			"Hider3",
 			"Hider4",
-			"Hider5",
 			"Rvlin_seeker"
 		],
 		"choices": [],
@@ -463,10 +457,9 @@ const DIALOGUES := {
 	
 	"scene1_tv_opening": {
 		"messages": [
-			"* Kind: D-Da! Da kommts!/",
-			"* Kind: Oh mein- Es ist echt!/%"
+			"* Kind: D-Da! Da kommts! Oh mein- Es ist echt!/%"
 		],
-		"speaker_nodes": ["Hider1", "Hider2"],
+		"speaker_nodes": ["Hider1"],
 		"choices": []
 	},
 
@@ -487,19 +480,13 @@ const DIALOGUES := {
 
 	"scene1_tv_advert": {
 		"messages": [
-			"* TV: Die neue LIMITIERTE Edition von.../",
-			"* TV: Dr. Prime's Ice Tea - Singularity Edition!/",
-			"* Kind: Es sieht so geil aus!/",
-			"* Kind: Wonach schmeckts überhaupt?!/",
-			"* TV: JETZT in allen Dr. Prime's Ice Tea- & Partnerfilialen!/",
-			"* TV: Jetzt zugreifen und geniessen, solange Vorrat reicht!/%"
+			"* TV: Die neue LIMITIERTE Edition von Dr. Prime's Ice Tea - Singularity Edition!/",
+			"* Kind: Es sieht so geil aus! Wonach schmeckts überhaupt?!/",
+			"* TV: JETZT in allen Partnerfilialen! JETZT zugreifen solange Vorrat reicht!/%"
 		],
 		"speaker_nodes": [
 			"",
-			"",
 			"Hider3",
-			"Hider4",
-			"",
 			""
 		],
 		"choices": []
@@ -507,34 +494,22 @@ const DIALOGUES := {
 
 	"scene1_tv_reactions": {
 		"messages": [
-			"* Kind: Ich brauche diese Flasche, sofort! Sonst kann ich meine Flaschensammlung nicht vervollständigen!/",
-			"* Kind: Brubs, nehmt das ernst./",
-			"* Kind: Ich war mit meinen Eltern in fünf verschiedenen Läden/",
-			"* Kind: .../",
-			"* Kind: Alles ausverkauft./",
-			"* Kind: Oh- ja! Bei mir auch!/",
-			"* Kind: Die Frau an der Kasse sagte, es gäbe keine mehr/",
-			"* Kind: Waaas?! Das ist ja wirklich limitiert!/",
-			"* Kind: Revi!/",
-			"* Kind: Du hast doch so ein Pack gekauft!/",
-			"* Revi: Haha, nein, es wurde mir vor der Nase weggeschnappt./",
-			"* Revi: Wenn man es nicht direkt beim ersten Blick kauft, ist es futsch/",
-			"* Kind: Oh... Das tut mir leid/%"
+			"* Kind: DR. PRIME, NIMM ALL MEIN GELD, SOFORT!!! GIB MIR DIE FLASCHEEE!!!/",
+			"* Kind: Brubs, nehmt das ernst. Ich war in fünf verschiedenen Läden. ALLES ausverkauft./",
+			"* Kind: Bei mir auch! Die Frau an der Kasse sagte, es gäbe keine mehr./",
+			"* Kind: Das ist doch viel zu limitiert, Mann! Ich will doch auch mal eine!/",
+			"* Kind: Revi! Du hast doch so ein Pack gekauft!/",
+			"* Revi: Haha, nein. Es wurde mir direkt vor der Nase weggeschnappt./",
+			"* Revi: (Aber wenn ich mal eine fände, würde ich sie mit dir teilen, Ari)/%"
 		],
 		"speaker_nodes": [
 			"Hider4",
 			"Hider3",
-			"Hider3",
-			"Hider3",
-			"Hider3",
-			"Hider4",
 			"Hider4",
 			"Hider1",
 			"Hider2",
-			"Hider2",
 			"Rvlin_seeker",
-			"Rvlin_seeker",
-			"Hider2"
+			"Rvlin_seeker"
 		],
 		"choices": []
 	},

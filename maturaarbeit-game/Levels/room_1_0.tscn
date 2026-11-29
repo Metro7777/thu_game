@@ -620,7 +620,7 @@ position = Vector2(0, -5)
 shape = SubResource("RectangleShape2D_ak1pc")
 
 [node name="Schuppen" type="StaticBody2D" parent="." unique_id=1313760605]
-position = Vector2(90, 115)
+position = Vector2(640, 50)
 
 [node name="Sprite2D" type="Sprite2D" parent="Schuppen" unique_id=270420652]
 position = Vector2(0, -50)
@@ -968,6 +968,154 @@ position = Vector2(1224.6519, 87.69182)
 [node name="PalmTree42" parent="Palms" unique_id=36004953 instance=ExtResource("22_ff674")]
 texture_filter = 1
 position = Vector2(1388.7701, -58.67624)
+
+[node name="PalmTree85" parent="Palms" unique_id=464619934 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(363.4496, 357.40997)
+
+[node name="PalmTree86" parent="Palms" unique_id=1401347043 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(24.765259, 146.50203)
+
+[node name="PalmTree87" parent="Palms" unique_id=148663571 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(-117.89252, 177.2915)
+
+[node name="PalmTree88" parent="Palms" unique_id=666606988 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(350.17004, -279.81305)
+
+[node name="PalmTree89" parent="Palms" unique_id=1430364224 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(190.01682, -280.05243)
+
+[node name="PalmTree90" parent="Palms" unique_id=1811050789 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(349.56754, -160.37183)
+
+[node name="PalmTree91" parent="Palms" unique_id=1799528973 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(190.26308, -159.93657)
+
+[node name="PalmTree92" parent="Palms" unique_id=1168209784 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(399.69647, -266.00772)
+
+[node name="PalmTree93" parent="Palms" unique_id=51969072 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(398.67017, -165.9419)
+
+[node name="PalmTree94" parent="Palms" unique_id=829410177 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(445.88068, -240.34982)
+
+[node name="PalmTree95" parent="Palms" unique_id=621586678 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(388.92017, -371.2051)
+
+[node name="PalmTree96" parent="Palms" unique_id=392781419 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(382.24908, -97.691895)
+
+[node name="PalmTree97" parent="Palms" unique_id=1644932911 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(437.157, -33.54709)
+
+[node name="PalmTree98" parent="Palms" unique_id=1316891849 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(509.51224, 8.018707)
+
+[node name="PalmTree99" parent="Palms" unique_id=158856145 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(550.05176, -89.99448)
+
+[node name="PalmTree100" parent="Palms" unique_id=1194991688 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(658.8412, -89.48132)
+
+[node name="PalmTree101" parent="Palms" unique_id=374229482 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(722.98596, -92.04709)
+
+[node name="PalmTree102" parent="Palms" unique_id=474307978 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(600.3412, -212.12607)
+
+[node name="PalmTree103" parent="Palms" unique_id=695797479 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(625.99915, -361.45508)
+
+[node name="PalmTree104" parent="Palms" unique_id=206358452 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(737.8676, -369.15244)
+
+[node name="PalmTree105" parent="Palms" unique_id=761399343 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(871.2887, -325.534)
+
+[node name="PalmTree106" parent="Palms" unique_id=795756966 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(802.0123, -373.77087)
+
+[node name="PalmTree107" parent="Palms" unique_id=160670388 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(961.0913, -311.1656)
+
+[node name="PalmTree108" parent="Palms" unique_id=1204687523 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(1373.6703, -172.613)
+
+[node name="PalmTree109" parent="Palms" unique_id=1369892621 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(1319.7887, -200.32355)
+
+[node name="PalmTree110" parent="Palms" unique_id=820659635 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(790.72864, 662.2215)
+
+[node name="PalmTree111" parent="Palms" unique_id=1577396 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(720.523, 651.1998)
+
+[node name="PalmTree112" parent="Palms" unique_id=148732654 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(756.9106, 645.60175)
+
+[node name="PalmTree113" parent="Palms" unique_id=79858079 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(490.06842, 535.50604)
+
+[node name="PalmTree114" parent="Palms" unique_id=678319949 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(406.0971, 529.4414)
+
+[node name="PalmTree115" parent="Palms" unique_id=517849728 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(579.1713, 373.1615)
+
+[node name="PalmTree116" parent="Palms" unique_id=1254316973 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(731.7192, 488.3888)
+
+[node name="PalmTree117" parent="Palms" unique_id=1951344451 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(886.469, 221.57635)
+
+[node name="PalmTree118" parent="Palms" unique_id=1422418052 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(714.5167, 249.33545)
+
+[node name="PalmTree119" parent="Palms" unique_id=2138274641 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(644.34784, 310.25128)
+
+[node name="PalmTree120" parent="Palms" unique_id=1372623737 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(931.19196, 260.5162)
+
+[node name="PalmTree121" parent="Palms" unique_id=802365048 instance=ExtResource("22_ff674")]
+texture_filter = 1
+position = Vector2(1060.7345, 122.1062)
 
 [editable path="CameraWalls/CameraWall11"]
 [editable path="CameraWalls/CameraWall10"]

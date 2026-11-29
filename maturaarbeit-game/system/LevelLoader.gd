@@ -5,7 +5,7 @@ extends Node
 @export var starting_room: PackedScene
 
 var current_room: Node2D = null
-
+var room_transition_running := false
 
 
 func _ready() -> void:
@@ -93,3 +93,101 @@ func load_room_from_path(room_path: String, spawn_id: StringName = &"") -> void:
 		return
 
 	await load_room(room_scene, spawn_id)
+
+# ==========================================
+# ROOM TRANSITIONS
+# ==========================================
+
+func transition_to_room(
+	room_scene: PackedScene,
+	spawn_id: StringName = &"default",
+	fade_out_seconds: float = 0.9,
+	fade_in_seconds: float = 0.8,
+	blackout_seconds: float = 0.3
+) -> void:
+	if room_transition_running:
+		return
+
+	if room_scene == null:
+		push_error("[LevelLoader] Transition room missing.")
+		return
+
+	room_transition_running = true
+
+	if is_instance_valid(player):
+		player.request_movement_lock(
+			&"room_transition"
+		)
+
+	var transition_layer := CanvasLayer.new()
+
+	transition_layer.name = "RoomTransition"
+	transition_layer.layer = 110
+
+	add_child(transition_layer)
+
+	var black := ColorRect.new()
+
+	black.color = Color.BLACK
+	black.color.a = 0.0
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	transition_layer.add_child(black)
+
+	black.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
+
+	# ---------- FADE OUT ----------
+
+	var fade_out := create_tween()
+
+	fade_out.tween_property(
+		black,
+		"color:a",
+		1.0,
+		fade_out_seconds
+	).set_trans(
+		Tween.TRANS_SINE
+	).set_ease(
+		Tween.EASE_IN_OUT
+	)
+
+	await fade_out.finished
+
+	# ---------- ROOM CHANGE ----------
+
+	await load_room(room_scene, spawn_id)
+
+	await get_tree().process_frame
+	await get_tree().physics_frame
+
+	await get_tree().create_timer(
+		blackout_seconds
+	).timeout
+
+	# ---------- FADE IN ----------
+
+	var fade_in := create_tween()
+
+	fade_in.tween_property(
+		black,
+		"color:a",
+		0.0,
+		fade_in_seconds
+	).set_trans(
+		Tween.TRANS_SINE
+	).set_ease(
+		Tween.EASE_IN_OUT
+	)
+
+	await fade_in.finished
+
+	transition_layer.queue_free()
+
+	if is_instance_valid(player):
+		player.release_movement_lock(
+			&"room_transition"
+		)
+
+	room_transition_running = false

@@ -159,7 +159,6 @@ size = Vector2(199.99997, 100)
 [node name="room_1_0" type="Node2D" unique_id=794505772]
 y_sort_enabled = true
 script = ExtResource("1_obgb2")
-auto_unlock_hiders = null
 
 [node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=525780227]
 z_index = -3

@@ -391,6 +391,11 @@ func _register_hideout(
 	var shape := CircleShape2D.new()
 	shape.radius = HIDING_INTERACTION_RADIUS
 
+	if hideout_id == "Hider3":
+		shape.radius = 42.0
+		center += Vector2(0, 60)
+
+
 	var collision := CollisionShape2D.new()
 	collision.shape = shape
 

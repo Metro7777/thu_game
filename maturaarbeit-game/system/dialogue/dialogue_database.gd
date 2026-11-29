@@ -217,9 +217,9 @@ const DIALOGUES := {
 	
 	"scene1_rvlin_intro": {
 		"messages": [
-			"* Revi: Ich hab dich gefunden!/",
+			"* Revi: Haha, Ich hab dich gefunden!/",
 			"* Revi: Hab mir überlegt, ob ich ein Auge zudrücke bei dir.../",
-			"* Revi: Haha, aber hey, wir möchten ja schließlich fair spielen./",
+			"* Revi: Aber hey, wir sind hier im Kindergarten. Hier spielt man fair!/",
 			"* Revi: Du bist übrigens der erste, den ich gefunden habe./",
 			"* Revi: Jetzt sind nur noch 5 Verstecker übrig!/",
 			"* .../",

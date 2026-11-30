@@ -8,7 +8,13 @@ const TRAIN := preload(
 )
 
 
-@export var finale_title := "THU GAME"
+const DepthParticlesEffect = preload(
+	"res://system/effects/depth_particles.gd"
+)
+
+@export var finale_title := "A VOICE INSIDE ME"
+@export var finale_subtitle := "Demo"
+@export var underground_duration := 4.5
 
 @export var finale_music: AudioStream = preload(
 	"res://audio/music/there_was_nothing.mp3"
@@ -1099,55 +1105,56 @@ func _run_finale_ending() -> void:
 
 	add_child(layer)
 
-	var title := Label.new()
+	var title_group := Node2D.new()
+	layer.add_child(title_group)
 
-	title.text = finale_title
-	title.position = Vector2(0, 20)
-	title.size = Vector2(320, 60)
+	var title_font := DialogueWriter.DIALOGUE_FONT
+	var title_size := 24
 
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	while (
+		title_size > 12
+		and title_font.get_string_size(
+			finale_title,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			title_size
+		).x > 308.0
+	):
+		title_size -= 1
 
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	title.add_theme_font_override(
-		"font",
-		DialogueWriter.DIALOGUE_FONT
-	)
-
-	title.add_theme_font_size_override(
-		"font_size",
-		28
-	)
-
-	title.add_theme_color_override(
-		"font_color",
+	var title := DialogueWriter.make_label(
+		finale_title,
+		Vector2(0, 20),
+		Vector2(320, 38),
+		title_size,
 		Color("#FFF7E5")
 	)
 
-	title.add_theme_color_override(
-		"font_shadow_color",
-		Color("#302238")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_shadow_color", Color("#302238"))
+	title.add_theme_constant_override("shadow_offset_x", 2)
+	title.add_theme_constant_override("shadow_offset_y", 2)
+
+	title_group.add_child(title)
+
+	var subtitle := DialogueWriter.make_label(
+		finale_subtitle,
+		Vector2(0, 58),
+		Vector2(320, 20),
+		14,
+		Color("#FFF7E5")
 	)
 
-	title.add_theme_constant_override(
-		"shadow_offset_x",
-		2
-	)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title_group.add_child(subtitle)
 
-	title.add_theme_constant_override(
-		"shadow_offset_y",
-		2
-	)
-
-	title.modulate.a = 0.0
-
-	layer.add_child(title)
+	title_group.modulate.a = 0.0
 
 	var title_fade := create_tween()
-
 	title_fade.tween_property(
-		title,
+		title_group,
 		"modulate:a",
 		1.0,
 		2.5
@@ -1160,51 +1167,82 @@ func _run_finale_ending() -> void:
 	await PauseClock.timer(get_tree(), 4.0).timeout
 
 	# ======================================
-	# SCHWARZBLENDE
+	# DESCENT INTO DARKNESS
 	# ======================================
 
-	var black := ColorRect.new()
+	var camera := get_parent().get_node("Camera2D") as Camera2D
+	camera.position_smoothing_enabled = false
+	camera.reset_smoothing()
 
-	black.size = Vector2(320, 240)
-	black.color = Color(0, 0, 0, 0)
-	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var depth := DepthParticlesEffect.new()
+	depth.name = "UndergroundDepth"
+	depth.direction = -1.0
+	depth.edge_y = 240.0
+	layer.add_child(depth)
 
-	layer.add_child(black)
+	var descent := create_tween()
+	descent.set_parallel(true)
+	descent.set_trans(Tween.TRANS_SINE)
+	descent.set_ease(Tween.EASE_IN_OUT)
 
-	var fade := create_tween()
-	fade.set_parallel(true)
+	descent.tween_property(
+		camera,
+		"position:y",
+		camera.position.y + 240.0,
+		underground_duration
+	)
 
-	fade.tween_property(
-		black,
-		"color:a",
-		1.0,
-		3.0
+	descent.tween_property(
+		title_group,
+		"position:y",
+		-240.0,
+		underground_duration
+	)
+
+	descent.tween_property(
+		depth,
+		"edge_y",
+		0.0,
+		underground_duration
 	)
 
 	if is_instance_valid(finale_music_player):
-		fade.tween_property(
+		descent.tween_property(
 			finale_music_player,
 			"volume_db",
 			-60.0,
-			3.0
+			underground_duration
 		)
 
-	await fade.finished
+	await descent.finished
+
+	running = false
+	title_group.queue_free()
 
 	if is_instance_valid(finale_music_player):
 		finale_music_player.stop()
 
-	running = false
+	_log_finale("Camera submerged.")
 
-	_log_finale("Final blackout.")
+	await PauseClock.timer(get_tree(), 1.2).timeout
 
-	await PauseClock.timer(get_tree(), 2.0).timeout
+	var depth_fade := create_tween()
+	depth_fade.tween_property(depth, "particle_strength", 0.0, 1.5)
+
+	await depth_fade.finished
+
+	depth.queue_redraw()
+	depth.set_process(false)
+
+	await PauseClock.timer(get_tree(), 0.8).timeout
 
 	# ======================================
 	# ZURÜCK ZUR REALITÄT
 	# ======================================
 
 	var messages: Array[String] = [
+		"\\acAlso gut, Ari. Jetzt sind wir&wieder auf aktuellem Stand./",
+		"\\acJetzt kannst du zurückkehren.../",
 		"\\acZurück zur Realität./%"
 	]
 

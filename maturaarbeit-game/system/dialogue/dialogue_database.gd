@@ -803,6 +803,10 @@ const DIALOGUES := {
 			"Das reicht, Ari./",
 			"Der übrige Staub ist von&blossem Auge nicht einmal&sichtbar./",
 			"Du hast gute Arbeit geleistet./",
+			"Revi würde dir das bestimmt auch sagen./",
+			"Es ist schon viele Jahre her, seit er in die Großstadt Tigergard gezogen ist.../",
+			"Wie es ihm wohl mittlerweile geht?/",
+			".../",
 			"Gut, dann lass mal zurück auf&dein Zimmer und die&\\T3\\c#00FFFFExperimente\\c0\\T0 fortsetzen./%"
 		]
 	},
@@ -812,6 +816,10 @@ const DIALOGUES := {
 			"Das reicht, Ari./",
 			"Der übrige Staub ist von&blossem Auge nicht einmal&sichtbar./",
 			"Du hast gute Arbeit geleistet./",
+			"Revi würde dir das bestimmt auch sagen./",
+			"Es ist schon viele Jahre her, seit er in die Großstadt Tigergard gezogen ist.../",
+			"Wie es ihm wohl mittlerweile geht?/",
+			".../",
 			"So, JETZT können wir endlich&zurück auf dein Zimmer und die&\\T3\\c#00FFFFExperimente\\c0\\T0 fortsetzen./%"
 		]
 	},

@@ -70,6 +70,7 @@ var return_attempts := 0
 var return_resolved := false
 
 var arrival_started := false
+var revi_dialogue_shown := false
 
 @export_group("Train Doors")
 
@@ -196,10 +197,37 @@ func _run_station() -> void:
 
 		remaining -= get_process_delta_time()
 
+		if (
+			not revi_dialogue_shown
+			and train_wait - remaining >= 3.5
+		):
+			await _revi_encouragement()
+
 	# Normale Zugeinfahrt, falls der Spieler
 	# nicht zur Unterführung zurückkehrt.
 	if not arrival_started:
 		_begin_train_arrival()
+
+func _revi_encouragement() -> void:
+	if revi_dialogue_shown:
+		return
+
+	revi_dialogue_shown = true
+	ari.call("request_movement_lock", LOCK)
+
+	await iv.talk([
+		"Ari, weißt du, was mir gerade einfällt?",
+		"Revi lebt doch in Tigergard!",
+		"Du könntest ihn endlich wieder besuchen!",
+		"Ihr seid schließlich für immer beste Freunde, nicht wahr?",
+		"Ein Wiedersehen nach all den Jahren wäre doch ganz nett, findest du nicht?",
+		"Siehst du, Ari?",
+		"Vielleicht ist es gar nicht so schlimm, von zuhause wegzugehen.",
+		"Vielleicht ist es sogar der Anfang von etwas Schönem."
+	])
+
+	ari.call("release_movement_lock", LOCK)
+
 
 func _begin_train_arrival() -> void:
 	if arrival_started:
@@ -813,6 +841,7 @@ func _accept_departure() -> void:
 	])
 
 	if not arrival_started:
+		await _revi_encouragement()
 		_begin_train_arrival()
 
 		await iv.talk([
@@ -837,6 +866,7 @@ func _bird_story() -> void:
 	])
 
 	if not arrival_started:
+		await _revi_encouragement()
 		_begin_train_arrival()
 
 		await iv.talk([

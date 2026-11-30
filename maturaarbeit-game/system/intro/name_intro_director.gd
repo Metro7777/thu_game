@@ -2,6 +2,10 @@ extends CanvasLayer
 
 signal completed
 
+const DepthParticlesEffect = preload(
+	"res://system/effects/depth_particles.gd"
+)
+
 const FORCED_NAME := "ARI"
 const INTRO_MUSIC := preload("res://audio/music/there_was_nothing.mp3")
 
@@ -13,6 +17,7 @@ var typed_name := ""
 var selected_choice := -1
 
 var background: ColorRect
+var depth_particles: Node2D
 var content: Node2D
 var heading: DialogueCaption
 var hint: DialogueCaption
@@ -67,6 +72,21 @@ func _create_interface() -> void:
 	background.color = Color.BLACK
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
+
+	depth_particles = DepthParticlesEffect.new()
+	depth_particles.name = "IntroDepth"
+	depth_particles.set("direction", 1.0)
+	depth_particles.set("edge_y", 0.0)
+	depth_particles.set("particle_strength", 0.0)
+	add_child(depth_particles)
+
+	var particle_fade := create_tween()
+	particle_fade.tween_property(
+		depth_particles,
+		"particle_strength",
+		1.0,
+		2.5
+	)
 
 	content = Node2D.new()
 	content.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -491,16 +511,38 @@ func _set_darkness(value: float) -> void:
 
 
 func reveal_world() -> void:
-	var fade := create_tween()
+	if not is_instance_valid(depth_particles):
+		var fallback := create_tween()
+		fallback.tween_property(background, "color:a", 0.0, 1.2)
+		await fallback.finished
+		return
 
-	fade.tween_property(
-		background,
-		"color:a",
-		0.0,
-		1.2
+	background.hide()
+	depth_particles.set("direction", 1.0)
+	depth_particles.set("edge_y", 0.0)
+
+	var reveal := create_tween()
+	reveal.set_parallel(true)
+	reveal.set_trans(Tween.TRANS_SINE)
+	reveal.set_ease(Tween.EASE_IN_OUT)
+
+	reveal.tween_property(
+		depth_particles,
+		"edge_y",
+		240.0,
+		2.5
 	)
 
-	await fade.finished
+	reveal.tween_property(
+		depth_particles,
+		"particle_strength",
+		0.0,
+		2.5
+	)
+
+	await reveal.finished
+
+	depth_particles.queue_free()
 
 
 func _log(message: String) -> void:

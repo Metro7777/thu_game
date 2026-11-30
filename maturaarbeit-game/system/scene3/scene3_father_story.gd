@@ -5,7 +5,7 @@ signal sequence_finished
 
 
 const FATHER_TEXTURE := preload(
-	"res://textures/sprites/father.png"
+	"res://textures/sprites/father_spritesheet.png"
 )
 
 const COUNTDOWN_MUSIC := preload(
@@ -159,13 +159,16 @@ func _spawn_father(index: int) -> void:
 	father.collision_layer = 0
 	father.collision_mask = 0
 
-	var visual := Sprite2D.new()
+	var visual := WalkingAnimator.new()
 
 	visual.name = "Sprite2D"
 	visual.texture = FATHER_TEXTURE
+	visual.hframes = 3
+	visual.vframes = 4
+	visual.frame = 1
 
 	visual.position.y = (
-		-float(FATHER_TEXTURE.get_height()) * 0.5
+		-float(FATHER_TEXTURE.get_height()) / 8.0
 	)
 
 	father.add_child(visual)
@@ -685,6 +688,7 @@ func _vacuum_second_intro() -> void:
 	])
 
 	stage = Stage.VACUUM_SECOND
+	director.set_vacuum_visual(true)
 
 	_create_timer_hud()
 	_start_countdown()
@@ -1096,6 +1100,7 @@ func _request_rescue(early: bool) -> void:
 		return
 
 	stage = Stage.RESCUE
+	director.set_vacuum_visual(false)
 
 	timer_running = false
 

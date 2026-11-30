@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://bpvit44uo1tpg"]
 
-[ext_resource type="Texture2D" uid="uid://cbhm33p0cm5eq" path="res://textures/sprites/mother.png" id="1_mother"]
+[ext_resource type="Texture2D" path="res://textures/sprites/mother_spritesheet.png" id="1_mother"]
+[ext_resource type="Script" path="res://system/animation/walking_animator.gd" id="3_walking"]
 [ext_resource type="Script" uid="uid://dmmxq2m7jvmbo" path="res://system/interaction/interaction_area.gd" id="2_interaction"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
@@ -14,6 +15,10 @@ radius = 48.0
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1632310037]
 position = Vector2(0, -20)
 texture = ExtResource("1_mother")
+hframes = 3
+vframes = 4
+frame = 1
+script = ExtResource("3_walking")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1081806683]
 position = Vector2(0, -4)

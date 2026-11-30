@@ -75,6 +75,10 @@ func _check_player() -> void:
 		finished.emit("Folge der aktuellen Sequenz.")
 		return
 
+	if room.name in ["room_0_0", "room_0_1"]:
+		finished.emit(_get_dev_room_hint())
+		return
+
 	# Story-Locks niemals einfach entfernen.
 
 	var locks: Dictionary = ari.get("movement_locks")
@@ -316,6 +320,19 @@ func _find_nearest_free_position(
 # ==========================================
 # STORY HINTS
 # ==========================================
+
+
+func _get_dev_room_hint() -> String:
+	if GameConfig.dev_mode:
+		return (
+			"Du bist literally der Dev, wieso fragst du mich bro... "
+			+ "Oder bist du gar nicht der Dev?!"
+		)
+
+	return (
+		"W-Wie bist du hier überhaupt hergekommen, wtf?! "
+		+ "I guess restarte dein Spiel oder so?"
+	)
 
 
 func _get_story_hint() -> String:

@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://ch8f80btqjnrn" path="res://system/camera/CameraWall.tscn" id="4_e60o1"]
 [ext_resource type="Script" uid="uid://dmmxq2m7jvmbo" path="res://system/interaction/interaction_area.gd" id="5_3qh0t"]
 [ext_resource type="Texture2D" uid="uid://bk5eocpvg4uds" path="res://textures/tilemaps/ariroom_tilemap.png" id="5_d4o7r"]
-[ext_resource type="Script" uid="uid://0ijryd8x666t" path="res://system/subscenes/scene3/scene3_director.gd" id="6_rugka"]
+[ext_resource type="Script" uid="uid://0ijryd8x666t" path="res://system/scene3/scene3_director.gd" id="6_rugka"]
 [ext_resource type="Texture2D" uid="uid://cd3meq7yd3371" path="res://textures/objects/furniture/aritable.png" id="7_5snvv"]
 [ext_resource type="Texture2D" uid="uid://chwio1t5khs4e" path="res://textures/objects/minielecboard.png" id="8_xsw1h"]
 [ext_resource type="Texture2D" uid="uid://cesw77450jeyu" path="res://textures/objects/minicalcboard.png" id="9_bwe8j"]

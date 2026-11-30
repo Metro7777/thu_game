@@ -59,6 +59,7 @@ var calculator_finished := false
 @export var vacuum_area_size := Vector2(20, 20)
 @export var vacuum_offset := 10.0
 @export var hold_interact_to_vacuum := false
+@export var vacuum_spritesheet_path := "res://textures/sprites/ari_vacuum_spritesheet.png"
 
 @export_group("Dust")
 
@@ -121,6 +122,7 @@ var calculator_finished := false
 
 var active := false
 var finishing := false
+var normal_ari_texture: Texture2D
 
 var refuse_seen := false
 var refuse_pending := false
@@ -249,6 +251,7 @@ func _on_subscene_start_requested(
 
 
 func _exit_tree() -> void:
+	set_vacuum_visual(false)
 	_restore_voice()
 
 	if is_instance_valid(board_choice_manager):
@@ -291,6 +294,7 @@ func _start_first_vacuum() -> void:
 		)
 		return
 
+	set_vacuum_visual(true)
 	_create_hud()
 
 	barrier_shape.set_deferred(
@@ -301,6 +305,38 @@ func _start_first_vacuum() -> void:
 	print(
 		"[SCENE 3] First vacuum subscene started."
 	)
+
+
+func set_vacuum_visual(enabled: bool) -> void:
+	if not is_instance_valid(ari):
+		return
+
+	var sprite := ari.get_node_or_null("Sprite2D") as WalkingAnimator
+	if sprite == null:
+		return
+
+	if not enabled:
+		if normal_ari_texture != null:
+			sprite.texture = normal_ari_texture
+			normal_ari_texture = null
+		return
+
+	if normal_ari_texture != null:
+		return
+
+	if not ResourceLoader.exists(vacuum_spritesheet_path, "Texture2D"):
+		return
+
+	var sheet := load(vacuum_spritesheet_path) as Texture2D
+	if sheet == null:
+		return
+
+	if sheet.get_width() % 3 != 0 or sheet.get_height() % 4 != 0:
+		push_warning("[VACUUM] Expected a 3 x 4 spritesheet.")
+		return
+
+	normal_ari_texture = sprite.texture
+	sprite.texture = sheet
 
 
 func _spawn_dust() -> void:
@@ -672,6 +708,7 @@ func _finish_first_vacuum() -> void:
 
 	await _play_iv_dialogue(dialogue_id)
 
+	set_vacuum_visual(false)
 	active = false
 
 	barrier_shape.set_deferred(

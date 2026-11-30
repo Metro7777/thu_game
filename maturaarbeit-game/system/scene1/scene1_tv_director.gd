@@ -418,9 +418,12 @@ func _create_mother() -> void:
 
 	room.get_node("Actors").add_child(mother)
 
-	var sprite := Sprite2D.new()
+	var sprite := WalkingAnimator.new()
 	sprite.name = "Sprite2D"
-	sprite.texture = MOTHER_TEXTURE
+	sprite.texture = preload("res://textures/sprites/mother_spritesheet.png")
+	sprite.hframes = 3
+	sprite.vframes = 4
+	sprite.frame = 1
 	sprite.position = Vector2(0.0, -20.0)
 
 	mother.add_child(sprite)

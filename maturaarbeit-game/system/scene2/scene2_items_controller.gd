@@ -383,6 +383,62 @@ func _on_shopping_finished() -> void:
 	print("[SHOPPING] All four items delivered.")
 
 
+# ==========================================
+# STORY HINTS
+# ==========================================
+
+func get_shopping_hint() -> String:
+	if shopping_finished:
+		return "Folge deiner Mutter zur Kasse."
+
+	if delivery_pending:
+		return "Folge deiner Mutter in den nächsten Bereich."
+
+	var shelf_color := ""
+	var mother_area := ""
+
+	match current_level:
+		1:
+			shelf_color = "blauen und violetten"
+			mother_area = "im linken Bereich beim Eingang"
+
+		2:
+			shelf_color = "roten"
+			mother_area = "im mittleren Bereich"
+
+		3:
+			shelf_color = "grünen"
+			mother_area = "weiter rechts am Hauptgang"
+
+		4:
+			shelf_color = "gelben"
+			mother_area = "oben rechts in Richtung Kasse"
+
+		_:
+			return "Suche das verlangte Produkt."
+
+	var progress := (
+		"\n\nEinkauf: %d/4"
+		% (current_level - 1)
+	)
+
+	if carried_index == current_level - 1:
+		return (
+			"Du hast das richtige Produkt gefunden!\n\n"
+			+ "Bringe es deiner Mutter.\n"
+			+ "Sie befindet sich "
+			+ mother_area + "."
+			+ progress
+		)
+
+	return (
+		"Suche das verlangte Produkt bei den "
+		+ shelf_color + " Regalen.\n\n"
+		+ "Deine Mutter befindet sich "
+		+ mother_area + "."
+		+ progress
+	)
+
 func _exit_tree() -> void:
 	# Ari lebt ausserhalb des Rooms und wird
 	# beim Roomwechsel nicht automatisch geloescht.

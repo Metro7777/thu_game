@@ -336,7 +336,15 @@ func _get_story_hint() -> String:
 			return "Gehe zu den anderen Kindern und folge der Handlung im Kindergarten."
 
 		"shopping":
-			return "Suche das verlangte Produkt bei den farblich passenden Regalen und bringe es deiner Mutter."
+			var shopping := (
+				room.get_node_or_null("ShoppingItems")
+				as Scene2ItemsController
+			)
+
+			if is_instance_valid(shopping):
+				return shopping.get_shopping_hint()
+
+			return "Folge deiner Mutter."
 
 		"post_shopping":
 			return "Gehe in Richtung Kasse und sieh dich dort um."

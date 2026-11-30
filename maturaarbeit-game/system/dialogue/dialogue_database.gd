@@ -619,7 +619,8 @@ const DIALOGUES := {
 	
 	"scene2_mother_finished": {
 		"messages": [
-			"* Mama: Ich bin fertig. Wir gehen zum Ausgang./%"
+			"* Mama: Na endlich, ich bin schon längst fertig. Wir gehen zum Ausgang./%",
+			"* Mama: Trödel nicht dumm rum und beweg dich!/%"
 		],
 		"choices": []
 	},
@@ -655,7 +656,7 @@ const DIALOGUES := {
 	"scene2_preboss_confident": {
 		"messages": [
 			"* Mama: *Sigh*/",
-			"\\T1* Mama: Immer das selbe mit diesen Kindern.../%"
+			"\\T1* Mama: I M M E R  das selbe mit dir!!!/%"
 		],
 		"choices": []
 	},
@@ -720,6 +721,7 @@ const DIALOGUES := {
 		"choices": []
 	},
 	
+
 	"scene2_level1_intro": {
 		"messages": [
 			"* Mutter: Ari, ob du willst oder nicht, du hilfst mir jetzt beim Einkaufen./%"
@@ -729,7 +731,9 @@ const DIALOGUES := {
 
 	"scene2_level1_request": {
 		"messages": [
-			"* Mutter: Mal schauen... Zuerst brauche ich DAS hier./%"
+			"* Mutter: Mal schauen... Zuerst brauche ich DAS hier./",
+			"* Mutter: Schau bei den Regalen mit den blauen und violetten Produkten./",
+			"* Mutter: Ich bleibe solange hier im linken Bereich beim Eingang./%"
 		],
 		"choices": []
 	},
@@ -743,38 +747,48 @@ const DIALOGUES := {
 
 	"scene2_level2_request": {
 		"messages": [
-			"* Mutter: Moment, wenn du schon hier bist, kannst du gleich ungefähr hier irgendwo nach DEM hier suchen./%"
+			"* Mutter: Jetzt brauche ich noch DAS hier./",
+			"* Mutter: Das sollte sich dort befinden, wo die meisten roten Produkte sich befinden./",
+			"* Mutter: Derweil werde ich hier in der Nähe bleiben und den Haupteinkauf erledigen./%",
 		],
 		"choices": []
 	},
 
 	"scene2_level3_intro": {
 		"messages": [
-			"* Mutter: Hat dich ein bisschen lange gedauert, aber was solls. Gehen wir weiter./%"
+			"* Mutter: Hat ein bisschen lange gedauert, aber was solls. Gehen wir weiter./%"
 		],
 		"choices": []
 	},
 
 	"scene2_level3_request": {
 		"messages": [
-			"* Mutter: Irgendwo hier sollte DAS hier sein. Bring das auch hierher, während ich die anderen Sachen in den Wagen lege./%"
+			"* Mutter: Irgendwo hier sollte DAS hier sein./",
+			"* Mutter: Geh weiter nach rechts und schau bei den grünen Produkten./",
+			"* Mutter: Du findest mich dann hier am Hauptgang./",
+			"* Mutter: ..../",
+			"* Mutter: Und schau, dass du dieses mal schneller machst./%"
 		],
 		"choices": []
 	},
 
 	"scene2_level4_intro": {
 		"messages": [
-			"* Mutter: Fantastisch. Mehr hätte ich auch nicht erwartet. Komm mit./%"
+			"* Mutter: Ich hatte dir zwar gesagt, du sollst schneller machen, aber was solls./%",
+			"* Mutter: Was erwarte ich auch von dir.../%"
 		],
 		"choices": []
 	},
 
 	"scene2_level4_request": {
 		"messages": [
-			"* Mutter: Wir sind fast fertig. Schau, dass du noch irgendwo DEN hier herbekommst./%"
+			"* Mutter: Wir sind fast fertig. Ich brauche nur noch DEN hier./",
+			"* Mutter: Schau bei den gelben Produkten./",
+			"* Mutter: Ich bin solange hier oben rechts in Richtung Kasse./%"
 		],
 		"choices": []
 	},
+
 	
 	"scene3_vacuum_refuse": {
 		"messages": [

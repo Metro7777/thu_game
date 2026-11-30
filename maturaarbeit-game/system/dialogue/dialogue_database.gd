@@ -1164,6 +1164,13 @@ const DIALOGUES := {
 
 
 	# ---------- PROGRESS ----------
+	
+	"scene1_hideout_empty": {
+		"messages": [
+			"* Du hast nichts gefunden!/%"
+		]
+	},
+
 
 	"scene1_hideout_progress": {
 		"messages": [

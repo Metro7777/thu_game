@@ -491,11 +491,17 @@ func _show_return_dialogue() -> void:
 	if dialogue_box == null:
 		return
 
-	if dialogue_box.active:
-		push_warning(
-			"[STAGE 3] DialogueBox already active."
-		)
-		return
+	# Laufende Versteckdialoge abschliessen lassen.
+	await PauseClock.next_frame(get_tree())
+
+	while (
+		dialogue_box.active
+		or bool(get_parent().get("inspection_running"))
+	):
+		await PauseClock.next_frame(get_tree())
+
+		if not is_inside_tree():
+			return
 
 	var screen_position := (
 		get_viewport().get_canvas_transform()

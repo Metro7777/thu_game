@@ -54,6 +54,8 @@ func _ready() -> void:
 
 	add_child(settings)
 	settings.initialize()
+	_setup_ui_audio()
+
 
 	recovery.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(recovery)
@@ -578,12 +580,34 @@ func _render() -> void:
 		))
 
 	elif page == "help":
-		menu.add_child(_make_label(status_text, 12))
+		_add_menu_spacer()
 
-	var font_size := 16
+		menu.add_child(
+			_make_label(
+				status_text,
+				DialogueWriter.FONT_SIZE
+			)
+		)
 
-	if page in ["controls", "audio"]:
-		font_size = 12
+		_add_menu_spacer()
+
+		var separator := HSeparator.new()
+
+		separator.add_theme_constant_override(
+			"separation", 8
+		)
+
+		menu.add_child(separator)
+
+
+
+	var font_size := DialogueWriter.FONT_SIZE
+
+	menu.add_theme_constant_override(
+		"separation",
+		0 if page == "controls" else 3
+	)
+
 
 	for i in range(entries.size()):
 
@@ -628,6 +652,8 @@ func _make_label(
 	font_size: int
 ) -> Label:
 	var label := Label.new()
+	label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
 
 	label.text = content
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -644,6 +670,16 @@ func _make_label(
 	)
 
 	return label
+
+
+func _add_menu_spacer() -> void:
+	var spacing := Control.new()
+
+	spacing.size_flags_vertical = (
+		Control.SIZE_EXPAND_FILL
+	)
+
+	menu.add_child(spacing)
 
 
 # ==========================================

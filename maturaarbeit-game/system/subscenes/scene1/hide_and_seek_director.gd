@@ -143,22 +143,15 @@ const FAREWELL_LOCK: StringName = &"stage4_farewell"
 var children_have_escaped := false
 var rvlin_farewell_started := false
 
-
 var building_warning_running := false
 var building_warning_completed := false
-
 
 var stage4_farewell_done := false
 var stage4_entrance_started := false
 
-
 var plant_patches: Dictionary = {}
 
-var pickup_requested := false
-
-
 var reunion_wait_seconds := 4.0
-
 
 var tutorial_hint: TutorialHint
 
@@ -174,7 +167,6 @@ var main: Node = null
 
 var hider_interactions: Dictionary = {}
 var found_hiders: Dictionary = {}
-
 
 var checked_hideouts: Dictionary = {}
 
@@ -547,7 +539,6 @@ func _on_stage_changed(
 		0:
 			found_hiders.clear()
 
-			pickup_requested = false
 			_set_shelter_open(false)
 
 
@@ -563,7 +554,6 @@ func _on_stage_changed(
 		1:
 			found_hiders.clear()
 
-			pickup_requested = false
 			_set_shelter_open(false)
 
 
@@ -770,27 +760,37 @@ func _mark_tutorial_interaction() -> void:
 # HIDER INTERACTIONS
 # ==========================================
 
+
 func _on_hider_interacted(hideout_id: String) -> void:
 	if dialogue_box.active or inspection_running:
 		return
 
-	if found_hiders.size() >= REQUIRED_HIDERS:
-		if (
-			stage_controller.is_stage_active(2)
-			or stage_controller.is_stage_active(3)
-		):
-			_request_revi_pickup()
+	var searching := stage_controller.is_stage_active(2)
+	var reuniting := stage_controller.is_stage_active(3)
 
+	if not searching and not reuniting:
 		return
 
-	if not stage_controller.is_stage_active(2):
+	# Bereits gefundene Kinder bleiben gefunden.
+
+	if found_hiders.has(hideout_id):
+		_show_hideout_progress()
+		return
+
+	selected_hideout = hideout_id
+
+	# Nach drei Funden keine verräterischen
+	# Beschreibungen der übrigen Verstecke.
+
+	if found_hiders.size() >= REQUIRED_HIDERS:
+		dialogue_box.start_dialogue(
+			"scene1_hideout_generic"
+		)
 		return
 
 	if checked_hideouts.has(hideout_id):
 		_show_hideout_progress()
 		return
-
-	selected_hideout = hideout_id
 
 	var dialogue_id := String(
 		HIDEOUT_DIALOGUES.get(
@@ -801,27 +801,12 @@ func _on_hider_interacted(hideout_id: String) -> void:
 
 	dialogue_box.start_dialogue(dialogue_id)
 
-func _request_revi_pickup() -> void:
-	if pickup_requested:
-		return
-
-	pickup_requested = true
-
-	_set_all_hider_interactions(false)
-
-	if stage_controller.is_stage_active(2):
-		rvlin_search.force_reunion_now()
-
-	elif stage_controller.is_stage_active(3):
-		stage_3_director.skip_reunion_wait()
-
 
 func _inspect_hideout(hideout_id: String) -> void:
-	if not stage_controller.is_stage_active(2):
-		return
+	var searching := stage_controller.is_stage_active(2)
+	var reuniting := stage_controller.is_stage_active(3)
 
-	if found_hiders.size() >= REQUIRED_HIDERS:
-		_request_revi_pickup()
+	if not searching and not reuniting:
 		return
 
 	if inspection_running or dialogue_box.active:
@@ -829,6 +814,36 @@ func _inspect_hideout(hideout_id: String) -> void:
 
 	if not hider_interactions.has(hideout_id):
 		return
+
+	if found_hiders.has(hideout_id):
+		_show_hideout_progress()
+		return
+
+	# Keine weiteren Kinder nach dem dritten Fund.
+
+	if found_hiders.size() >= REQUIRED_HIDERS:
+		inspection_running = true
+
+		ari.request_movement_lock(HIDEOUT_LOCK)
+
+		await _play_hideout_dialogue(
+			"scene1_hideout_empty"
+		)
+
+		if not is_inside_tree():
+			return
+
+		inspection_running = false
+		selected_hideout = ""
+
+		ari.release_movement_lock(HIDEOUT_LOCK)
+
+		return
+
+	if checked_hideouts.has(hideout_id):
+		_show_hideout_progress()
+		return
+
 
 	if checked_hideouts.has(hideout_id):
 		_show_hideout_progress()
@@ -1117,13 +1132,7 @@ func _on_rvlin_reunion_ready(third_was_seen: bool) -> void:
 		return
 
 	reunion_wait_seconds = (
-		0.0 if pickup_requested
-		else (10.0 if third_was_seen else 4.0)
-	)
-
-	print(
-		"[HIDE N SEEK] Reunion cooldown: %.1f seconds"
-		% reunion_wait_seconds
+		10.0 if third_was_seen else 4.0
 	)
 
 	stage_controller.advance_stage(2)
@@ -1211,8 +1220,13 @@ func receive_choice_packet(
 	match action:
 
 		"inspect_hideout":
-			if not stage_controller.is_stage_active(2):
+
+			if not (
+				stage_controller.is_stage_active(2)
+				or stage_controller.is_stage_active(3)
+			):
 				return
+
 
 			if selected_hideout.is_empty():
 				return

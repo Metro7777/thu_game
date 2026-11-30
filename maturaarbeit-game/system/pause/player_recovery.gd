@@ -386,14 +386,11 @@ func _get_hide_and_seek_hint() -> String:
 				"found_hiders"
 			)
 
-			if found.size() >= 3:
-				return "Du hast genug Kinder gefunden. Warte auf Revi."
-
 			return (
 				"Suche die versteckten Kinder, indem du "
-				+ "auffällige Objekte untersuchst. "
+				+ "auffällige Objekte untersuchst.\n"
 				+ "Durchsuche auch Büsche und Pflanzen."
-				+ "\n\nGefunden: %d/3" % found.size()
+				+ "\n\nGefunden: %d/5" % found.size()
 			)
 
 		3:

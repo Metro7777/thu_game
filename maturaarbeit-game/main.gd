@@ -158,6 +158,14 @@ func _start_name_intro() -> void:
 
 	await intro.completed
 
+	if (
+		GameConfig.dev_mode
+		and String(intro.typed_name).to_upper() == "DEV"
+	):
+		await _start_dev_room_from_intro(intro)
+		return
+
+
 	_log_subscene(
 		"Transition: Name Intro -> Kindergarten"
 	)
@@ -224,6 +232,52 @@ func _start_name_intro() -> void:
 		"Name Intro -> Kindergarten completed."
 	)
 
+
+func _start_dev_room_from_intro(
+	intro: CanvasLayer
+) -> void:
+	_log_subscene(
+		"DEV name detected. Loading Dev Room."
+	)
+
+	var dev_room := load(
+		"res://Levels/room_0_0.tscn"
+	) as PackedScene
+
+	if dev_room == null:
+		push_error("[DEV] Dev Room not found.")
+
+		intro.queue_free()
+
+		ari.release_movement_lock(
+			&"name_intro"
+		)
+
+		subscene_transitioning = false
+		return
+
+	active_subscene_id = ""
+
+	await level_loader.load_room(
+		dev_room,
+		&"default"
+	)
+
+	await PauseClock.next_frame(get_tree())
+
+	await intro.call("reveal_world")
+
+	intro.queue_free()
+
+	ari.release_movement_lock(
+		&"name_intro"
+	)
+
+	subscene_transitioning = false
+
+	_log_subscene(
+		"Name Intro -> Dev Room completed."
+	)
 
 func finish_scene3_transition(
 	white_layer: CanvasLayer,

@@ -317,6 +317,7 @@ func _find_nearest_free_position(
 # STORY HINTS
 # ==========================================
 
+
 func _get_story_hint() -> String:
 	var main := get_tree().current_scene
 
@@ -329,34 +330,76 @@ func _get_story_hint() -> String:
 
 	match subscene:
 		"hide_and_seek":
-			var director := room.get_node_or_null(
-				"HideAndSeekStageController"
-			)
-
-			if director != null:
-				var found: Variant = director.get(
-					"found_hiders"
-				)
-
-				if found is Dictionary:
-					if found.size() >= 3:
-						return "Warte auf Revi oder gehe zum Treffpunkt."
-
-					return "Suche die anderen Kinder und prüfe mögliche Verstecke."
-
-			return "Sprich mit Revi."
+			return _get_hide_and_seek_hint()
 
 		"tv_scene":
-			return "Sprich mit den Kindern oder folge der Erzieherin."
+			return "Gehe zu den anderen Kindern und folge der Handlung im Kindergarten."
 
 		"shopping":
-			return "Suche das von deiner Mutter verlangte Produkt."
+			return "Suche das verlangte Produkt bei den farblich passenden Regalen und bringe es deiner Mutter."
 
 		"post_shopping":
-			return "Gehe zur Kasse."
+			return "Gehe in Richtung Kasse und sieh dich dort um."
+
+		"vacuum_first":
+			return "Sauge den Staub in der Wohnung auf."
+
+		"electronics_story":
+			return "Untersuche die elektronischen Geräte in der Wohnung."
+
+		"vacuum_second":
+			return "Sauge den Staub auf und kehre anschliessend zurück."
+
+		"father_final":
+			return "Folge der aktuellen Handlung zuhause."
+
+		"bye_home":
+			return "Verlasse dein Zuhause und finde den Weg zum Bahnhof."
 
 		"station":
-			return "Sieh dich am Bahnhof um."
+			return "Sieh dich am Bahnhof um und halte nach dem Zug Ausschau."
+
+		"finale":
+			return "Geniesse die Fahrt."
 
 		_:
 			return "Sieh dich um und interagiere mit deiner Umgebung."
+
+
+func _get_hide_and_seek_hint() -> String:
+	if not is_instance_valid(room):
+		return "Sieh dich im Kindergarten um."
+
+	var stage := room.get_node_or_null(
+		"HideAndSeekStageController"
+	) as StageController
+
+	if stage == null:
+		return "Sieh dich im Kindergarten um."
+
+	match stage.current_stage:
+		0, 1:
+			return "Sprich mit Revi."
+
+		2:
+			var found: Dictionary = room.get(
+				"found_hiders"
+			)
+
+			if found.size() >= 3:
+				return "Du hast genug Kinder gefunden. Warte auf Revi."
+
+			return (
+				"Suche die versteckten Kinder, indem du "
+				+ "auffällige Objekte untersuchst. "
+				+ "Durchsuche auch Büsche und Pflanzen."
+				+ "\n\nGefunden: %d/3" % found.size()
+			)
+
+		3:
+			return "Warte auf Revi oder folge ihm zurück zum Treffpunkt."
+
+		4:
+			return "Folge Revi und den anderen Kindern."
+
+	return "Sieh dich im Kindergarten um."

@@ -1176,41 +1176,8 @@ func play_default_blip() -> void:
 	text_sound_player.stream = text_sound
 	text_sound_player.play()
 
-
 func _make_test_text_blip() -> AudioStreamWAV:
-	const SAMPLE_RATE := 22050
-	const DURATION := 0.05
-	const FREQUENCY := 981.0
-
-	var sample_count := int(SAMPLE_RATE * DURATION)
-	var pcm := PackedByteArray()
-	pcm.resize(sample_count * 2)
-
-	for i in range(sample_count):
-		var t := float(i) / float(SAMPLE_RATE)
-
-		# Kurzer Fade-out, damit der Blip nicht hart klickt.
-		var envelope := 1.0 - float(i) / float(sample_count)
-
-		var wave := sin(TAU * FREQUENCY * t)
-		var sample := int(
-			wave
-			* envelope
-			* 0.25
-			* 32767.0
-		)
-
-		pcm.encode_s16(i * 2, sample)
-
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = SAMPLE_RATE
-	stream.stereo = false
-	stream.data = pcm
-
-	return stream
-
-
+	return BlipSound.create()
 
 
 # ==========================================

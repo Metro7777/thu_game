@@ -29,7 +29,7 @@ var settings := GameSettings.new()
 var recovery := PlayerRecovery.new()
 
 var opened := false
-
+var ui_sound_player: AudioStreamPlayer
 var page := "pause"
 var selected := 0
 var selected_slot := 0
@@ -91,6 +91,31 @@ func _build_ui() -> void:
 
 
 # ==========================================
+# UI AUDIO
+# ==========================================
+
+func _setup_ui_audio() -> void:
+	ui_sound_player = AudioStreamPlayer.new()
+
+	ui_sound_player.name = "UISoundPlayer"
+	ui_sound_player.bus = &"SFX"
+	ui_sound_player.volume_db = -16.0
+
+	ui_sound_player.stream = BlipSound.create(
+		1250.0,
+		0.045
+	)
+
+	add_child(ui_sound_player)
+
+
+func play_ui_blip() -> void:
+	if not is_instance_valid(ui_sound_player):
+		return
+
+	ui_sound_player.play()
+
+# ==========================================
 # PAUSE MANAGEMENT
 # ==========================================
 
@@ -122,6 +147,7 @@ func close_menu() -> void:
 
 
 func _open_page(new_page: String) -> void:
+	play_ui_blip()
 	page = new_page
 
 	selected = 0
@@ -244,10 +270,15 @@ func _move_selection(direction: int) -> void:
 	if entries.is_empty():
 		return
 
+	var previous := selected
+
 	selected = posmod(
 		selected + direction,
 		entries.size()
 	)
+
+	if selected != previous:
+		play_ui_blip()
 
 	status_text = ""
 	_render()
@@ -385,6 +416,9 @@ func _adjust(direction: int) -> void:
 
 			elif selected == 1:
 				settings.toggle_vsync()
+
+	if _get_entries() != entries:
+		play_ui_blip()
 
 	_render()
 
@@ -552,6 +586,19 @@ func _render() -> void:
 		font_size = 12
 
 	for i in range(entries.size()):
+
+		if (
+			page == "controls"
+			and i == GameSettings.ACTION_LABELS.size()
+		):
+			var separator := HSeparator.new()
+
+			separator.add_theme_constant_override(
+				"separation", 8
+			)
+
+			menu.add_child(separator)
+
 		var prefix := "> " if i == selected else "  "
 
 		var label := _make_label(

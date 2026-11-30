@@ -40,7 +40,7 @@ var bindings: Dictionary = {}
 var default_bindings: Dictionary = {}
 var extra_events: Dictionary = {}
 
-var fullscreen := false
+var fullscreen := true
 var vsync := true
 
 
@@ -341,7 +341,7 @@ func load_settings() -> void:
 		)
 
 	fullscreen = bool(config.get_value(
-		"graphics", "fullscreen", false
+		"graphics", "fullscreen", true
 	))
 
 	vsync = bool(config.get_value(

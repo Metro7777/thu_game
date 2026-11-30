@@ -24,6 +24,10 @@ var blur_rect: ColorRect
 var blur_material: ShaderMaterial
 var screen_copy: BackBufferCopy
 
+var tutorial_hint: TutorialHint
+var choice_idle_time := 0.0
+
+
 
 # ==========================================
 # INITIALIZATION
@@ -34,6 +38,8 @@ func _ready() -> void:
 	dialogue_box = get_tree().get_first_node_in_group("dialogue_box") as DialogueBox
 	_create_interface()
 	_create_blur()
+	tutorial_hint = TutorialHint.new()
+	add_child(tutorial_hint)
 	_start_music()
 	_log("Name definition started.")
 
@@ -87,6 +93,19 @@ func _create_interface() -> void:
 # ==========================================
 
 func _input(event: InputEvent) -> void:
+	if phase == Phase.CHOICE:
+		if (
+			event.is_action_pressed("move_up")
+			or event.is_action_pressed("move_down")
+			or event.is_action_pressed("move_left")
+			or event.is_action_pressed("move_right")
+			or event.is_action_pressed("interact")
+			or event.is_action_pressed("dialog_advance")
+		):
+			choice_idle_time = 0.0
+			tutorial_hint.hide_hint()
+
+		return
 	if phase != Phase.INPUT:
 		return
 	if event is not InputEventKey:
@@ -301,6 +320,48 @@ func _ask_ari_confirmation() -> void:
 
 
 # ==========================================
+# TUTORIAL
+# ==========================================
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(tutorial_hint):
+		return
+
+	if phase != Phase.CHOICE:
+		choice_idle_time = 0.0
+		tutorial_hint.hide_hint()
+		return
+
+	if not dialogue_box.active:
+		choice_idle_time = 0.0
+		tutorial_hint.hide_hint()
+		return
+
+	var writer := dialogue_box.writer
+
+	# Erst zählen, wenn die Choices
+	# vollständig geschrieben wurden.
+
+	if (
+		not writer.dialogue_choice.active
+		or writer.choice_typing
+	):
+		choice_idle_time = 0.0
+		tutorial_hint.hide_hint()
+		return
+
+	choice_idle_time += delta
+
+	if choice_idle_time >= 5.0:
+		tutorial_hint.show_hint(
+			"Wechsle zwischen Entscheidungen\n"
+			+ "mit W/A/S/D oder Pfeiltasten.\n"
+			+ "Bestätige Entscheidung mit \"E\" oder \"Enter\".",
+			25.0,
+			11
+		)
+
+# ==========================================
 # BLUR / TRANSITION
 # ==========================================
 
@@ -369,6 +430,7 @@ void fragment() {
 
 func _fade_into_reality() -> void:
 	phase = Phase.TRANSITION
+	tutorial_hint.hide_hint()
 
 	screen_copy.show()
 	blur_rect.show()

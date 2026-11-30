@@ -160,6 +160,16 @@ var pickup_requested := false
 var reunion_wait_seconds := 4.0
 
 
+var tutorial_hint: TutorialHint
+
+var tutorial_has_moved := false
+var tutorial_has_interacted := false
+
+var tutorial_idle_time := 0.0
+var tutorial_interaction_time := 0.0
+
+var tutorial_last_position := Vector2.ZERO
+
 var main: Node = null
 
 var hider_interactions: Dictionary = {}
@@ -219,6 +229,8 @@ func _ready() -> void:
 
 	_setup_npc_visuals()
 	_setup_hiders()
+	_setup_tutorial()
+
 
 	if choice_manager != null:
 		choice_manager.register_receiver(
@@ -571,6 +583,7 @@ func _on_stage_changed(
 
 		
 		2:
+			_reset_tutorial()
 			rvlin_interaction.set_interaction_enabled(false)
 
 			party_follow.start_tracking()
@@ -579,9 +592,6 @@ func _on_stage_changed(
 			if auto_unlock_hiders:
 				for hider_name in HIDER_IDS:
 					unlock_hider(String(hider_name))
-
-				if hider_interactions.has("Hut"):
-					unlock_hider("Hut")
 
 
 			rvlin_search.start_search()
@@ -618,6 +628,142 @@ func _on_stage_changed(
 				"scene1_stage4_rvlin_final"
 			)
 
+
+# ==========================================
+# TUTORIAL
+# ==========================================
+
+func _setup_tutorial() -> void:
+	tutorial_hint = TutorialHint.new()
+	add_child(tutorial_hint)
+
+	ari.connect(
+		"movement_resolved",
+		_on_tutorial_movement_resolved
+	)
+
+	# Registrierte Interaktionen erkennen.
+
+	for node in find_children(
+		"*", "Area2D", true, false
+	):
+		if node is Interactable:
+			node.interacted.connect(
+				_mark_tutorial_interaction
+			)
+
+
+func _reset_tutorial() -> void:
+	tutorial_has_moved = false
+	tutorial_has_interacted = false
+
+	tutorial_idle_time = 0.0
+	tutorial_interaction_time = 0.0
+
+	tutorial_last_position = ari.global_position
+
+	tutorial_hint.hide_hint()
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(tutorial_hint):
+		return
+
+	if not stage_controller.is_stage_active(2):
+		tutorial_hint.hide_hint()
+		return
+
+	var locks: Dictionary = ari.get(
+		"movement_locks"
+	)
+
+	# Während Dialogen und Cutscenes
+	# keine Tutorial-Zeit zählen.
+
+	if dialogue_box.active or not locks.is_empty():
+		tutorial_hint.hide_hint()
+		return
+
+	# ---------- MOVEMENT TUTORIAL ----------
+
+	if not tutorial_has_moved:
+		tutorial_idle_time += delta
+
+		if tutorial_idle_time >= 3.0:
+			tutorial_hint.show_hint(
+				"Bewege dich mit W/A/S/D\n"
+				+ "oder Pfeiltasten."
+			)
+
+		return
+
+	# ---------- INTERACTION TUTORIAL ----------
+
+	if tutorial_has_interacted:
+		return
+
+	tutorial_interaction_time += delta
+
+	if tutorial_interaction_time >= 15.0:
+		tutorial_hint.show_hint(
+			"Interagiere mit Objekten,\n"
+			+ "indem du \"E\" oder \"Enter\" drückst."
+		)
+
+
+func _on_tutorial_movement_resolved() -> void:
+	var current_position := ari.global_position
+
+	var displacement := (
+		current_position - tutorial_last_position
+	)
+
+	tutorial_last_position = current_position
+
+	if not stage_controller.is_stage_active(2):
+		return
+
+	if tutorial_has_moved:
+		return
+
+	var direction := Input.get_vector(
+		"move_left",
+		"move_right",
+		"move_up",
+		"move_down"
+	)
+
+	if direction.is_zero_approx():
+		return
+
+	if displacement.length_squared() < 0.01:
+		return
+
+	# Erste tatsächliche Spielerbewegung.
+
+	tutorial_has_moved = true
+	tutorial_interaction_time = 0.0
+
+	tutorial_hint.hide_hint()
+
+	unlock_hider("Hut")
+
+	print("[TUTORIAL] First movement registered.")
+	print("[TUTORIAL] Hut interaction unlocked.")
+
+
+func _mark_tutorial_interaction() -> void:
+	if not stage_controller.is_stage_active(2):
+		return
+
+	if tutorial_has_interacted:
+		return
+
+	tutorial_has_interacted = true
+
+	tutorial_hint.hide_hint()
+
+	print("[TUTORIAL] First interaction registered.")
 
 
 # ==========================================
@@ -707,6 +853,7 @@ func _inspect_hideout(hideout_id: String) -> void:
 			)
 			return
 
+	_mark_tutorial_interaction()
 	inspection_running = true
 	ari.request_movement_lock(HIDEOUT_LOCK)
 
@@ -1012,6 +1159,9 @@ func _set_all_hider_interactions(
 func unlock_hider(hider_id: String) -> void:
 	if not stage_controller.is_stage_active(2):
 		return
+	if hider_id == "Hut" and not tutorial_has_moved:
+		return
+
 
 	if found_hiders.has(hider_id):
 		return

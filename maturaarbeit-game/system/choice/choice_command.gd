@@ -105,6 +105,7 @@ func get_selected_option() -> String:
 	return options[selected_index]
 
 
+
 func _set_selection(index: int) -> void:
 	if index < 0 or index >= options.size():
 		return
@@ -113,6 +114,8 @@ func _set_selection(index: int) -> void:
 		return
 
 	selected_index = index
+
+	PauseMenu.play_ui_blip()
 
 	selection_changed.emit(
 		selected_index

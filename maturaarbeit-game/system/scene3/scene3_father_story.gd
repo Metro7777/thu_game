@@ -488,6 +488,9 @@ func _collect_floor_positions() -> void:
 			tile_map.map_to_local(cell)
 		)
 
+		if preload("res://objects/furniture/scripted_interior.gd").excludes_dust(room, world, 20.0):
+			continue
+
 		if Geometry2D.is_point_in_polygon(
 			world,
 			polygon

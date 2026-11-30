@@ -95,6 +95,10 @@ var tab_labels: Array[Label] = []
 var timer_background: ColorRect
 var timer_fill: ColorRect
 
+var opening_active := false
+var opening_progress := 1.0
+const OpeningShader := preload("res://system/battle/visuals/battle_opening.gdshader")
+
 
 func _ready() -> void:
 	size = Vector2(320, 240)
@@ -1388,6 +1392,8 @@ func _refresh_tabs() -> void:
 # ==================================================
 
 func _process(delta: float) -> void:
+	if opening_active:
+		return
 	_update_will_animation(delta)
 	if phase == "ended":
 		_update_response_bar()
@@ -1521,6 +1527,9 @@ func _update_response_bar() -> void:
 # ==================================================
 
 func _input(event: InputEvent) -> void:
+	if opening_active:
+		get_viewport().set_input_as_handled()
+		return
 	if not event is InputEventKey:
 		return
 
@@ -1683,9 +1692,12 @@ func _draw() -> void:
 		_battle_background_color()
 	)
 
+	# Animate the existing drawing groups, not duplicate battle widgets.
+	var entrance := 1.0 - opening_progress
+	draw_set_transform(Vector2(0, -105.0 * entrance))
 	_draw_enemy()
 
-	
+	draw_set_transform(Vector2(-110.0 * entrance, 0))
 	_draw_hp_bar(
 		7,
 		player_conviction,
@@ -1695,6 +1707,7 @@ func _draw() -> void:
 		)
 	)
 
+	draw_set_transform(Vector2(110.0 * entrance, 0))
 	_draw_hp_bar(
 		304,
 		enemy_conviction,
@@ -1708,6 +1721,7 @@ func _draw() -> void:
 	var player_percent := "%d%%" % roundi(player_conviction)
 	var enemy_percent := "%d%%" % roundi(enemy_conviction)
 
+	draw_set_transform(Vector2(-110.0 * entrance, 0))
 	_print(
 		player_percent,
 		Vector2(2, 21),
@@ -1720,6 +1734,7 @@ func _draw() -> void:
 		_name_color("player")
 	)
 
+	draw_set_transform(Vector2(110.0 * entrance, 0))
 	_print(
 		_enemy_name(),
 		Vector2(212, 21),
@@ -1734,6 +1749,7 @@ func _draw() -> void:
 		),
 		_enemy_will_color()
 	)
+	draw_set_transform(Vector2.ZERO)
 
 func _enemy_will_color() -> Color:
 	return WHITE
@@ -2137,3 +2153,60 @@ func _return_from_battle_memory() -> void:
 	tab_focused = true
 	_show_items()
 	_refresh_tabs()
+
+
+# ==========================================
+# BATTLE OPENING / PRESENTATION
+# ==========================================
+
+func play_opening(snapshot: Image, opponent_id: String) -> void:
+	opening_active = true
+	opening_progress = 0.0
+	opponent = BattleData.get_opponent(opponent_id)
+	enemy_animation_start = PauseClock.now_msec()
+
+	var controls: Array = [battle_panel, writer, timer_background, timer_fill]
+	controls.append_array(tab_panels)
+	var origins: Array[Vector2] = []
+	for control in controls:
+		var point: Vector2 = control.position
+		origins.append(point)
+		control.position = point + Vector2(0, 125)
+
+	queue_redraw()
+
+	if snapshot != null and not snapshot.is_empty():
+		var overlay := TextureRect.new()
+		overlay.texture = ImageTexture.create_from_image(snapshot)
+		overlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		overlay.size = Vector2(320, 240)
+		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		overlay.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		overlay.z_index = 200
+		var material_instance := ShaderMaterial.new()
+		material_instance.shader = OpeningShader
+		overlay.material = material_instance
+		add_child(overlay)
+
+		var warp := create_tween()
+		warp.tween_method(func(value: float) -> void:
+			material_instance.set_shader_parameter("amount", value),
+			0.0, 1.0, 0.70).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		warp.tween_property(overlay, "modulate:a", 0.0, 0.22)
+		await warp.finished
+		overlay.queue_free()
+
+	var entrance := create_tween()
+	entrance.tween_method(func(value: float) -> void:
+		opening_progress = value
+		for i in range(controls.size()):
+			controls[i].position = origins[i] + Vector2(0, 125 * (1.0 - value))
+		queue_redraw(),
+		0.0, 1.0, 0.72).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await entrance.finished
+
+	for i in range(controls.size()):
+		controls[i].position = origins[i]
+	opening_progress = 1.0
+	opening_active = false
+	queue_redraw()

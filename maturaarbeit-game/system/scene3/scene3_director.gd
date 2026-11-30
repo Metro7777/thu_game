@@ -5,6 +5,7 @@ signal father_subscene_requested
 signal scene3_finished
 
 const SUBSCENE_ID := "vacuum_first"
+const ScriptedInterior := preload("res://objects/furniture/scripted_interior.gd")
 
 const DUST_TEXTURE: Texture2D = preload(
 	"res://textures/tilemaps/dust.png"
@@ -154,6 +155,8 @@ var previous_blip: Callable
 # ==========================================
 
 func _ready() -> void:
+	# Deferred because the parent room is still attaching its scene children.
+	call_deferred("_populate_scripted_interior")
 	iv_voice = AudioStreamPlayer.new()
 	iv_voice.volume_db = voice_volume
 
@@ -414,6 +417,9 @@ func _spawn_dust() -> void:
 
 		# Keine höher gezeichneten Wand-Tiles.
 		if tile_data.z_index > 0:
+			continue
+
+		if ScriptedInterior.excludes_dust(room, world_center, 20.0):
 			continue
 
 		_create_dust_tile(cell, local_center)
@@ -1303,3 +1309,11 @@ func _on_father_sequence_finished() -> void:
 	)
 
 	scene3_finished.emit()
+
+
+# ==========================================
+# ENVIRONMENT / INTERIOR
+# ==========================================
+
+func _populate_scripted_interior() -> void:
+	ScriptedInterior.populate(room, "home")

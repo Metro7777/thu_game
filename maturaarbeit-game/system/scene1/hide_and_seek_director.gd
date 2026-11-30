@@ -180,6 +180,7 @@ var inspection_running := false
 # ==========================================
 
 func _ready() -> void:
+	call_deferred("_populate_scripted_interior")
 	main = get_tree().current_scene
 
 
@@ -1825,3 +1826,11 @@ func _setup_npc_visuals() -> void:
 			sprite.set("actor", npc)
 			sprite.call("_ready")
 			sprite.set_physics_process(true)
+
+
+# ==========================================
+# ENVIRONMENT / INTERIOR
+# ==========================================
+
+func _populate_scripted_interior() -> void:
+	preload("res://objects/furniture/scripted_interior.gd").populate(self, "kindergarten")

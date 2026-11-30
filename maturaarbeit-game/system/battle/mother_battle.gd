@@ -1178,6 +1178,9 @@ func start_iv_preview() -> void:
 # ==========================================
 
 func _input(event: InputEvent) -> void:
+	if opening_active:
+		get_viewport().set_input_as_handled()
+		return
 	if not event is InputEventKey:
 		return
 

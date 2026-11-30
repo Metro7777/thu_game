@@ -1067,6 +1067,16 @@ func _dev_start_argument_battle(
 	argument_battle_layer.layer = 100
 
 	add_child(argument_battle_layer)
+	ari.request_movement_lock(BATTLE_LOCK)
+
+	# Capture a rendered frame after dialogue has closed, before battle UI exists.
+	var snapshot: Image = null
+	var animate_opening := opponent_id == "mother"
+	if animate_opening and DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		if not is_instance_valid(argument_battle_layer):
+			return
+		snapshot = get_viewport().get_texture().get_image()
 
 	var battle: Control
 
@@ -1083,8 +1093,6 @@ func _dev_start_argument_battle(
 
 	argument_battle_layer.add_child(battle)
 
-	ari.request_movement_lock(BATTLE_LOCK)
-
 	battle.connect(
 		"finished",
 		Callable(
@@ -1093,6 +1101,11 @@ func _dev_start_argument_battle(
 		).bind(battle, story_battle),
 		CONNECT_ONE_SHOT
 	)
+
+	if animate_opening:
+		await battle.call("play_opening", snapshot, opponent_id)
+		if not is_instance_valid(battle) or not is_instance_valid(argument_battle_layer):
+			return
 
 	if opponent_id == "iv_voice_test":
 		battle.call("start_iv_voice_test")

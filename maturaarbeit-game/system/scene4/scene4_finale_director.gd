@@ -460,7 +460,7 @@ func _update_tree(index: int) -> void:
 
 	var y := lerpf(
 		spawn_y,
-		lerpf(340.0, 290.0, ground_approach),
+		lerpf(340.0, horizon + 46.0, ground_approach),
 		perspective
 	)
 
@@ -831,11 +831,12 @@ func _draw_ground() -> void:
 
 
 func _draw_tracks() -> void:
+	var rail_spread := 1.0 / lerpf(1.0, 0.30, ground_approach)
 	var ballast := PackedVector2Array([
 		Vector2(156, horizon),
 		Vector2(164, horizon),
-		Vector2(183 + ground_approach * 60.0, 240),
-		Vector2(137 - ground_approach * 60.0, 240)
+		Vector2(160 + 23.0 * rail_spread, 240),
+		Vector2(160 - 23.0 * rail_spread, 240)
 	])
 
 	draw_colored_polygon(
@@ -850,23 +851,22 @@ func _draw_tracks() -> void:
 			1.0
 		)
 
-		var perspective := pow(depth, lerpf(2.0, 4.0, ground_approach))
+		var perspective := pow(depth, 2.0)
 
-		var y := lerpf(
-			horizon,
-			240.0,
-			perspective
-		)
+		# Lower eye height compresses the ground's vertical projection,
+		# without pitching the view or moving the city/vanishing point.
+		var y := lerpf(horizon, 240.0, perspective)
+		y = horizon + (y - horizon) * lerpf(1.0, 0.30, ground_approach)
 
 		var width := lerpf(
 			6.0,
-			44.0 + ground_approach * 120.0,
+			44.0,
 			perspective
 		)
 
 		var height := lerpf(
 			1.0,
-			3.0 + ground_approach * 8.0,
+			3.0 * lerpf(1.0, 0.30, ground_approach),
 			perspective
 		)
 
@@ -890,15 +890,15 @@ func _draw_tracks() -> void:
 	var left_rail := PackedVector2Array([
 		Vector2(159, horizon),
 		Vector2(161, horizon),
-		Vector2(151 - ground_approach * 42.0, 240),
-		Vector2(148 - ground_approach * 42.0, 240)
+		Vector2(160 - 9.0 * rail_spread, 240),
+		Vector2(160 - 12.0 * rail_spread, 240)
 	])
 
 	var right_rail := PackedVector2Array([
 		Vector2(159, horizon),
 		Vector2(161, horizon),
-		Vector2(172 + ground_approach * 42.0, 240),
-		Vector2(169 + ground_approach * 42.0, 240)
+		Vector2(160 + 12.0 * rail_spread, 240),
+		Vector2(160 + 9.0 * rail_spread, 240)
 	])
 
 	draw_colored_polygon(
@@ -1187,10 +1187,9 @@ func _run_finale_ending() -> void:
 	descent.set_trans(Tween.TRANS_SINE)
 	descent.set_ease(Tween.EASE_IN_OUT)
 
-	var initial_horizon := horizon
+	# Keep the distant skyline and vanishing point fixed throughout the descent.
 	var update_descent := func(progress: float) -> void:
 		ground_approach = smoothstep(0.0, 0.72, progress)
-		horizon = lerpf(initial_horizon, 18.0, ground_approach)
 		depth.edge_y = 240.0 * (1.0 - smoothstep(0.52, 1.0, progress))
 		title_group.position.y = -82.0 * ground_approach
 		title_group.modulate.a = 1.0 - smoothstep(0.0, 0.45, progress)

@@ -17,6 +17,9 @@ const APPROACH_TIMEOUT := 18.0
 const GROUP_JOIN_TIME := 1.0
 const CIRCLE_TIME := 0.8
 const CIRCLE_RADIUS := 55.0
+const CIRCLE_ENTRY_Y := -180.0
+const CIRCLE_ENTRY_MAX_X := 360.0
+const CIRCLE_WALK_LOCK := &"reunion_circle"
 
 const RETURN_DIALOGUE := "scene1_rvlin_return"
 
@@ -65,6 +68,7 @@ var sequence_running := false
 var approach_trace := PackedVector2Array()
 
 var circle_ready := false
+var circle_walk_active := false
 var circle_gap_position := Vector2.ZERO
 
 var original_collisions: Dictionary = {}
@@ -871,22 +875,50 @@ func snap_circle_for_dev() -> bool:
 # ==========================================
 
 func _physics_process(_delta: float) -> void:
-	if not circle_ready:
+	if not circle_ready or circle_walk_active:
 		return
 
 	if not is_instance_valid(ari):
 		return
 
-	if (
-		ari.global_position.distance_to(
-			circle_gap_position
-		) <= 14.0
-	):
-		circle_ready = false
+	var point := ari.global_position
+	if (point.y < CIRCLE_ENTRY_Y and point.x <= CIRCLE_ENTRY_MAX_X
+		or point.distance_to(circle_gap_position) <= 14.0):
+		_walk_ari_into_circle()
 
-		print("[STAGE 3] Ari joined the circle!")
-		WalkingAnimator.face_actor(
-			ari,
-			final_point.global_position
-		)
-		ari_reached_circle.emit()
+
+func _walk_ari_into_circle() -> void:
+	circle_ready = false
+	circle_walk_active = true
+	ari.request_movement_lock(CIRCLE_WALK_LOCK)
+
+	# Reuse the reunion navigation grid, then align to the exact gap.
+	var route := get_grid_path(ari.global_position, circle_gap_position)
+	var walk := create_tween()
+	walk.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	var previous := ari.global_position
+
+	for i in range(1, route.size()):
+		var point := route[i]
+		walk.tween_property(ari, "global_position", point,
+			maxf(previous.distance_to(point) / 180.0, 0.01))
+		previous = point
+
+	walk.tween_property(ari, "global_position", circle_gap_position,
+		maxf(previous.distance_to(circle_gap_position) / 180.0, 0.01))
+	await walk.finished
+
+	if not is_instance_valid(ari) or not is_inside_tree():
+		return
+
+	ari.global_position = circle_gap_position
+	circle_walk_active = false
+	WalkingAnimator.face_actor(ari, final_point.global_position)
+	ari.release_movement_lock(CIRCLE_WALK_LOCK)
+	print("[STAGE 3] Ari joined the circle!")
+	ari_reached_circle.emit()
+
+
+func _exit_tree() -> void:
+	if circle_walk_active and is_instance_valid(ari):
+		ari.release_movement_lock(CIRCLE_WALK_LOCK)

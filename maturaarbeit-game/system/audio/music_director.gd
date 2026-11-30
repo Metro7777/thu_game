@@ -79,6 +79,10 @@ func play_track(
 ) -> void:
 	stop()
 
+	# Childhood begins immediately, regardless of the caller's fade setting.
+	if track_id in ["hide_and_seek", "tv_scene"]:
+		fade_in = 0.0
+
 	var track := get_track(track_id)
 
 	if track == null:

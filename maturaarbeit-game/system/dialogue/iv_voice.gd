@@ -1,6 +1,10 @@
 class_name IVVoice
 extends RefCounted
 
+# Single gain and routing source for every IV appearance.
+const VOICE_BUS: StringName = &"Dialogue"
+const VOICE_VOLUME_DB := -20.0
+
 # The same six samples for all IV appearances.
 const BLIPS: Array[AudioStream] = [
 	preload("res://audio/voices/iv/iv_blip_01.wav"),
@@ -20,12 +24,13 @@ static func play(
 	if not is_instance_valid(player):
 		return
 
+	player.bus = VOICE_BUS
 	player.stream = BLIPS.pick_random()
 	player.pitch_scale = maxf(
 		0.1,
 		pitch + randf_range(-variation, variation)
 	)
-	player.volume_db = -12.5
+	player.volume_db = VOICE_VOLUME_DB
 	player.play()
 
 

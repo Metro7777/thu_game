@@ -13,6 +13,9 @@ const RETURN_SPEED := 260.0
 
 const APPROACH_DISTANCE := 44.0
 const APPROACH_TIMEOUT := 18.0
+const APPROACH_REPATH_LIMIT := 4
+const APPROACH_STALL_TIME := 1.0
+const APPROACH_RECOVERY_RADIUS := 4
 
 const GROUP_JOIN_TIME := 1.0
 const CIRCLE_TIME := 0.8
@@ -177,10 +180,15 @@ func _run_reunion() -> void:
 		return
 
 	if not reached:
-		push_warning(
-			"[STAGE 3] Rvlin could not reach Ari."
-		)
-		return
+		# Stage 3 is mandatory. Never abandon it because an NPC path failed.
+		push_warning("[STAGE 3] Pursuit failed; recovering reunion.")
+		while dialogue_box.active or bool(room.get("inspection_running")):
+			await PauseClock.next_frame(get_tree())
+			if not is_inside_tree():
+				return
+		if not is_instance_valid(rvlin) or not is_instance_valid(ari):
+			return
+		_recover_reunion_position()
 
 	print("[STAGE 3] Rvlin reached Ari.")
 
@@ -206,7 +214,12 @@ func _run_reunion() -> void:
 		return
 
 	if not returned:
-		return
+		# Last-resort recovery for a blocked return route. The existing circle
+		# formation takes care of positioning all six NPCs afterwards.
+		push_warning("[STAGE 3] Return route failed; recovering at finishpoint.")
+		party_follow.pause_tracking()
+		rvlin.velocity = Vector2.ZERO
+		rvlin.global_position = final_point.global_position
 
 	print("[STAGE 3] Finishpoint reached.")
 
@@ -226,153 +239,170 @@ func _run_reunion() -> void:
 # NAVIGATION TO ARI
 # ==========================================
 
-func _approach_ari(
-	still_valid: Callable = Callable()
-) -> bool:
+func _approach_ari(still_valid: Callable = Callable()) -> bool:
 	approach_trace.clear()
 	approach_trace.append(rvlin.global_position)
 
-	if not grid_ready:
-		if not _build_path_grid():
-			return false
+	# Refresh the grid, including doors which may have changed since Stage 2.
+	if not _build_path_grid():
+		return false
 
 	var path: Array[Vector2i] = []
 	var path_index := 0
 	var last_goal := Vector2i(999999, 999999)
-
 	var repath_timer := 0.0
-	var stuck_timer := 0.0
+	var elapsed := 0.0
+	var stalled := 0.0
+	var retries := 0
+	var best_distance := INF
 
 	print("[RVLIN] A* pursuit started.")
 
 	while is_inside_tree():
 		await PauseClock.next_physics(get_tree())
 
-		if still_valid.is_valid():
-			if not bool(still_valid.call()):
-				return false
-
 		if not is_inside_tree():
 			return false
-
-		if not is_instance_valid(ari):
+		if still_valid.is_valid() and not bool(still_valid.call()):
 			return false
-
-		if not is_instance_valid(rvlin):
+		if not is_instance_valid(ari) or not is_instance_valid(rvlin):
 			return false
 
 		var delta := get_physics_process_delta_time()
+		elapsed += delta
 
-		# Ari gefunden.
-		if rvlin.global_position.distance_to(
-			ari.global_position
-		) <= APPROACH_DISTANCE:
+		if rvlin.global_position.distance_to(ari.global_position) <= APPROACH_DISTANCE:
 			rvlin.velocity = Vector2.ZERO
 			print("[RVLIN] Ari reached!")
 			return true
 
+		if elapsed >= APPROACH_TIMEOUT:
+			rvlin.velocity = Vector2.ZERO
+			push_warning("[RVLIN] Pursuit timed out after %.1f seconds." % elapsed)
+			return false
+
 		var start := _world_to_cell(rvlin.global_position)
 		var goal := _world_to_cell(ari.global_position)
-
-		if not path_grid.is_in_boundsv(start):
-			push_warning("[RVLIN] Rvlin outside A* grid.")
-			return false
-
-		if not path_grid.is_in_boundsv(goal):
-			push_warning("[RVLIN] Ari outside A* grid.")
-			return false
-
-		if path_grid.is_point_solid(start):
-			push_warning("[RVLIN] Rvlin inside blocked cell.")
-			return false
-
-		if path_grid.is_point_solid(goal):
-			push_warning("[RVLIN] Ari inside blocked cell.")
+		if not path_grid.is_in_boundsv(start) or not path_grid.is_in_boundsv(goal):
+			rvlin.velocity = Vector2.ZERO
+			push_warning("[RVLIN] Pursuit endpoint outside navigation grid.")
 			return false
 
 		repath_timer -= delta
-
-		var goal_movement: int = (
-			absi(goal.x - last_goal.x)
-			+ absi(goal.y - last_goal.y)
-		)
-
-		# Nur bei Bedarf neu berechnen:
-		# - Kein Weg vorhanden
-		# - Weg abgeschlossen
-		# - Ari hat sich deutlich bewegt
-		if (
-			path.is_empty()
-			or path_index >= path.size()
-			or (
-				repath_timer <= 0.0
-				and goal_movement >= 2
-			)
-		):
-			path = path_grid.get_id_path(start, goal)
+		if path.is_empty() or path_index >= path.size() or (repath_timer <= 0.0 and goal != last_goal):
+			path = _find_approach_path(start, ari.global_position)
+			path_index = 1 if path.size() > 1 else 0
+			last_goal = goal
+			repath_timer = 0.35
+			best_distance = INF
+			stalled = 0.0
 
 			if path.is_empty():
-				push_warning("[RVLIN] No A* path to Ari.")
+				rvlin.velocity = Vector2.ZERO
+				push_warning("[RVLIN] No reachable approach cell near Ari.")
 				return false
 
-			# Startzelle ueberspringen.
-			path_index = 1 if path.size() > 1 else 0
-
-			last_goal = goal
-			repath_timer = 0.5
-
-		# Bereits erreichte Wegpunkte ueberspringen.
 		while path_index < path.size():
-			var point := _cell_to_world(path[path_index])
-
-			if rvlin.global_position.distance_to(point) > 9.0:
+			if rvlin.global_position.distance_to(_cell_to_world(path[path_index])) > 2.0:
 				break
-
 			path_index += 1
+			best_distance = INF
+			stalled = 0.0
 
 		if path_index >= path.size():
 			continue
 
 		var target := _cell_to_world(path[path_index])
-		var previous := rvlin.global_position
-
-		rvlin.velocity = (
-			rvlin.global_position.direction_to(target)
-			* RUN_SPEED
-		)
-
+		var before := rvlin.global_position
+		var distance := before.distance_to(target)
+		# Never overshoot a waypoint at high running speed / low FPS.
+		rvlin.velocity = before.direction_to(target) * minf(RUN_SPEED, distance / maxf(delta, 0.0001))
 		rvlin.move_and_slide()
 
-		# Nur zur Fehlerdiagnose.
-		var movement := previous.distance_to(
-			rvlin.global_position
-		)
-
-		if movement < 0.5:
-			stuck_timer += delta
+		var remaining := rvlin.global_position.distance_to(target)
+		if remaining < best_distance - 0.25:
+			best_distance = remaining
+			stalled = 0.0
 		else:
-			stuck_timer = 0.0
+			stalled += delta
 
-		if stuck_timer >= 1.0:
+		if approach_trace[approach_trace.size() - 1].distance_to(rvlin.global_position) >= 1.0:
+			approach_trace.append(rvlin.global_position)
+
+		if stalled >= APPROACH_STALL_TIME:
+			retries += 1
 			rvlin.velocity = Vector2.ZERO
+			var blocked_cell := path[path_index]
+			push_warning("[RVLIN] Blocked waypoint %s; replan %d/%d." % [blocked_cell, retries, APPROACH_REPATH_LIMIT])
 
-			push_warning(
-				"[RVLIN] Grid/path collision mismatch. "
-				+ "Position: %s Target: %s"
-				% [rvlin.global_position, target]
-			)
-			return false
+			if retries >= APPROACH_REPATH_LIMIT:
+				return false
 
-		# Tatsächlich gelaufenen Weg speichern.
-		if approach_trace[
-			approach_trace.size() - 1
-		].distance_to(rvlin.global_position) >= 1.0:
-			approach_trace.append(
-				rvlin.global_position
-			)
+			# Ignore this physically obstructed waypoint for the current search.
+			if blocked_cell != _world_to_cell(rvlin.global_position):
+				path_grid.set_point_solid(blocked_cell, true)
+			path.clear()
+			best_distance = INF
+			stalled = 0.0
+
+	return false
+
+
+func _approach_candidates(world_target: Vector2) -> Array[Vector2i]:
+	var center := _world_to_cell(world_target)
+	var candidates: Array[Vector2i] = []
+
+	for y in range(-APPROACH_RECOVERY_RADIUS, APPROACH_RECOVERY_RADIUS + 1):
+		for x in range(-APPROACH_RECOVERY_RADIUS, APPROACH_RECOVERY_RADIUS + 1):
+			var cell := center + Vector2i(x, y)
+			if not path_grid.is_in_boundsv(cell) or path_grid.is_point_solid(cell):
+				continue
+			var distance := _cell_to_world(cell).distance_to(world_target)
+			if distance > APPROACH_DISTANCE:
+				continue
+			# Keep the target outside Ari's own collision footprint.
+			if distance < 24.0:
+				continue
+			candidates.append(cell)
+
+	candidates.sort_custom(func(left: Vector2i, right: Vector2i) -> bool:
+		return _cell_to_world(left).distance_squared_to(world_target) < _cell_to_world(right).distance_squared_to(world_target))
+	return candidates
+
+
+func _find_approach_path(start: Vector2i, world_target: Vector2) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	# A real actor can stand at a tile edge even when the center is blocked.
+	var start_was_solid := path_grid.is_point_solid(start)
+	var candidates := _approach_candidates(world_target)
+	if start_was_solid:
+		path_grid.set_point_solid(start, false)
+
+	for candidate in candidates:
+		var route := path_grid.get_id_path(start, candidate)
+		if not route.is_empty():
+			result = route
+			break
+
+	if start_was_solid:
+		path_grid.set_point_solid(start, true)
+	return result
+
+
+func _recover_reunion_position() -> void:
+	# Rare fallback, after all real path attempts fail. Choose a free tile
+	# beside Ari instead of putting Rvlin inside the hut or on top of Ari.
+	_build_path_grid()
+	var candidates := _approach_candidates(ari.global_position)
+	var destination := final_point.global_position
+	if not candidates.is_empty():
+		destination = _cell_to_world(candidates[0])
 
 	rvlin.velocity = Vector2.ZERO
-	return false
+	rvlin.global_position = destination
+	approach_trace.clear()
+	approach_trace.append(destination)
+	print("[STAGE 3] Recovery position: ", destination)
 
 
 func _build_path_grid() -> bool:
@@ -400,17 +430,64 @@ func _build_path_grid() -> bool:
 			var data: TileData = tiles.get_cell_tile_data(cell)
 
 			if data == null:
+				path_grid.set_point_solid(cell, true)
+				blocked += 1
 				continue
 
-			# Physics-Layer 0 deiner TileSet-Ressource.
+			# Physics layer 0 of the TileSet.
 			if data.get_collision_polygons_count(0) > 0:
 				path_grid.set_point_solid(cell, true)
 				blocked += 1
 
+	blocked += _mark_static_obstacles(used)
 	grid_ready = true
 
 	print("[RVLIN] A* grid ready. Blocked cells: %d" % blocked)
 	return true
+
+
+func _mark_static_obstacles(used: Rect2i) -> int:
+	# The hut, shed, tree and trash can are independent StaticBody2Ds.
+	# TileMap collision data alone does not describe them.
+	var blocked := 0
+	var palms := room.get_node_or_null("Palms")
+	var settings: Dictionary = original_collisions.get(rvlin, {})
+	var actor_mask := int(settings.get("mask", 1))
+
+	for child in room.find_children("*", "CollisionShape2D", true, false):
+		var collider := child as CollisionShape2D
+		var body := collider.get_parent() as StaticBody2D
+		if body == null or collider.disabled or (body.collision_layer & actor_mask) == 0:
+			continue
+		# The existing search controller intentionally ignores palm collisions.
+		if palms != null and palms.is_ancestor_of(collider):
+			continue
+		var rectangle := collider.shape as RectangleShape2D
+		if rectangle == null:
+			continue
+
+		# Account for Rvlin's 16x8 foot collider, centered at (0,-4).
+		var half := rectangle.size * 0.5 + Vector2(9.0, 5.0)
+		var bounds := Rect2(-half, half * 2.0)
+		var world_bounds := Rect2(collider.to_global(bounds.position), Vector2.ZERO)
+		for corner in [Vector2(bounds.end.x, bounds.position.y), bounds.end, Vector2(bounds.position.x, bounds.end.y)]:
+			world_bounds = world_bounds.expand(collider.to_global(corner))
+
+		world_bounds = world_bounds.grow(10.0)
+		var first := _world_to_cell(world_bounds.position)
+		var last := _world_to_cell(world_bounds.end)
+
+		for y in range(maxi(used.position.y, first.y), mini(used.end.y, last.y + 1)):
+			for x in range(maxi(used.position.x, first.x), mini(used.end.x, last.x + 1)):
+				var cell := Vector2i(x, y)
+				if path_grid.is_point_solid(cell):
+					continue
+				var foot_center := _cell_to_world(cell) + Vector2(0, -4)
+				if bounds.has_point(collider.to_local(foot_center)):
+					path_grid.set_point_solid(cell, true)
+					blocked += 1
+
+	return blocked
 
 
 func _world_to_cell(world_position: Vector2) -> Vector2i:
@@ -599,9 +676,6 @@ func _return_to_finishpoint() -> bool:
 	# Rvlin soll seinen Hinweg exakt
 	# in umgekehrter Reihenfolge ablaufen.
 
-	if approach_trace.size() < 2:
-		return true
-
 	rvlin.velocity = Vector2.ZERO
 
 	# Der Rückweg ist bereits bekannt.
@@ -631,6 +705,8 @@ func _return_to_finishpoint() -> bool:
 			)
 
 	
+	# Rebuild without temporary failed-waypoint exclusions from the pursuit.
+	_build_path_grid()
 	var final_route := get_grid_path(
 		rvlin.global_position,
 		final_point.global_position

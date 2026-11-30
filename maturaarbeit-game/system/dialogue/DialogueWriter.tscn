@@ -6,5 +6,6 @@
 script = ExtResource("1_qx0w8")
 
 [node name="TextSoundPlayer" type="AudioStreamPlayer" parent="." unique_id=2132300219]
+bus = &"Dialogue"
 
 [node name="OneShotPlayer" type="AudioStreamPlayer" parent="." unique_id=1637637674]

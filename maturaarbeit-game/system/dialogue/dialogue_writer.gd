@@ -100,6 +100,7 @@ var special := 0
 # ==========================================
 
 func _ready() -> void:
+	text_sound_player.bus = &"Dialogue"
 	default_text_sound = _make_test_text_blip()
 
 	if text_sound == null:
@@ -1172,6 +1173,7 @@ func _play_text_sound() -> void:
 
 
 func play_default_blip() -> void:
+	text_sound_player.bus = &"Dialogue"
 	text_sound_player.pitch_scale = 1.0
 	text_sound_player.volume_db = -9.5
 	text_sound_player.stream = text_sound

@@ -1173,6 +1173,7 @@ func _play_text_sound() -> void:
 
 func play_default_blip() -> void:
 	text_sound_player.pitch_scale = 1.0
+	text_sound_player.volume_db = -9.5
 	text_sound_player.stream = text_sound
 	text_sound_player.play()
 

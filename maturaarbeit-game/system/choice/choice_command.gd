@@ -90,8 +90,10 @@ func move_down() -> void:
 
 
 func confirm() -> void:
-	if options.is_empty():
+	if options.is_empty() or selected_index < 0 or selected_index >= options.size():
 		return
+
+	PauseMenu.play_ui_blip()
 
 	choice_confirmed.emit(
 		selected_index

@@ -127,6 +127,8 @@ func setup(scene_director: Node) -> void:
 
 	music = AudioStreamPlayer.new()
 	music.stream = COUNTDOWN_MUSIC
+	music.bus = &"Music"
+	music.volume_db = -3.0
 
 	add_child(music)
 

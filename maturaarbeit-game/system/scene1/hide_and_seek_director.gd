@@ -181,13 +181,6 @@ var inspection_running := false
 
 func _ready() -> void:
 	main = get_tree().current_scene
-	MusicDirector.play_track(
-		"hide_and_seek",
-		self,
-		-16.0,
-		1.5,
-		true
-	)
 
 
 	rvlin_interaction.set_interaction_enabled(false)

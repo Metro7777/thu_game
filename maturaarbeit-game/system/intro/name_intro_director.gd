@@ -54,12 +54,13 @@ func _start_music() -> void:
 	var stream := INTRO_MUSIC.duplicate() as AudioStreamMP3
 	stream.loop = true
 	music.stream = stream
+	music.bus = &"Music"
 	music.volume_db = -60.0
 	add_child(music)
 	music.play()
 
 	var fade := create_tween()
-	fade.tween_property(music, "volume_db", -16.0, 1.2)
+	fade.tween_property(music, "volume_db", -10.0, 1.2)
 
 
 # ==========================================
@@ -452,6 +453,11 @@ func _fade_into_reality() -> void:
 	phase = Phase.TRANSITION
 	tutorial_hint.hide_hint()
 
+	# Copy the name without particles; draw particles afterward.
+	if is_instance_valid(depth_particles):
+		depth_particles.set("draw_background", false)
+		move_child(depth_particles, get_child_count() - 1)
+
 	screen_copy.show()
 	blur_rect.show()
 
@@ -477,7 +483,14 @@ func _fade_into_reality() -> void:
 	if is_instance_valid(music):
 		fade.tween_property(music, "volume_db", -60.0, 2.0)
 
+	if is_instance_valid(depth_particles):
+		fade.tween_property(depth_particles, "particle_strength", 0.0, 2.0)
+
 	await fade.finished
+
+	if is_instance_valid(depth_particles):
+		depth_particles.hide()
+		depth_particles.set_process(false)
 
 	if is_instance_valid(music):
 		music.stop()
@@ -511,38 +524,12 @@ func _set_darkness(value: float) -> void:
 
 
 func reveal_world() -> void:
-	if not is_instance_valid(depth_particles):
-		var fallback := create_tween()
-		fallback.tween_property(background, "color:a", 0.0, 1.2)
-		await fallback.finished
-		return
+	# Direct cut to the kindergarten, without excavation.
+	if is_instance_valid(depth_particles):
+		depth_particles.hide()
 
 	background.hide()
-	depth_particles.set("direction", 1.0)
-	depth_particles.set("edge_y", 0.0)
-
-	var reveal := create_tween()
-	reveal.set_parallel(true)
-	reveal.set_trans(Tween.TRANS_SINE)
-	reveal.set_ease(Tween.EASE_IN_OUT)
-
-	reveal.tween_property(
-		depth_particles,
-		"edge_y",
-		240.0,
-		2.5
-	)
-
-	reveal.tween_property(
-		depth_particles,
-		"particle_strength",
-		0.0,
-		2.5
-	)
-
-	await reveal.finished
-
-	depth_particles.queue_free()
+	await PauseClock.next_frame(get_tree())
 
 
 func _log(message: String) -> void:

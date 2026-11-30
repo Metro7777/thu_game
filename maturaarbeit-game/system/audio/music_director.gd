@@ -73,7 +73,7 @@ func get_track(track_id: String) -> AudioStream:
 func play_track(
 	track_id: String,
 	scene_owner: Node,
-	volume: float = -16.0,
+	volume: float = -10.0,
 	fade_in: float = 0.0,
 	loop: bool = true
 ) -> void:

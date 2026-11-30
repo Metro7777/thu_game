@@ -27,6 +27,7 @@ const PALETTE: Array[Color] = [
 var direction := -1.0
 var edge_y := 0.0
 var particle_strength := 1.0
+var draw_background := true
 
 var particles: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
@@ -87,10 +88,11 @@ func _draw() -> void:
 	if edge >= SCREEN_SIZE.y:
 		return
 
-	draw_rect(
-		Rect2(0.0, edge, SCREEN_SIZE.x, SCREEN_SIZE.y - edge),
-		Color.BLACK
-	)
+	if draw_background:
+		draw_rect(
+			Rect2(0.0, edge, SCREEN_SIZE.x, SCREEN_SIZE.y - edge),
+			Color.BLACK
+		)
 
 	if particle_strength <= 0.0:
 		return

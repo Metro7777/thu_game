@@ -172,10 +172,16 @@ func start_runtime_choices(
 
 	current_dialogue_id = "runtime_subscene_menu"
 
-	var messages: Array[String] = [
-		prompt + "/",
-		"\\C%d" % options.size()
-	]
+	var messages: Array[String] = []
+	var formatted_prompt := writer.markup.format_message(
+		prompt, writer.charline
+	)
+	# Keep short two-choice prompts above their answers.
+	if options.size() == 2 and formatted_prompt.split("&").size() <= 2:
+		messages.append(prompt + "\\C2")
+	else:
+		messages.append(prompt + "/")
+		messages.append("\\C%d" % options.size())
 
 	var choice_sets: Array = [
 		{

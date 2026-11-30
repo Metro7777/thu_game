@@ -20,10 +20,11 @@ const DepthParticlesEffect = preload(
 	"res://audio/music/there_was_nothing.mp3"
 )
 
-@export var finale_music_volume := -16.0
+@export var finale_music_volume := -10.0
 
 var finale_music_player: AudioStreamPlayer
 var ending_started := false
+var ground_approach := 0.0
 
 const TREES: Array[Texture2D] = [
 	preload("res://textures/credits/best_i_can_do_is_tree.png"),
@@ -180,6 +181,7 @@ func _start_finale_music() -> void:
 		(stream as AudioStreamMP3).loop = true
 
 	finale_music_player.stream = stream
+	finale_music_player.bus = &"Music"
 	finale_music_player.volume_db = -60.0
 
 	add_child(finale_music_player)
@@ -416,7 +418,7 @@ func _update_tree(index: int) -> void:
 		0.15,
 		maximum_tree_scale,
 		perspective
-	)
+	) * lerpf(1.0, 1.55, ground_approach * perspective)
 
 	# Spawnposition entlang des gesamten Horizonts.
 	var spawn_distance := lerpf(
@@ -458,7 +460,7 @@ func _update_tree(index: int) -> void:
 
 	var y := lerpf(
 		spawn_y,
-		340.0,
+		lerpf(340.0, 290.0, ground_approach),
 		perspective
 	)
 
@@ -832,8 +834,8 @@ func _draw_tracks() -> void:
 	var ballast := PackedVector2Array([
 		Vector2(156, horizon),
 		Vector2(164, horizon),
-		Vector2(183, 240),
-		Vector2(137, 240)
+		Vector2(183 + ground_approach * 60.0, 240),
+		Vector2(137 - ground_approach * 60.0, 240)
 	])
 
 	draw_colored_polygon(
@@ -848,7 +850,7 @@ func _draw_tracks() -> void:
 			1.0
 		)
 
-		var perspective := depth * depth
+		var perspective := pow(depth, lerpf(2.0, 4.0, ground_approach))
 
 		var y := lerpf(
 			horizon,
@@ -858,13 +860,13 @@ func _draw_tracks() -> void:
 
 		var width := lerpf(
 			6.0,
-			44.0,
+			44.0 + ground_approach * 120.0,
 			perspective
 		)
 
 		var height := lerpf(
 			1.0,
-			3.0,
+			3.0 + ground_approach * 8.0,
 			perspective
 		)
 
@@ -888,15 +890,15 @@ func _draw_tracks() -> void:
 	var left_rail := PackedVector2Array([
 		Vector2(159, horizon),
 		Vector2(161, horizon),
-		Vector2(151, 240),
-		Vector2(148, 240)
+		Vector2(151 - ground_approach * 42.0, 240),
+		Vector2(148 - ground_approach * 42.0, 240)
 	])
 
 	var right_rail := PackedVector2Array([
 		Vector2(159, horizon),
 		Vector2(161, horizon),
-		Vector2(172, 240),
-		Vector2(169, 240)
+		Vector2(172 + ground_approach * 42.0, 240),
+		Vector2(169 + ground_approach * 42.0, 240)
 	])
 
 	draw_colored_polygon(
@@ -1140,14 +1142,17 @@ func _run_finale_ending() -> void:
 
 	var subtitle := DialogueWriter.make_label(
 		finale_subtitle,
-		Vector2(0, 58),
-		Vector2(320, 20),
-		14,
+		Vector2(0, 49),
+		Vector2(320, 24),
+		18,
 		Color("#FFF7E5")
 	)
 
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	subtitle.add_theme_color_override("font_shadow_color", Color("#302238"))
+	subtitle.add_theme_constant_override("shadow_offset_x", 2)
+	subtitle.add_theme_constant_override("shadow_offset_y", 2)
 	title_group.add_child(subtitle)
 
 	title_group.modulate.a = 0.0
@@ -1170,10 +1175,7 @@ func _run_finale_ending() -> void:
 	# DESCENT INTO DARKNESS
 	# ======================================
 
-	var camera := get_parent().get_node("Camera2D") as Camera2D
-	camera.position_smoothing_enabled = false
-	camera.reset_smoothing()
-
+	# Change the projection itself rather than scrolling the landscape.
 	var depth := DepthParticlesEffect.new()
 	depth.name = "UndergroundDepth"
 	depth.direction = -1.0
@@ -1185,26 +1187,16 @@ func _run_finale_ending() -> void:
 	descent.set_trans(Tween.TRANS_SINE)
 	descent.set_ease(Tween.EASE_IN_OUT)
 
-	descent.tween_property(
-		camera,
-		"position:y",
-		camera.position.y + 240.0,
-		underground_duration
-	)
+	var initial_horizon := horizon
+	var update_descent := func(progress: float) -> void:
+		ground_approach = smoothstep(0.0, 0.72, progress)
+		horizon = lerpf(initial_horizon, 18.0, ground_approach)
+		depth.edge_y = 240.0 * (1.0 - smoothstep(0.52, 1.0, progress))
+		title_group.position.y = -82.0 * ground_approach
+		title_group.modulate.a = 1.0 - smoothstep(0.0, 0.45, progress)
+		queue_redraw()
 
-	descent.tween_property(
-		title_group,
-		"position:y",
-		-240.0,
-		underground_duration
-	)
-
-	descent.tween_property(
-		depth,
-		"edge_y",
-		0.0,
-		underground_duration
-	)
+	descent.tween_method(update_descent, 0.0, 1.0, underground_duration)
 
 	if is_instance_valid(finale_music_player):
 		descent.tween_property(
@@ -1226,14 +1218,7 @@ func _run_finale_ending() -> void:
 
 	await PauseClock.timer(get_tree(), 1.2).timeout
 
-	var depth_fade := create_tween()
-	depth_fade.tween_property(depth, "particle_strength", 0.0, 1.5)
-
-	await depth_fade.finished
-
-	depth.queue_redraw()
-	depth.set_process(false)
-
+	# Keep bubbles moving through the final IV dialogue.
 	await PauseClock.timer(get_tree(), 0.8).timeout
 
 	# ======================================

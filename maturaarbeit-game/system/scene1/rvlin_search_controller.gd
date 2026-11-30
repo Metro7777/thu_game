@@ -510,6 +510,10 @@ func _run_patrol(token: int, exit_first: bool) -> void:
 
 		offscreen_elapsed = 0.0
 
+		# Start Childhood after Revi leaves the opening scene.
+		if MusicDirector.current_track != "hide_and_seek":
+			MusicDirector.play_track("hide_and_seek", room, -10.0, 0.8)
+
 	while _valid(token):
 		await PauseClock.next_physics(get_tree())
 

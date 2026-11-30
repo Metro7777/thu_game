@@ -209,6 +209,7 @@ func _run_entrance() -> void:
 
 	# Erst nach dem Kameraschwenk erscheint das Kind.
 	tv_kid.global_position = spawn_marker.global_position
+	WalkingAnimator.face_actor(tv_kid, final_marker.global_position + Vector2(0.0, -40.0))
 	tv_kid.show()
 
 	print("[STAGE 4] TV kid entering!")
@@ -241,6 +242,7 @@ func _run_entrance() -> void:
 	if not is_inside_tree() or not running:
 		return
 
+	WalkingAnimator.face_actor(tv_kid, ari.global_position)
 	print("[STAGE 4] TV kid arrived!")
 
 	dialogue_box.start_dialogue(
@@ -337,6 +339,7 @@ func start_escape() -> void:
 
 
 func _escape_tv_kid() -> void:
+	WalkingAnimator.face_actor(tv_kid, spawn_marker.global_position)
 	var distance := tv_kid.global_position.distance_to(
 		spawn_marker.global_position
 	)

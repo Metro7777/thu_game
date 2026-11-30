@@ -217,7 +217,7 @@ const DIALOGUES := {
 	
 	"scene1_rvlin_intro": {
 		"messages": [
-			"* Revi: Haha, Ich hab dich gefunden!/",
+			"* Revi: Haha, ich hab dich gefunden!/",
 			"* Revi: Hab mir überlegt, ob ich ein Auge zudrücke bei dir.../",
 			"* Revi: Aber hey, wir sind hier im Kindergarten. Hier spielt man fair!/",
 			"* Revi: Du bist übrigens der erste, den ich gefunden habe./",
@@ -248,7 +248,7 @@ const DIALOGUES := {
 	"scene1_rvlin_mülltonne_first": {
 		"messages": [
 			"* Revi: Etwas hat hier vorhin gescheppert!/",
-			"* Revi: Ich habs genau gehört... hmmm.../%"
+			"* Revi: Ich hab's genau gehört... hmmm.../%"
 		],
 		"choices": []
 	},
@@ -325,7 +325,7 @@ const DIALOGUES := {
 
 	"scene1_rvlin_garten_auch": {
 		"messages": [
-			"* Revi: Ah, äh... Die anderen meinten alle das selbe./",
+			"* Revi: Ah, äh... Die anderen meinten alle dasselbe./",
 			"* Revi: Vielleicht bin ich besonders, haha./%"
 		],
 		"choices": []
@@ -395,7 +395,7 @@ const DIALOGUES := {
 			"* Kind: Ich rieche immer noch nach... Mülltonne./",
 			"* Kind: Und der Himmel ist blau.^3Aber hey, im Schuppen war es kaum besser./",
 			"* Kind: Und ich...^3 Ich bin immer noch eine Sonnenblume!!!./",
-			"* Revi: Das war so peak, lasst noch eine Runde spielen. Wer sucht dieses mal?/%"
+			"* Revi: Das war so peak, lasst noch eine Runde spielen. Wer sucht dieses Mal?/%"
 		],
 		"speaker_nodes": [
 			"Rvlin_seeker",
@@ -461,7 +461,7 @@ const DIALOGUES := {
 	"scene1_stage4_farewell": {
 		"messages": [
 			"* Revi: Danke für die Hilfe, Ari./",
-			"* Revi: Du bist echt ein guter Freund/",
+			"* Revi: Du bist echt ein guter Freund./",
 			"* Revi: Ohne dich hätte es wirklich noch Ewigkeiten gehen können./",
 			"/",
 			"* Revi: Lass für immer beste Freunde bleiben!/%"
@@ -487,7 +487,7 @@ const DIALOGUES := {
 	
 	"scene1_stage4_good_friend": {
 		"messages": [
-			"\\T1\\ac* Ein guter Freund...?/%"
+			"\\T1\\ac* Beste Freunde…?/%"
 		],
 		"choices": []
 	},
@@ -521,7 +521,7 @@ const DIALOGUES := {
 
 	"scene1_tv_silence": {
 		"messages": [
-			"* Revi: Ich habs euch doch gesagt!/%"
+			"* Revi: Ich hab's euch doch gesagt!/%"
 		],
 		"speaker_nodes": ["Rvlin_seeker"],
 		"choices": []
@@ -530,7 +530,7 @@ const DIALOGUES := {
 	"scene1_tv_advert": {
 		"messages": [
 			"* TV: Die neue LIMITIERTE Edition von Dr. Prime's Ice Tea - Singularity Edition!/",
-			"* Kind: Es sieht so geil aus! Wonach schmeckts überhaupt?!/",
+			"* Kind: Das sieht so toll aus! Wonach schmeckt es überhaupt?!/",
 			"* TV: JETZT in allen Partnerfilialen! JETZT zugreifen solange Vorrat reicht!/%"
 		],
 		"speaker_nodes": [
@@ -594,8 +594,8 @@ const DIALOGUES := {
 			"* Ari: Mama, wo fahren wir eigentlich hin?/",
 			"* Mama: Einkaufen. Ich muss das noch schnell machen./",
 			"* Ari: Kaufen wir Spielz-...?/",
-			"* Mama: Nein, nicht heute. Wir machen das wirklich schnell/",
-			"* Mama: Wenn du möchtest, kannst du helfen/%"
+			"* Mama: Nein, nicht heute. Wir machen das wirklich schnell./",
+			"* Mama: Wenn du möchtest, kannst du helfen./%"
 		],
 		"choices": []
 	},
@@ -725,6 +725,13 @@ const DIALOGUES := {
 	"scene2_level1_intro": {
 		"messages": [
 			"* Mutter: Ari, ob du willst oder nicht, du hilfst mir jetzt beim Einkaufen./%"
+		],
+		"choices": []
+	},
+
+	"scene2_level1_intro_agreed": {
+		"messages": [
+			"* Mutter: Gut, jetzt hast du die Chance, dich als nützliches Kind zu erweisen./%"
 		],
 		"choices": []
 	},

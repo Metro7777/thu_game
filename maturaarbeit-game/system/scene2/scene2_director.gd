@@ -170,7 +170,9 @@ func _walk_prelude(target: Marker2D) -> void:
 		0.01
 	)
 
+	WalkingAnimator.face_actor(mother, target.global_position)
 	var tween := create_tween()
+	tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 
 	tween.tween_property(
 		mother,
@@ -461,7 +463,9 @@ func _move_mother_to(
 		target.global_position
 	)
 
+	WalkingAnimator.face_actor(mother, target.global_position)
 	var tween := create_tween()
+	tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	active_mother_tween = tween
 
 	tween.tween_property(
@@ -814,7 +818,10 @@ func _start_scene() -> void:
 	)
 	shopping_items.delivery_pending = true
 
-	await _say_shopping("scene2_level1_intro")
+	if Stats.mother_help_refused:
+		await _say_shopping("scene2_level1_intro")
+	else:
+		await _say_shopping("scene2_level1_intro_agreed")
 
 	if not is_inside_tree():
 		return

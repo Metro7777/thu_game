@@ -54,7 +54,7 @@ position = Vector2(-320, -60)
 texture = ExtResource("3_nhjq6")
 
 [node name="BahnsteigAdditions" type="Sprite2D" parent="." unique_id=1445923425]
-z_index = -1
+z_index = 1
 position = Vector2(-320, -60)
 texture = ExtResource("4_xkkfe")
 

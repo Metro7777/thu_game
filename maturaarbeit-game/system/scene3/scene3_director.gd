@@ -747,6 +747,7 @@ func _finish_first_vacuum() -> void:
 # CLEANLINESS HUD
 # ==========================================
 
+
 func _create_hud() -> void:
 	hud_layer = CanvasLayer.new()
 	hud_layer.name = "VacuumHUD"
@@ -754,43 +755,64 @@ func _create_hud() -> void:
 
 	add_child(hud_layer)
 
+	# ---------- TITLE ----------
+
 	var title_label := _create_label(
 		"Sauberkeit",
-		Vector2(104, 5),
+		Vector2(44, 5),
 		Vector2(88, 20)
 	)
 
 	hud_layer.add_child(title_label)
 
+	# ---------- BAR BORDER ----------
+
 	var bar_border := ColorRect.new()
-	bar_border.position = Vector2(192, 11)
+
+	bar_border.position = Vector2(132, 11)
 	bar_border.size = Vector2(78, 9)
 	bar_border.color = Color.WHITE
-	bar_border.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	bar_border.mouse_filter = (
+		Control.MOUSE_FILTER_IGNORE
+	)
 
 	hud_layer.add_child(bar_border)
 
+	# ---------- BAR BACKGROUND ----------
+
 	var background := ColorRect.new()
+
 	background.position = Vector2(1, 1)
 	background.size = Vector2(76, 7)
 	background.color = Color(0.16, 0.16, 0.16)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	background.mouse_filter = (
+		Control.MOUSE_FILTER_IGNORE
+	)
 
 	bar_border.add_child(background)
 
+	# ---------- CLEANLINESS BAR ----------
+
 	cleanliness_bar = ColorRect.new()
+
 	cleanliness_bar.position = Vector2(1, 1)
 	cleanliness_bar.size = Vector2(0, 7)
 	cleanliness_bar.color = Color("#484390")
-	cleanliness_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	cleanliness_bar.mouse_filter = (
+		Control.MOUSE_FILTER_IGNORE
+	)
 
 	bar_border.add_child(cleanliness_bar)
 
-	# Prozentanzeige rechts vom Balken.
+	# ---------- PERCENTAGE ----------
+
 	percentage_label = _create_label(
-		"13%",
-		Vector2(274, 5),
-		Vector2(40, 20)
+		"",
+		Vector2(214, 5),
+		Vector2(100, 20)
 	)
 
 	percentage_label.horizontal_alignment = (
@@ -800,6 +822,7 @@ func _create_hud() -> void:
 	hud_layer.add_child(percentage_label)
 
 	_update_hud()
+
 
 
 func _create_label(

@@ -642,6 +642,17 @@ func _vacuum_second_intro() -> void:
 		if not is_instance_valid(dust):
 			continue
 
+		if dust.global_position.x > 50.0:
+			continue
+
+		var target := _nearest_floor_position(
+			dust.global_position
+		)
+
+		if target.x > 50.0:
+			continue
+
+
 		var too_close := false
 
 		for point in used_positions:
@@ -743,6 +754,9 @@ func _physics_process(_delta: float) -> void:
 	if not timer_running:
 		return
 
+	if warning_given:
+		return
+
 	if extra_dust_pending:
 		_try_spawn_extra_dust()
 
@@ -831,8 +845,12 @@ func _clean_fine_dust() -> void:
 				99.5,
 				99.75,
 				99.9,
-				99.99
+				99.99,
+				99.999,
+				99.9999,
+				99.99999
 			]
+
 
 			cleanliness = levels[
 				mini(
@@ -895,25 +913,21 @@ func _try_spawn_extra_dust() -> void:
 	# existiert, versuchen wir es im nächsten Frame.
 
 
+
 func _update_vacuum_hud() -> void:
 	director.cleanliness = cleanliness
 
 	if is_instance_valid(director.cleanliness_bar):
-		director.cleanliness_bar.size.x = roundf(
+		director.cleanliness_bar.size.x = floorf(
 			76.0 * cleanliness / 100.0
 		)
 
-	if not is_instance_valid(
-		director.percentage_label
-	):
+	if not is_instance_valid(director.percentage_label):
 		return
 
 	var label: Label = director.percentage_label
 
-	label.position.x = 270.0
-	label.size.x = 48.0
-
-	var value := "%.2f" % cleanliness
+	var value := "%.5f" % cleanliness
 
 	while value.ends_with("0"):
 		value = value.trim_suffix("0")
@@ -922,33 +936,45 @@ func _update_vacuum_hud() -> void:
 
 	label.text = value.replace(".", ",") + "%"
 
+	label.position.x = 214.0
+	label.size.x = 100.0
 
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
 # ==========================================
 # COUNTDOWN / TIMEOUT
 # ==========================================
 
+
 func _create_timer_hud() -> void:
 	var hud: CanvasLayer = director.hud_layer
 
+	# ---------- TITLE ----------
+
 	var label: Label = director._create_label(
 		"Zeit",
-		Vector2(104, 25),
+		Vector2(44, 25),
 		Vector2(88, 20)
 	)
 
 	hud.add_child(label)
 
+	# ---------- BAR BORDER ----------
+
 	var border := ColorRect.new()
 
-	border.position = Vector2(192, 31)
+	border.position = Vector2(132, 31)
 	border.size = Vector2(78, 9)
 	border.color = Color.WHITE
 
-	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	border.mouse_filter = (
+		Control.MOUSE_FILTER_IGNORE
+	)
 
 	hud.add_child(border)
+
+	# ---------- BAR BACKGROUND ----------
 
 	var background := ColorRect.new()
 
@@ -962,6 +988,8 @@ func _create_timer_hud() -> void:
 
 	border.add_child(background)
 
+	# ---------- TIMER BAR ----------
+
 	timer_bar = ColorRect.new()
 
 	timer_bar.position = Vector2(1, 1)
@@ -974,10 +1002,12 @@ func _create_timer_hud() -> void:
 
 	border.add_child(timer_bar)
 
+	# ---------- TIME DISPLAY ----------
+
 	timer_label = director._create_label(
 		"",
-		Vector2(274, 25),
-		Vector2(40, 20)
+		Vector2(214, 25),
+		Vector2(100, 20)
 	)
 
 	timer_label.horizontal_alignment = (
@@ -985,7 +1015,6 @@ func _create_timer_hud() -> void:
 	)
 
 	hud.add_child(timer_label)
-
 
 
 func _start_countdown() -> void:
@@ -1078,12 +1107,27 @@ func _process(delta: float) -> void:
 		_request_rescue(false)
 
 
+func _update_timer_hud(remaining: float) -> void:
+	if is_instance_valid(timer_bar):
+		timer_bar.size.x = roundf(
+			76.0 * clampf(
+				remaining / maxf(timer_duration, 0.001),
+				0.0,
+				1.0
+			)
+		)
+
+	if is_instance_valid(timer_label):
+		timer_label.text = "%d s" % ceili(remaining)
+
+
 func _set_timer_opacity(alpha: float) -> void:
 	if is_instance_valid(timer_bar):
 		timer_bar.modulate.a = alpha
 
 	if is_instance_valid(timer_label):
 		timer_label.modulate.a = alpha
+
 
 func _ten_second_warning() -> void:
 	while box.active:
@@ -1095,10 +1139,13 @@ func _ten_second_warning() -> void:
 	if stage != Stage.VACUUM_SECOND:
 		return
 
+	director.set_vacuum_visual(false)
+
 	await _iv([
 		"\\T5VERGISS DAS STAUBSAUGEN!\\T0",
 		"\\T5RETTE DEN TASCHENRECHNER!\\T0"
 	])
+
 
 func _interrupt_timer_dialogue() -> void:
 	if box.active:

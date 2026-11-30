@@ -25,6 +25,7 @@ static func play(
 		0.1,
 		pitch + randf_range(-variation, variation)
 	)
+	player.volume_db = -12.5
 	player.play()
 
 

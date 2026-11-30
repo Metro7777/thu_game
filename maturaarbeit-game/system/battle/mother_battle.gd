@@ -12,7 +12,7 @@ const ESCALATION_RED := Color("#FF3030")
 @export var iv_voice_sound: AudioStream
 
 const IVIntroScript = preload(
-	"res://system/subscenes/scene2/scene2_5_iv.gd"
+	"res://system/scene2/scene2_5_iv.gd"
 )
 
 const IVBattleScript = preload(

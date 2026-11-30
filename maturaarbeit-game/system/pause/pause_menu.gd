@@ -279,9 +279,11 @@ func _move_selection(direction: int) -> void:
 		entries.size()
 	)
 
-	if selected != previous:
-		play_ui_blip()
+	# Preserve help/status when the selection cannot move.
+	if selected == previous:
+		return
 
+	play_ui_blip()
 	status_text = ""
 	_render()
 
@@ -406,6 +408,9 @@ func _adjust(direction: int) -> void:
 				)
 
 		"controls":
+			if selected >= GameSettings.ACTION_LABELS.size():
+				return
+
 			selected_slot = clampi(
 				selected_slot + direction,
 				0,
@@ -554,8 +559,17 @@ func _render() -> void:
 		"help":
 			heading = "HILFE"
 
-	var title := _make_label(heading, 20)
+	menu.add_theme_constant_override(
+		"separation", 0 if page == "controls" else 3
+	)
+	menu.size = Vector2(288, 216)
+
+	var title := _make_label(heading, 18 if page == "controls" else 20)
 	menu.add_child(title)
+
+	if page == "controls":
+		_render_controls_table()
+		return
 
 	if page == "pause":
 		var spacing := Control.new()
@@ -603,48 +617,99 @@ func _render() -> void:
 
 	var font_size := DialogueWriter.FONT_SIZE
 
-	menu.add_theme_constant_override(
-		"separation",
-		0 if page == "controls" else 3
+	for i in range(entries.size()):
+		_add_selection_label(i, font_size)
+
+
+func _add_selection_label(index: int, font_size: int) -> void:
+	var prefix := "> " if index == selected else "  "
+	var label := _make_label(prefix + entries[index], font_size)
+
+	label.add_theme_color_override(
+		"font_color",
+		SELECTED_COLOR if index == selected else NORMAL_COLOR
 	)
 
+	menu.add_child(label)
+	rows.append(label)
 
-	for i in range(entries.size()):
 
-		if (
-			page == "controls"
-			and i == GameSettings.ACTION_LABELS.size()
-		):
-			var separator := HSeparator.new()
+func _render_controls_table() -> void:
+	var table := GridContainer.new()
+	table.columns = 3
+	table.add_theme_constant_override("h_separation", 4)
+	table.add_theme_constant_override("v_separation", 0)
+	menu.add_child(table)
 
-			separator.add_theme_constant_override(
-				"separation", 8
+	_add_control_cell(table, "Aktion", 128, true, false, true)
+	_add_control_cell(table, "Primär", 76, false, false, true)
+	_add_control_cell(table, "Sekundär", 76, false, false, true)
+
+	var index := 0
+
+	for action in GameSettings.ACTION_LABELS:
+		var active := index == selected
+		var action_text: String = GameSettings.ACTION_LABELS[action]
+		var prefix := "> " if active else "  "
+
+		_add_control_cell(
+			table, prefix + action_text, 128, true, active
+		)
+
+		for slot in range(2):
+			var key_name := settings.get_binding_name(action, slot)
+			var active_cell := active and selected_slot == slot
+
+			if active_cell:
+				key_name = "[" + key_name + "]"
+
+			_add_control_cell(
+				table, key_name, 76, false, active_cell
 			)
 
-			menu.add_child(separator)
+		index += 1
 
-		var prefix := "> " if i == selected else "  "
+	var separator := HSeparator.new()
+	separator.add_theme_constant_override("separation", 5)
+	menu.add_child(separator)
 
-		var label := _make_label(
-			prefix + entries[i],
-			font_size
+	_add_selection_label(index, 14)
+	_add_selection_label(index + 1, 14)
+
+	var help := status_text
+	if help.is_empty():
+		help = "Beide Tasten gelten. Links/Rechts: Spalte wählen\nE/Enter: Ändern | Backspace: Sekundär löschen"
+
+	var hint := _make_label(help, 10)
+	menu.add_child(hint)
+
+
+func _add_control_cell(
+	table: GridContainer,
+	value: String,
+	cell_width: int,
+	left_aligned: bool,
+	active: bool,
+	header: bool = false
+) -> void:
+	var label := _make_label(value, 14)
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.clip_text = true
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.custom_minimum_size.x = cell_width
+	label.tooltip_text = value
+
+	if left_aligned:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+	label.add_theme_color_override(
+		"font_color",
+		SELECTED_COLOR if active else (
+			Color("#BDBDBD") if header else NORMAL_COLOR
 		)
+	)
 
-		label.add_theme_color_override(
-			"font_color",
-			SELECTED_COLOR if i == selected else NORMAL_COLOR
-		)
-
-		menu.add_child(label)
-		rows.append(label)
-
-	if page == "controls":
-		var help := status_text
-
-		if help.is_empty():
-			help = "Links/Rechts: Taste wählen"
-
-		menu.add_child(_make_label(help, 10))
+	table.add_child(label)
 
 
 func _make_label(

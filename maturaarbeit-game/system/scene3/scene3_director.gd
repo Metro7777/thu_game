@@ -11,11 +11,11 @@ const DUST_TEXTURE: Texture2D = preload(
 )
 
 const ElectronicsStoryScript := preload(
-	"res://system/subscenes/scene3/scene3_electronics_story.gd"
+	"res://system/scene3/scene3_electronics_story.gd"
 )
 
 const FatherStoryScript := preload(
-	"res://system/subscenes/scene3/scene3_father_story.gd"
+	"res://system/scene3/scene3_father_story.gd"
 )
 
 

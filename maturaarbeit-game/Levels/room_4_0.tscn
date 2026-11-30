@@ -8,7 +8,7 @@
 [ext_resource type="Texture2D" uid="uid://dnwvmtcu2ta3f" path="res://textures/buildings/tigermart.png" id="3_v3dvc"]
 [ext_resource type="Texture2D" uid="uid://b8rbthqcyfh7g" path="res://textures/buildings/tallbuilding.png" id="5_mphnj"]
 [ext_resource type="Texture2D" uid="uid://he7lofii5hm6" path="res://textures/buildings/longbuilding.png" id="6_prtiu"]
-[ext_resource type="Script" uid="uid://b50aveox44ifo" path="res://system/subscenes/scene4/scene4_wrongway.gd" id="7_mphnj"]
+[ext_resource type="Script" uid="uid://b50aveox44ifo" path="res://system/scene4/scene4_wrongway.gd" id="7_mphnj"]
 [ext_resource type="Texture2D" uid="uid://dt12nossdqh3u" path="res://textures/aridoor_open.png" id="8_prtiu"]
 [ext_resource type="Texture2D" uid="uid://bbfq0akx8kga5" path="res://textures/buildings/randombuildingtop.png" id="9_3h0gg"]
 [ext_resource type="Texture2D" uid="uid://dob80ixsaj6mk" path="res://textures/buildings/randombuildingtop2.png" id="10_ydcgl"]

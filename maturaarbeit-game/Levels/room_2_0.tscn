@@ -7,7 +7,7 @@
 [ext_resource type="Texture2D" uid="uid://4mpaytlpyw57" path="res://textures/tilemaps/yes_i_made_a_whole_tilemap_for_a_single_floor_piece.png" id="4_exkin"]
 [ext_resource type="Texture2D" uid="uid://ceolp8ym3ej5o" path="res://textures/tilemaps/shoproof_singletile.png" id="5_dwy5q"]
 [ext_resource type="PackedScene" uid="uid://ch8f80btqjnrn" path="res://system/camera/CameraWall.tscn" id="5_ykj6e"]
-[ext_resource type="Script" uid="uid://5nr2n8lq60fe" path="res://system/subscenes/scene2/scene2_director.gd" id="6_uccxx"]
+[ext_resource type="Script" uid="uid://5nr2n8lq60fe" path="res://system/scene2/scene2_director.gd" id="6_uccxx"]
 [ext_resource type="Texture2D" uid="uid://d1jyb1cj6a4re" path="res://textures/objects/a_blu_boi.png" id="7_p0xn7"]
 [ext_resource type="Script" uid="uid://dmmxq2m7jvmbo" path="res://system/interaction/interaction_area.gd" id="8_ydtwi"]
 [ext_resource type="Texture2D" uid="uid://c6jxgeogpaxj5" path="res://textures/objects/a_fresh_boi.png" id="9_exkin"]

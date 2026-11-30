@@ -1,6 +1,11 @@
 shader_type canvas_item;
 
 uniform float amount : hint_range(0.0, 1.0) = 0.0;
+varying vec4 vertex_tint;
+
+void vertex() {
+	vertex_tint = COLOR;
+}
 
 void fragment() {
 	vec2 centered = UV - vec2(0.5);
@@ -17,5 +22,5 @@ void fragment() {
 	col += texture(TEXTURE, clamp(uv + vec2(0.0, step_uv.y), vec2(0.0), vec2(1.0))) * 0.18;
 	col += texture(TEXTURE, clamp(uv - vec2(0.0, step_uv.y), vec2(0.0), vec2(1.0))) * 0.18;
 	col.rgb *= 1.0 - smoothstep(0.68, 1.0, amount);
-	COLOR = col * COLOR;
+	COLOR = col * vertex_tint;
 }

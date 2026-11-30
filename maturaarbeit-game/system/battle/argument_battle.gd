@@ -1694,7 +1694,7 @@ func _draw() -> void:
 
 	# Animate the existing drawing groups, not duplicate battle widgets.
 	var entrance := 1.0 - opening_progress
-	draw_set_transform(Vector2(0, -105.0 * entrance))
+	draw_set_transform(Vector2(0, -180.0 * entrance))
 	_draw_enemy()
 
 	draw_set_transform(Vector2(-110.0 * entrance, 0))
@@ -2188,21 +2188,21 @@ func play_opening(snapshot: Image, opponent_id: String) -> void:
 		overlay.material = material_instance
 		add_child(overlay)
 
+		var update_warp := func(value: float) -> void:
+			material_instance.set_shader_parameter("amount", value)
 		var warp := create_tween()
-		warp.tween_method(func(value: float) -> void:
-			material_instance.set_shader_parameter("amount", value),
-			0.0, 1.0, 0.70).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		warp.tween_method(update_warp, 0.0, 1.0, 0.70).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		warp.tween_property(overlay, "modulate:a", 0.0, 0.22)
 		await warp.finished
 		overlay.queue_free()
 
-	var entrance := create_tween()
-	entrance.tween_method(func(value: float) -> void:
+	var update_entrance := func(value: float) -> void:
 		opening_progress = value
 		for i in range(controls.size()):
 			controls[i].position = origins[i] + Vector2(0, 125 * (1.0 - value))
-		queue_redraw(),
-		0.0, 1.0, 0.72).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		queue_redraw()
+	var entrance := create_tween()
+	entrance.tween_method(update_entrance, 0.0, 1.0, 0.72).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await entrance.finished
 
 	for i in range(controls.size()):

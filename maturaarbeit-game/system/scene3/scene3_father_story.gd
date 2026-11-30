@@ -21,6 +21,7 @@ const IV_CAT_EYES := preload(
 )
 
 const LOCK: StringName = &"scene3_father"
+const ScriptedInterior := preload("res://objects/furniture/scripted_interior.gd")
 
 const FATHER_SPEED := 160.0
 const FATHER_RUN_SPEED := 280.0
@@ -488,7 +489,7 @@ func _collect_floor_positions() -> void:
 			tile_map.map_to_local(cell)
 		)
 
-		if preload("res://objects/furniture/scripted_interior.gd").excludes_dust(room, world, 20.0):
+		if ScriptedInterior.excludes_dust(room, world, 20.0):
 			continue
 
 		if Geometry2D.is_point_in_polygon(

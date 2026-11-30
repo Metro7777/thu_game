@@ -1,6 +1,7 @@
 extends Node2D
 
 const STAGE_ADDRESS := "stage:hide_and_seek"
+const ScriptedInterior := preload("res://objects/furniture/scripted_interior.gd")
 
 const REQUIRED_HIDERS := 3
 
@@ -1833,4 +1834,4 @@ func _setup_npc_visuals() -> void:
 # ==========================================
 
 func _populate_scripted_interior() -> void:
-	preload("res://objects/furniture/scripted_interior.gd").populate(self, "kindergarten")
+	ScriptedInterior.populate(self, "kindergarten")

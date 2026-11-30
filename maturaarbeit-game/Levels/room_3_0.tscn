@@ -221,6 +221,28 @@ debug_color = Color(0.9390266, 0.09699384, 0.56681716, 0.41960785)
 
 [node name="Scene3Director" type="Node2D" parent="." unique_id=1095494069]
 script = ExtResource("6_rugka")
+starting_cleanliness = null
+first_pass_target = null
+vacuum_area_size = null
+vacuum_offset = null
+hold_interact_to_vacuum = null
+vacuum_spritesheet_path = null
+minimum_dust_size = null
+maximum_dust_size = null
+fine_dust_required_passes = null
+minimum_large_dust_per_tile = null
+maximum_large_dust_per_tile = null
+minimum_medium_dust_per_tile = null
+maximum_medium_dust_per_tile = null
+minimum_small_dust_per_tile = null
+maximum_small_dust_per_tile = null
+dust_position_variation = null
+large_dust_chance = null
+minimum_dust_opacity = null
+maximum_dust_opacity = null
+voice_pitch = null
+pitch_variation = null
+voice_volume = null
 
 [node name="Desk" type="StaticBody2D" parent="." unique_id=848624697]
 position = Vector2(620, -230)

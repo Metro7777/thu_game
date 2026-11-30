@@ -26,6 +26,11 @@ const FATHER_SPEED := 160.0
 const FATHER_RUN_SPEED := 280.0
 const ARI_RUN_SPEED := 260.0
 
+const MUSIC_LOOP_START := 13.55
+const MUSIC_END := 25.39
+
+const VACUUM_EXIT_LOCK := &"vacuum_exit_warning"
+
 const INITIAL_FINE_DUST_GOAL := 12
 const FINE_DUST_PASSES := 3
 const TABLE_CHOICE_TIME := 2.0
@@ -85,6 +90,8 @@ var timer_label: Label
 var resisting := false
 var resistance_presses := 0
 
+var timer_pause_phase := 0.0
+var exit_warning_running := false
 
 # ==========================================
 # INITIALIZATION / CLEANUP
@@ -134,6 +141,9 @@ func _exit_tree() -> void:
 		_leave_father_party()
 
 		ari.release_movement_lock(LOCK)
+
+		ari.release_movement_lock(VACUUM_EXIT_LOCK)
+
 
 
 
@@ -353,6 +363,16 @@ func start() -> void:
 
 	_spawn_father(1)
 
+	await _walk(
+		father,
+		director.doors.ari_door.global_position
+			+ Vector2(0, -32),
+		FATHER_RUN_SPEED
+	)
+
+	director.doors.set_ari_door_closed(false)
+
+
 	await _walk_father_route(
 		[2],
 		FATHER_RUN_SPEED
@@ -413,9 +433,25 @@ func start() -> void:
 		])
 
 	# Staub für Vaters Demonstration vorbereiten.
+
 	_prepare_fine_dust()
 
+	# Ari zuerst zum inneren Waypoint führen.
+	await _walk(
+		ari,
+		_wp(2),
+		FATHER_SPEED
+	)
+
 	_join_father_party()
+
+	# Erst loslaufen, sobald Ari eingereiht ist.
+	while party.joining.has(ari):
+		await PauseClock.next_physics(get_tree())
+
+		if not is_inside_tree():
+			return
+
 
 	await _walk_father_route(
 		[2, 1, 3, 4],
@@ -951,16 +987,26 @@ func _create_timer_hud() -> void:
 	hud.add_child(timer_label)
 
 
-func _start_countdown() -> void:
-	timer_duration = music.stream.get_length()
 
+func _start_countdown() -> void:
+	timer_duration = MUSIC_END
 	timer_elapsed = 0.0
+	timer_pause_phase = 0.0
+
 	warning_given = false
+	exit_warning_running = false
 	timer_running = true
+
+	director.doors.begin_vacuum_second()
+
+	director.barrier_shape.set_deferred(
+		"disabled",
+		false
+	)
 
 	_update_timer_hud(timer_duration)
 
-	music.play()
+	music.play(0.0)
 
 	print(
 		"[VACUUM II] Countdown duration: ",
@@ -968,66 +1014,83 @@ func _start_countdown() -> void:
 	)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not timer_running:
 		return
 
 	if stage != Stage.VACUUM_SECOND:
 		return
 
-	var playback_time := (
-		music.get_playback_position()
-		+ AudioServer.get_time_since_last_mix()
-		- AudioServer.get_output_latency()
-	)
+	# Musik unabhängig vom Timer weiterlaufen lassen.
 
-	# Keine rückwärts springende Zeitanzeige.
-	timer_elapsed = maxf(
-		timer_elapsed,
-		playback_time
-	)
+	if music.playing:
+		if music.get_playback_position() >= MUSIC_END:
+			music.seek(MUSIC_LOOP_START)
+
+	# Während Dialogen und Zurückstossen pausieren.
+
+	if box.active or exit_warning_running:
+		timer_pause_phase += delta
+
+		var alpha := (
+			0.65
+			+ 0.35 * (
+				0.5 + 0.5 * cos(
+					timer_pause_phase * TAU / 1.4
+				)
+			)
+		)
+
+		_set_timer_opacity(alpha)
+		return
+
+	timer_pause_phase = 0.0
+	_set_timer_opacity(1.0)
+
+	timer_elapsed += delta
 
 	var remaining := maxf(
 		0.0,
 		timer_duration - timer_elapsed
 	)
 
+	# Bei exakt zehn Sekunden wird der Ausgang frei.
+
+	if remaining <= 10.0 and not warning_given:
+		timer_elapsed = timer_duration - 10.0
+		warning_given = true
+
+		_update_timer_hud(10.0)
+
+		director.barrier_shape.set_deferred(
+			"disabled",
+			true
+		)
+
+		director.doors.arm_return_close()
+
+		call_deferred("_ten_second_warning")
+		return
+
 	_update_timer_hud(remaining)
 
 	if remaining <= 0.0:
 		_request_rescue(false)
-		return
-
-	if remaining <= 10.0 and not warning_given:
-		warning_given = true
-
-		call_deferred("_ten_second_warning")
 
 
-func _update_timer_hud(remaining: float) -> void:
+func _set_timer_opacity(alpha: float) -> void:
 	if is_instance_valid(timer_bar):
-		timer_bar.size.x = roundf(
-			76.0 * clampf(
-				remaining / maxf(
-					timer_duration,
-					0.001
-				),
-				0.0,
-				1.0
-			)
-		)
+		timer_bar.modulate.a = alpha
 
 	if is_instance_valid(timer_label):
-		timer_label.text = "%d s" % ceili(remaining)
-
+		timer_label.modulate.a = alpha
 
 func _ten_second_warning() -> void:
-	if stage != Stage.VACUUM_SECOND:
-		return
+	while box.active:
+		await PauseClock.next_frame(get_tree())
 
-	# Falls Ari den vorherigen Dialog
-	# noch nicht geschlossen hat.
-	await _interrupt_timer_dialogue()
+		if stage != Stage.VACUUM_SECOND:
+			return
 
 	if stage != Stage.VACUUM_SECOND:
 		return
@@ -1037,7 +1100,6 @@ func _ten_second_warning() -> void:
 		"\\T5RETTE DEN TASCHENRECHNER!\\T0"
 	])
 
-
 func _interrupt_timer_dialogue() -> void:
 	if box.active:
 		if box.current_dialogue_id == "local_story_dialogue":
@@ -1046,12 +1108,52 @@ func _interrupt_timer_dialogue() -> void:
 			await PauseClock.next_frame(get_tree())
 
 
+
 func _on_music_finished() -> void:
 	if timer_running:
-		_request_rescue(false)
+		music.play(MUSIC_LOOP_START)
 
 
+# ==========================================
+# VACUUM II EXIT RESTRICTION
+# ==========================================
 
+func request_vacuum_exit_warning() -> void:
+	if stage != Stage.VACUUM_SECOND:
+		return
+
+	if not timer_running or warning_given:
+		return
+
+	if exit_warning_running or box.active:
+		return
+
+	exit_warning_running = true
+
+	call_deferred("_run_vacuum_exit_warning")
+
+
+func _run_vacuum_exit_warning() -> void:
+	ari.request_movement_lock(VACUUM_EXIT_LOCK)
+
+	var target := (
+		ari.global_position
+		+ Vector2(0, 24)
+	)
+
+	await _walk(
+		ari,
+		target,
+		ARI_RUN_SPEED
+	)
+
+	await director._play_iv_dialogue(
+		"scene3_vacuum_second_refuse"
+	)
+
+	ari.release_movement_lock(VACUUM_EXIT_LOCK)
+
+	exit_warning_running = false
 
 # ==========================================
 # RESCUE / INPUT
@@ -1103,6 +1205,14 @@ func _request_rescue(early: bool) -> void:
 	director.set_vacuum_visual(false)
 
 	timer_running = false
+	director.barrier_shape.set_deferred(
+		"disabled",
+		true
+	)
+
+	director.doors.set_corridor_enabled(true)
+	director.doors.arm_return_close()
+
 
 	ari.request_movement_lock(LOCK)
 
@@ -1155,7 +1265,8 @@ func _run_rescue(early: bool) -> void:
 				route = [1, 2]
 
 			2:
-				route = []
+				route = [2]
+
 
 		print(
 			"[VACUUM II] Ari return route: ",
@@ -1168,6 +1279,8 @@ func _run_rescue(early: bool) -> void:
 				_wp(int(index)),
 				ARI_RUN_SPEED
 			)
+
+	director.doors.close_after_return()
 
 	await _iv([
 		"E-Ein Glück! Es ist noch nicht zu spät!",
@@ -1192,6 +1305,25 @@ func _run_rescue(early: bool) -> void:
 # ==========================================
 # OBJECT / SCREEN EFFECTS
 # ==========================================
+
+func _kick_ari_door() -> void:
+	var doors: Scene3Doors = director.doors
+
+	if doors.door_destroyed:
+		return
+
+	doors.close_after_return()
+
+	var door_object := _copy_visual(
+		doors.ari_door
+	)
+
+	doors.destroy_ari_door()
+
+	await _throw_object(
+		door_object,
+		_wp(2) + Vector2(95, 35)
+	)
 
 func _copy_visual(source: Sprite2D) -> Sprite2D:
 	var visual := Sprite2D.new()
@@ -1540,10 +1672,20 @@ func _run_final_confrontation() -> void:
 
 	_spawn_father(1)
 
+	await _walk(
+		father,
+		director.doors.ari_door.global_position
+			+ Vector2(0, -32),
+		FATHER_RUN_SPEED
+	)
+
+	await _kick_ari_door()
+
 	await _walk_father_route(
 		[2],
 		FATHER_RUN_SPEED
 	)
+
 
 	var desk := room.get_node("Desk") as StaticBody2D
 

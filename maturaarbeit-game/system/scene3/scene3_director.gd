@@ -50,7 +50,7 @@ var repair_refusal_count := 0
 var lamp_repaired := false
 var calculator_finished := false
 
-
+var doors: Scene3Doors
 
 @export_group("Vacuum")
 
@@ -59,7 +59,10 @@ var calculator_finished := false
 @export var vacuum_area_size := Vector2(20, 20)
 @export var vacuum_offset := 10.0
 @export var hold_interact_to_vacuum := false
-@export var vacuum_spritesheet_path := "res://textures/sprites/ari_vacuum_spritesheet.png"
+@export var vacuum_spritesheet: Texture2D = preload(
+	"res://textures/sprites/ari_vacuum_spritesheet.png"
+)
+
 
 @export_group("Dust")
 
@@ -156,6 +159,13 @@ func _ready() -> void:
 
 	add_child(iv_voice)
 	_initialize_boards()
+
+	doors = Scene3Doors.new()
+	doors.name = "Scene3Doors"
+
+	add_child(doors)
+	doors.setup(self)
+
 
 	# Refuse wird durch Betreten ausgelöst,
 	# nicht durch manuelle Interaktion.
@@ -324,10 +334,8 @@ func set_vacuum_visual(enabled: bool) -> void:
 	if normal_ari_texture != null:
 		return
 
-	if not ResourceLoader.exists(vacuum_spritesheet_path, "Texture2D"):
-		return
+	var sheet := vacuum_spritesheet
 
-	var sheet := load(vacuum_spritesheet_path) as Texture2D
 	if sheet == null:
 		return
 
@@ -827,18 +835,27 @@ func _update_hud() -> void:
 # INNER VOICE / REFUSAL
 # ==========================================
 
+
 func _on_refuse_entered(body: Node2D) -> void:
 	if body != ari:
 		return
 
+	# Vacuum II
+
 	if not active or finishing:
+		if is_instance_valid(father_story):
+			father_story.request_vacuum_exit_warning()
+
 		return
+
+	# Vacuum I
 
 	if refuse_seen:
 		return
 
 	refuse_seen = true
 	refuse_pending = true
+
 
 
 func _play_iv_dialogue(dialogue_id: String) -> void:
@@ -946,6 +963,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	get_viewport().set_input_as_handled()
+
+	doors.close_for_boards()
 
 	board_busy = true
 

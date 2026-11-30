@@ -1193,6 +1193,66 @@ const DIALOGUES := {
 	},
 
 
+	# ---------- SCENE 3 DOORS ----------
+
+	"scene3_door_iv_refuse": {
+		"messages": [
+			"Wieso willst du dein Zimmer verlassen?!/",
+			"Deine Schaltkreise reparieren sich nicht von alleine, Ari!/%"
+		]
+	},
+
+	"scene3_door_closed": {
+		"messages": [
+			"* Es ist sicherer, wenn die Türe zu ist./%"
+		]
+	},
+
+	"scene3_door_returned": {
+		"messages": [
+			"* Es ist sicherer, wenn die Tür zu bleibt./%"
+		]
+	},
+
+	"scene3_door_mother": {
+		"messages": [
+			"* Mamas Zimmer./%"
+		]
+	},
+
+	"scene3_door_father": {
+		"messages": [
+			"* Papas Zimmer./%"
+		]
+	},
+
+	"scene3_parent_rooms_thought": {
+		"messages": [
+			"Wieso haben meine Eltern überhaupt getrennte Schlafzimmer?/",
+			"Revi meinte einst, dass Eltern normalerweise ein gemeinsames Schlafzimmer haben.../%"
+		]
+	},
+
+	"scene3_door_outside": {
+		"messages": [
+			"* Türe nach draußen./%"
+		]
+	},
+
+	"scene3_door_outside_iv": {
+		"messages": [
+			"Türe nach Freiheit, Ari./%"
+		]
+	},
+
+	"scene3_vacuum_second_refuse": {
+		"messages": [
+			"WAS MACHST DU?!/",
+			"STAUB DEN SAUG WEG BEVOR DEIN VATER NOCH MEHR AUSRASTET!/",
+			"SCHNELL!/%"
+		]
+	},
+
 
 	"nothing": {
 		"messages": [

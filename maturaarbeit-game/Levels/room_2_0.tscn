@@ -675,7 +675,7 @@ position = Vector2(1320, -190)
 position = Vector2(1320, -270)
 
 [node name="11_s" type="Marker2D" parent="HaltPoints/Level4" unique_id=187099885]
-position = Vector2(1480, -270)
+position = Vector2(1470, -270)
 
 [node name="Scene2Director" type="Node2D" parent="." unique_id=1747116093]
 script = ExtResource("6_uccxx")
@@ -744,7 +744,7 @@ position = Vector2(1320, -710)
 position = Vector2(900, -710)
 
 [node name="3" type="Marker2D" parent="Checkout" unique_id=1954301517]
-position = Vector2(110, -710)
+position = Vector2(160, -710)
 
 [node name="cameracenter" type="Marker2D" parent="Checkout" unique_id=1842175473]
 position = Vector2(260, -720)

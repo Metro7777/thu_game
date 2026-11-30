@@ -275,7 +275,7 @@ position = Vector2(370, -540)
 texture = ExtResource("12_vdfyk")
 
 [node name="HomedoorClosed2" type="Sprite2D" parent="." unique_id=2061409228]
-position = Vector2(170, -540)
+position = Vector2(200, -540)
 texture = ExtResource("12_vdfyk")
 
 [node name="HomedoorClosed3" type="Sprite2D" parent="." unique_id=2035814766]

@@ -94,6 +94,7 @@ var dialogue_completed := false
 var cover_preview := false
 var view_top := 0.0
 var view_bottom := 240.0
+const COVER_TRAIN_RAISE := 60.0
 
 
 # ==========================================
@@ -148,14 +149,9 @@ func _setup_cover_preview() -> void:
 	_create_skyline()
 	var train := get_node("FinaleTrain") as Sprite2D
 	train.texture = TRAIN
-	# Move the train up the rails, scaling with the perspective.
-	var train_bottom := view_bottom - 60.0
-	var train_scale := (train_bottom - horizon) / (view_bottom - horizon)
-	train.scale = Vector2.ONE * train_scale
-	train.position = Vector2(
-		roundf(160.0 * (1.0 - train_scale)),
-		roundf(train_bottom - 240.0 * train_scale)
-	)
+	# Keep the original pixel artwork at native scale; move it only.
+	train.scale = Vector2.ONE
+	train.position = Vector2(0.0, roundf(view_bottom - 240.0 - COVER_TRAIN_RAISE))
 	var title_layer := CanvasLayer.new()
 	title_layer.layer = 130
 	add_child(title_layer)
@@ -869,6 +865,11 @@ func _draw_ground() -> void:
 
 func _draw_tracks() -> void:
 	var rail_spread := 1.0 / lerpf(1.0, 0.30, ground_approach)
+	# Preserve the original track gauge at the raised, unscaled train.
+	var cover_gauge := 1.0
+	if cover_preview:
+		cover_gauge = (view_bottom - horizon) / maxf(view_bottom - COVER_TRAIN_RAISE - horizon, 1.0)
+	rail_spread *= cover_gauge
 	var ballast := PackedVector2Array([
 		Vector2(156, horizon),
 		Vector2(164, horizon),
@@ -897,7 +898,7 @@ func _draw_tracks() -> void:
 
 		var width := lerpf(
 			6.0,
-			44.0,
+			44.0 * cover_gauge,
 			perspective
 		)
 

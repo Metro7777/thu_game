@@ -1768,7 +1768,7 @@ func _battle_background_color() -> Color:
 func _name_color(side: String) -> Color:
 	if phase == "intermission" and next_turn == side:
 		var blink_step := int(
-			PauseClock.now_msec() / 260
+			PauseClock.now_msec() / 260.0
 		)
 
 		if blink_step % 2 == 0:

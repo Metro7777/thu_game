@@ -7,7 +7,6 @@ signal shopping_level_changed(level: int)
 signal level_four_finished
 
 signal checkout_wait_reached
-signal mother_move_resolved
 
 
 const MOTHER_SCENE: PackedScene = preload(
@@ -65,10 +64,13 @@ var target_waypoint_id := -1
 var level := 1
 var completed_items := 0
 var level_change_requested := false
+var level_intro_played := false
 var shopping_done := false
 
 var after_shopping: Scene2AfterShopping
-var active_mother_tween: Tween
+var mother_move_serial := 0
+const MOTHER_ROUTE_STEP := 10.0
+var mother_route_grid: AStarGrid2D
 var checkout_started := false
 
 var navigation := AStar2D.new()
@@ -164,26 +166,8 @@ func _on_subscene_start_requested(
 
 
 
-func _walk_prelude(target: Marker2D) -> void:
-	var duration: float = maxf(
-		mother.global_position.distance_to(
-			target.global_position
-		) / prelude_speed,
-		0.01
-	)
-
-	WalkingAnimator.face_actor(mother, target.global_position)
-	var tween := create_tween()
-	tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-
-	tween.tween_property(
-		mother,
-		"global_position",
-		target.global_position,
-		duration
-	).set_trans(Tween.TRANS_LINEAR)
-
-	await tween.finished
+func _walk_prelude(target: Marker2D) -> bool:
+	return await _walk_mother_collision_safe(target.global_position, prelude_speed)
 
 
 func _build_level_graph(new_level: int) -> void:
@@ -316,7 +300,7 @@ func _movement_loop() -> void:
 
 		target_waypoint_id = next_id
 
-		await _move_mother_to(target)
+		var reached := await _move_mother_to(target)
 
 		target_waypoint_id = -1
 
@@ -326,6 +310,10 @@ func _movement_loop() -> void:
 		# Bei Item-Abgabe wurde die Bewegung
 		# vorzeitig unterbrochen.
 		if level_change_requested:
+			continue
+
+		if not reached:
+			await PauseClock.timer(get_tree(), 0.5).timeout
 			continue
 
 		previous_id = current_id
@@ -454,58 +442,190 @@ func _choose_next_point() -> int:
 
 
 
+# ==========================================
+# COLLISION-SAFE MOTHER MOVEMENT
+# ==========================================
+
+func _mother_segment_clear(start_position: Vector2, target: Vector2) -> bool:
+	var pose := mother.global_transform
+	pose.origin = start_position
+	return not mother.test_move(pose, target - start_position, null, 0.08, true)
+
+
+func _mother_walkable(target: Vector2) -> bool:
+	return _mother_segment_clear(target, target)
+
+
+func _mother_safe_marker(target: Vector2) -> Vector2:
+	if _mother_walkable(target):
+		return target
+
+	# Some shelf markers sit slightly inside a collider. Use the closest
+	# clear foot position without changing the authored marker graph.
+	for radius in [4.0, 8.0, 12.0, 16.0, 20.0, 30.0, 40.0]:
+		for direction in range(16):
+			var candidate := target + Vector2.RIGHT.rotated(
+				TAU * float(direction) / 16.0
+			) * float(radius)
+			if _mother_walkable(candidate):
+				return candidate
+	return target
+
+
+func _build_mother_route_grid() -> void:
+	var tiles := room.get_node("TileMapLayer") as TileMapLayer
+	var used := tiles.get_used_rect()
+	var first := tiles.to_global(tiles.map_to_local(used.position))
+	var last := tiles.to_global(tiles.map_to_local(used.end - Vector2i.ONE))
+	var low := Vector2i((first / MOTHER_ROUTE_STEP).floor())
+	var high := Vector2i((last / MOTHER_ROUTE_STEP).ceil())
+
+	mother_route_grid = AStarGrid2D.new()
+	mother_route_grid.region = Rect2i(low, high - low + Vector2i.ONE)
+	mother_route_grid.cell_size = Vector2.ONE * MOTHER_ROUTE_STEP
+	mother_route_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	mother_route_grid.update()
+
+	for y in range(low.y, high.y + 1):
+		for x in range(low.x, high.x + 1):
+			var cell := Vector2i(x, y)
+			var point := Vector2(cell) * MOTHER_ROUTE_STEP
+			if not _mother_walkable(point):
+				mother_route_grid.set_point_solid(cell, true)
+
+
+func _mother_grid_anchor(point: Vector2) -> Vector2i:
+	var center := Vector2i((point / MOTHER_ROUTE_STEP).round())
+	var best := center
+	var best_distance := INF
+	for y in range(-4, 5):
+		for x in range(-4, 5):
+			var cell := center + Vector2i(x, y)
+			if not mother_route_grid.is_in_boundsv(cell):
+				continue
+			if mother_route_grid.is_point_solid(cell):
+				continue
+			var world_point := Vector2(cell) * MOTHER_ROUTE_STEP
+			var distance := point.distance_squared_to(world_point)
+			if distance < best_distance and _mother_segment_clear(point, world_point):
+				best = cell
+				best_distance = distance
+	if best_distance == INF:
+		return Vector2i(2147483647, 2147483647)
+	return best
+
+
+func _mother_route(target: Vector2) -> PackedVector2Array:
+	var origin := mother.global_position
+	if _mother_segment_clear(origin, target):
+		return PackedVector2Array([target])
+
+	if mother_route_grid == null:
+		_build_mother_route_grid()
+
+	var start_cell := _mother_grid_anchor(origin)
+	var end_cell := _mother_grid_anchor(target)
+	if not mother_route_grid.is_in_boundsv(start_cell) or not mother_route_grid.is_in_boundsv(end_cell):
+		return PackedVector2Array()
+
+	# Validate grid edges as swept body movements too. Thin colliders
+	# can lie between two otherwise free grid points.
+	for attempt in range(16):
+		var raw := mother_route_grid.get_point_path(start_cell, end_cell)
+		if raw.is_empty():
+			return PackedVector2Array()
+		raw.append(target)
+		var route := PackedVector2Array()
+		var cursor := origin
+		var index := 0
+		var invalid := false
+		while index < raw.size():
+			var next := raw.size() - 1
+			while next >= index and not _mother_segment_clear(cursor, raw[next]):
+				next -= 1
+			if next < index:
+				var blocked := Vector2i((raw[index] / MOTHER_ROUTE_STEP).round())
+				if blocked == start_cell or blocked == end_cell or not mother_route_grid.is_in_boundsv(blocked):
+					return PackedVector2Array()
+				mother_route_grid.set_point_solid(blocked, true)
+				invalid = true
+				break
+			cursor = raw[next]
+			route.append(cursor)
+			index = next + 1
+		if not invalid:
+			return route
+	return PackedVector2Array()
+
+
+func _walk_mother_collision_safe(target: Vector2, speed: float) -> bool:
+	mother_move_serial += 1
+	var serial := mother_move_serial
+	await PauseClock.next_physics(get_tree())
+	if not is_inside_tree() or serial != mother_move_serial or not is_instance_valid(mother):
+		return false
+
+	var safe_target := _mother_safe_marker(target)
+	if not _mother_walkable(safe_target):
+		Log_scene2_director.warning(["[SCENE 2] Mother target obstructed: ", target])
+		return false
+
+	# Replan if an obstruction appears after route construction.
+	for attempt in range(3):
+		var route := _mother_route(safe_target)
+		if route.is_empty():
+			break
+
+		var blocked := false
+		for waypoint in route:
+			WalkingAnimator.face_actor(mother, waypoint)
+			while mother.global_position.distance_to(waypoint) > 0.1:
+				if serial != mother_move_serial or not is_inside_tree():
+					return false
+				var remaining := waypoint - mother.global_position
+				var rate := speed * (6.0 if checkout_rush else 1.0)
+				var motion := remaining.limit_length(rate * get_physics_process_delta_time())
+				var collision := mother.move_and_collide(motion)
+				if collision != null:
+					# Never force the body through the obstruction.
+					mother_route_grid = null
+					blocked = true
+					break
+				await PauseClock.next_physics(get_tree())
+				if not is_inside_tree() or not is_instance_valid(mother) or serial != mother_move_serial:
+					return false
+			if blocked:
+				break
+
+		if not blocked:
+			mother.velocity = Vector2.ZERO
+			return true
+
+		await PauseClock.next_physics(get_tree())
+		if not is_inside_tree() or not is_instance_valid(mother) or serial != mother_move_serial:
+			return false
+
+	mother.velocity = Vector2.ZERO
+	Log_scene2_director.warning(["[SCENE 2] No collision-free route to ", target])
+	return false
+
+
 func _move_mother_to(
 	target: Marker2D,
 	speed_multiplier: float = 1.0
-) -> void:
+) -> bool:
 	if not is_instance_valid(mother):
-		return
-
-	var distance: float = mother.global_position.distance_to(
-		target.global_position
-	)
-
-	WalkingAnimator.face_actor(mother, target.global_position)
-	var tween := create_tween()
-	tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	active_mother_tween = tween
-
-	tween.tween_property(
-		mother,
-		"global_position",
+		return false
+	return await _walk_mother_collision_safe(
 		target.global_position,
-		maxf(
-			distance / (mother_speed * speed_multiplier),
-			0.01
-		)
-	).set_trans(Tween.TRANS_LINEAR)
-
-	if checkout_rush:
-		tween.set_speed_scale(6.0)
-
-	tween.finished.connect(_on_mother_move_finished)
-
-	await mother_move_resolved
-
-	if active_mother_tween == tween:
-		active_mother_tween = null
-
-
-func _on_mother_move_finished() -> void:
-	mother_move_resolved.emit()
+		mother_speed * speed_multiplier
+	)
 
 
 func _stop_mother_movement() -> void:
-	if active_mother_tween == null:
-		return
-
-	if active_mother_tween.is_running():
-		active_mother_tween.kill()
-		active_mother_tween = null
-
-		# Wartende Bewegungsfunktion freigeben.
-		mother_move_resolved.emit()
-
+	mother_move_serial += 1
+	if is_instance_valid(mother):
+		mother.velocity = Vector2.ZERO
 
 
 # Wird nach der Abgabe eines Items aufgerufen.
@@ -619,9 +739,9 @@ func _advance_level() -> void:
 	)
 
 	# Dialog 1: Reaktion auf das abgegebene Item.
-	await _say_shopping(
-		"scene2_level%d_intro" % next_level
-	)
+	if not level_intro_played:
+		await _say_shopping("scene2_level%d_intro" % next_level)
+		level_intro_played = true
 
 	if not is_inside_tree():
 		return
@@ -633,13 +753,17 @@ func _advance_level() -> void:
 	for i in range(best_path.size()):
 		var marker: Marker2D = markers[int(best_path[i])]
 
-		await _move_mother_to(marker, 3.5)
+		if not await _move_mother_to(marker, 3.5):
+			await _abort_level_route()
+			return
 
 		if not is_inside_tree():
 			return
 
 	# Gemeinsam zum Startpunkt des naechsten Levels.
-	await _move_mother_to(next_start, 3.5)
+	if not await _move_mother_to(next_start, 3.5):
+		await _abort_level_route()
+		return
 
 	if not is_inside_tree():
 		return
@@ -660,6 +784,7 @@ func _advance_level() -> void:
 		return
 
 	level_change_requested = false
+	level_intro_played = false
 
 	shopping_level_changed.emit(level)
 
@@ -671,6 +796,14 @@ func _advance_level() -> void:
 
 	Log_scene2_director.info(["[SCENE 2] Entered Level %d." % level])
 	
+
+
+func _abort_level_route() -> void:
+	_end_shopping_follow()
+	shopping_transition_active = false
+	ari.release_movement_lock(LEVEL_TRANSITION_LOCK)
+	Log_scene2_director.error(["[SCENE 2] Level transition blocked; retrying safely."])
+	await PauseClock.timer(get_tree(), 1.0).timeout
 
 
 func _start_scene() -> void:
@@ -723,6 +856,8 @@ func _start_scene() -> void:
 		return
 
 	room.add_child(mother)
+	# The child must not be able to trap the story NPC against a shelf.
+	mother.add_collision_exception_with(ari)
 	mother.global_position = prelude_start.global_position
 
 	# Aris urspruengliche Kollisionswerte sichern.
@@ -755,8 +890,13 @@ func _start_scene() -> void:
 	# Prelude: Mutter fuehrt Ari durch den Eingang.
 	shopping_transition_active = true
 
-	await _walk_prelude(prelude_end)
-	await _walk_prelude(level_start)
+	if not await _walk_prelude(prelude_end) or not await _walk_prelude(level_start):
+		Log_scene2_director.error(["[SCENE 2] Prelude route blocked."])
+		party_follow.stop_tracking()
+		ari.collision_layer = original_ari_collision_layer
+		ari.collision_mask = original_ari_collision_mask
+		ari.release_movement_lock(PRELUDE_LOCK)
+		return
 
 	if not is_inside_tree():
 		return
@@ -960,23 +1100,31 @@ func _run_checkout_route() -> void:
 	for id in best_route:
 		var marker: Marker2D = markers[int(id)]
 
-		await _move_mother_to(marker)
+		if not await _move_mother_to(marker):
+			checkout_started = false
+			return
 
 		if not is_inside_tree():
 			return
 
 	# Feste Route: 1 -> 2 -> 3.
-	await _move_mother_to(checkout_1, 1.25)
+	if not await _move_mother_to(checkout_1, 1.25):
+		checkout_started = false
+		return
 
 	if not is_inside_tree():
 		return
 
-	await _move_mother_to(checkout_2, 1.25)
+	if not await _move_mother_to(checkout_2, 1.25):
+		checkout_started = false
+		return
 
 	if not is_inside_tree():
 		return
 
-	await _move_mother_to(checkout_3, 1.25)
+	if not await _move_mother_to(checkout_3, 1.25):
+		checkout_started = false
+		return
 
 	if not is_inside_tree():
 		return
@@ -987,15 +1135,7 @@ func _run_checkout_route() -> void:
 	checkout_wait_reached.emit()
 	
 func rush_to_checkout() -> void:
-	if checkout_rush:
-		return
-
 	checkout_rush = true
-
-	if active_mother_tween != null:
-		if active_mother_tween.is_running():
-			active_mother_tween.set_speed_scale(6.0)
-
 	begin_checkout_route()
 	
 func _say_shopping(dialogue_id: String) -> void:
@@ -1122,6 +1262,7 @@ func _start_post_shopping() -> void:
 	previous_id = -1
 
 	room.add_child(mother)
+	mother.add_collision_exception_with(ari)
 	mother.global_position = start_marker.global_position
 	mother.collision_layer = 1
 	mother.collision_mask = 1

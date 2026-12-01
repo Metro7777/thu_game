@@ -91,6 +91,10 @@ var iv_voice: AudioStreamPlayer
 
 var dialogue_completed := false
 
+var cover_preview := false
+var view_top := 0.0
+var view_bottom := 240.0
+
 
 # ==========================================
 # INITIALIZATION / SUBSCENE
@@ -100,6 +104,10 @@ func _ready() -> void:
 	rng.randomize()
 
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	if cover_preview:
+		_setup_cover_preview()
+		return
 
 	ari = get_tree().get_first_node_in_group(
 		"player"
@@ -125,6 +133,26 @@ func _ready() -> void:
 		_on_subscene_started
 	)
 
+	queue_redraw()
+
+
+func _setup_cover_preview() -> void:
+	view_top = -78.0
+	view_bottom = 318.0
+	position = Vector2(-20, 78)
+	dawn = 1.0
+	skyline_progress = 1.0
+	_create_tree_variants()
+	_create_train()
+	_create_forest()
+	_create_skyline()
+	var train := get_node("FinaleTrain") as Sprite2D
+	train.position.y = view_bottom - 240.0
+	var title_layer := CanvasLayer.new()
+	title_layer.layer = 130
+	add_child(title_layer)
+	_create_title_group(title_layer, 280.0, 20.0)
+	running = true
 	queue_redraw()
 
 
@@ -378,7 +406,8 @@ func _process(delta: float) -> void:
 		return
 
 
-	_update_finale_progress(delta)
+	if not cover_preview:
+		_update_finale_progress(delta)
 
 	track_phase = fposmod(
 		track_phase + delta * travel_speed,
@@ -460,7 +489,7 @@ func _update_tree(index: int) -> void:
 
 	var y := lerpf(
 		spawn_y,
-		lerpf(340.0, horizon + 46.0, ground_approach),
+		lerpf(view_bottom + 100.0, horizon + 46.0, ground_approach),
 		perspective
 	)
 
@@ -483,7 +512,7 @@ func _update_tree(index: int) -> void:
 	tree.visible = (
 		x + size * 10.0 >= 0.0
 		and x - size * 10.0 <= 320.0
-		and y - size * 20.0 <= 240.0
+		and y - size * 20.0 <= view_bottom
 	)
 
 	var cutoff := tree_despawn_depths[index]
@@ -536,8 +565,8 @@ func _check_tree_despawn(index: int) -> void:
 	) * 6.0
 
 	var bottom_exit := (
-		(240.0 - spawn_y)
-		/ (340.0 - spawn_y)
+		(view_bottom - spawn_y)
+		/ (view_bottom + 100.0 - spawn_y)
 	)
 
 	var exit_progress := clampf(
@@ -661,9 +690,9 @@ func _draw_sky() -> void:
 		dawn
 	)
 
-	for y in range(int(horizon) + 30):
+	for y in range(int(view_top), int(horizon) + 30):
 		var factor := clampf(
-			float(y) / horizon,
+			(float(y) - view_top) / (horizon - view_top),
 			0.0,
 			1.0
 		)
@@ -758,8 +787,8 @@ func _draw_mountains() -> void:
 		Vector2(248, horizon - 22),
 		Vector2(281, horizon - 42),
 		Vector2(320, horizon - 18),
-		Vector2(320, 240),
-		Vector2(0, 240)
+		Vector2(320, view_bottom),
+		Vector2(0, view_bottom)
 	])
 
 	draw_colored_polygon(
@@ -779,8 +808,8 @@ func _draw_mountains() -> void:
 		Vector2(265, horizon - 12),
 		Vector2(293, horizon - 26),
 		Vector2(320, horizon - 13),
-		Vector2(320, 240),
-		Vector2(0, 240)
+		Vector2(320, view_bottom),
+		Vector2(0, view_bottom)
 	])
 
 	draw_colored_polygon(
@@ -821,8 +850,8 @@ func _draw_ground() -> void:
 			)
 		)
 
-	points.append(Vector2(320, 240))
-	points.append(Vector2(0, 240))
+	points.append(Vector2(320, view_bottom))
+	points.append(Vector2(0, view_bottom))
 
 	draw_colored_polygon(
 		points,
@@ -835,8 +864,8 @@ func _draw_tracks() -> void:
 	var ballast := PackedVector2Array([
 		Vector2(156, horizon),
 		Vector2(164, horizon),
-		Vector2(160 + 23.0 * rail_spread, 240),
-		Vector2(160 - 23.0 * rail_spread, 240)
+		Vector2(160 + 23.0 * rail_spread, view_bottom),
+		Vector2(160 - 23.0 * rail_spread, view_bottom)
 	])
 
 	draw_colored_polygon(
@@ -855,7 +884,7 @@ func _draw_tracks() -> void:
 
 		# Lower eye height compresses the ground's vertical projection,
 		# without pitching the view or moving the city/vanishing point.
-		var y := lerpf(horizon, 240.0, perspective)
+		var y := lerpf(horizon, view_bottom, perspective)
 		y = horizon + (y - horizon) * lerpf(1.0, 0.30, ground_approach)
 
 		var width := lerpf(
@@ -890,15 +919,15 @@ func _draw_tracks() -> void:
 	var left_rail := PackedVector2Array([
 		Vector2(159, horizon),
 		Vector2(161, horizon),
-		Vector2(160 - 9.0 * rail_spread, 240),
-		Vector2(160 - 12.0 * rail_spread, 240)
+		Vector2(160 - 9.0 * rail_spread, view_bottom),
+		Vector2(160 - 12.0 * rail_spread, view_bottom)
 	])
 
 	var right_rail := PackedVector2Array([
 		Vector2(159, horizon),
 		Vector2(161, horizon),
-		Vector2(160 + 12.0 * rail_spread, 240),
-		Vector2(160 + 9.0 * rail_spread, 240)
+		Vector2(160 + 12.0 * rail_spread, view_bottom),
+		Vector2(160 + 9.0 * rail_spread, view_bottom)
 	])
 
 	draw_colored_polygon(
@@ -1107,60 +1136,7 @@ func _run_finale_ending() -> void:
 
 	add_child(layer)
 
-	var title_group := Node2D.new()
-	title_group.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	layer.add_child(title_group)
-
-	# Use a local copy: crisp pixel glyphs without changing story dialogue.
-	var title_font: Font = DialogueWriter.DIALOGUE_FONT
-	var pixel_font := title_font.duplicate() as FontFile
-	if pixel_font != null:
-		pixel_font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-		pixel_font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
-		pixel_font.oversampling = 1.0
-		title_font = pixel_font
-
-	var title_size := 24
-
-	while (
-		title_size > 12
-		and title_font.get_string_size(
-			finale_title,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			-1,
-			title_size
-		).x > 308.0
-	):
-		title_size -= 1
-
-	var title := DialogueWriter.make_label(
-		finale_title,
-		Vector2(0, 20),
-		Vector2(320, 38),
-		title_size,
-		Color("#FFF7E5")
-	)
-
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	title.add_theme_font_override("font", title_font)
-
-	title_group.add_child(title)
-
-	var subtitle := DialogueWriter.make_label(
-		finale_subtitle,
-		Vector2(0, 49),
-		Vector2(320, 24),
-		18,
-		Color("#FFF7E5")
-	)
-
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	subtitle.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	subtitle.add_theme_font_override("font", title_font)
-	title_group.add_child(subtitle)
+	var title_group := _create_title_group(layer)
 
 	title_group.modulate.a = 0.0
 
@@ -1270,3 +1246,62 @@ func _log_finale(message: String) -> void:
 			message
 		]
 	)
+
+
+func _create_title_group(parent: Node, width: float = 320.0, top: float = 20.0) -> Node2D:
+	var title_group := Node2D.new()
+	title_group.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	parent.add_child(title_group)
+
+	# Use a local copy: crisp pixel glyphs without changing story dialogue.
+	var title_font: Font = DialogueWriter.DIALOGUE_FONT
+	var pixel_font := title_font.duplicate() as FontFile
+	if pixel_font != null:
+		pixel_font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+		pixel_font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+		pixel_font.oversampling = 1.0
+		title_font = pixel_font
+
+	var title_size := 24
+
+	while (
+		title_size > 12
+		and title_font.get_string_size(
+			finale_title,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			title_size
+		).x > width - 12.0
+	):
+		title_size -= 1
+
+	var title := DialogueWriter.make_label(
+		finale_title,
+		Vector2(0, top),
+		Vector2(width, 38),
+		title_size,
+		Color("#FFF7E5")
+	)
+
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	title.add_theme_font_override("font", title_font)
+
+	title_group.add_child(title)
+
+	var subtitle := DialogueWriter.make_label(
+		finale_subtitle,
+		Vector2(0, top + 29.0),
+		Vector2(width, 24),
+		18,
+		Color("#FFF7E5")
+	)
+
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	subtitle.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	subtitle.add_theme_font_override("font", title_font)
+	title_group.add_child(subtitle)
+
+	return title_group

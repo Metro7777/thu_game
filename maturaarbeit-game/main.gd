@@ -703,7 +703,7 @@ func _input(event: InputEvent) -> void:
 			if not key.shift_pressed:
 				return
 
-			_dev_start_zoomtest()
+			_dev_start_finale_cover()
 
 		KEY_0:
 			if not key.shift_pressed:
@@ -945,7 +945,7 @@ func _show_missing_room() -> void:
 	)
 
 
-func _dev_start_zoomtest() -> void:
+func _dev_start_finale_cover() -> void:
 	if not GameConfig.dev_mode:
 		return
 
@@ -958,21 +958,20 @@ func _dev_start_zoomtest() -> void:
 	if is_instance_valid(argument_battle_layer):
 		return
 
-	if has_node("ZoomTest"):
+	if has_node("FinaleCoverPreview"):
 		return
 
-	var zoom_script := load(
-		"res://objects/dev/zoom_test.gd"
+	var cover_script := load(
+		"res://objects/dev/finale_cover_preview.gd"
 	) as Script
 
-	if zoom_script == null:
-		push_warning("[ZOOMTEST] Script not found.")
+	if cover_script == null:
+		push_warning("[FINALE COVER] Script not found.")
 		return
 
-	var zoom_test := zoom_script.new() as CanvasLayer
-	zoom_test.name = "ZoomTest"
-
-	add_child(zoom_test)
+	var preview := cover_script.new() as CanvasLayer
+	preview.name = "FinaleCoverPreview"
+	add_child(preview)
 
 
 

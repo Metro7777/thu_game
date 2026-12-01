@@ -165,6 +165,9 @@ func _open_page(new_page: String) -> void:
 # ==========================================
 
 func _input(event: InputEvent) -> void:
+	if get_tree().get_first_node_in_group("finale_cover_preview") != null:
+		return
+
 	if not event is InputEventKey:
 		return
 

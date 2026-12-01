@@ -147,9 +147,9 @@ func _setup_cover_preview() -> void:
 	_create_forest()
 	_create_skyline()
 	var train := get_node("FinaleTrain") as Sprite2D
-	train.texture = preload("res://textures/credits/train_above.png")
+	train.texture = TRAIN
 	# Move the train up the rails, scaling with the perspective.
-	var train_bottom := view_bottom - 36.0
+	var train_bottom := view_bottom - 60.0
 	var train_scale := (train_bottom - horizon) / (view_bottom - horizon)
 	train.scale = Vector2.ONE * train_scale
 	train.position = Vector2(

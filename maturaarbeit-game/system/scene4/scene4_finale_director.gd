@@ -1108,9 +1108,18 @@ func _run_finale_ending() -> void:
 	add_child(layer)
 
 	var title_group := Node2D.new()
+	title_group.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	layer.add_child(title_group)
 
-	var title_font := DialogueWriter.DIALOGUE_FONT
+	# Use a local copy: crisp pixel glyphs without changing story dialogue.
+	var title_font: Font = DialogueWriter.DIALOGUE_FONT
+	var pixel_font := title_font.duplicate() as FontFile
+	if pixel_font != null:
+		pixel_font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+		pixel_font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+		pixel_font.oversampling = 1.0
+		title_font = pixel_font
+
 	var title_size := 24
 
 	while (
@@ -1134,9 +1143,8 @@ func _run_finale_ending() -> void:
 
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.add_theme_color_override("font_shadow_color", Color("#302238"))
-	title.add_theme_constant_override("shadow_offset_x", 2)
-	title.add_theme_constant_override("shadow_offset_y", 2)
+	title.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	title.add_theme_font_override("font", title_font)
 
 	title_group.add_child(title)
 
@@ -1150,9 +1158,8 @@ func _run_finale_ending() -> void:
 
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	subtitle.add_theme_color_override("font_shadow_color", Color("#302238"))
-	subtitle.add_theme_constant_override("shadow_offset_x", 2)
-	subtitle.add_theme_constant_override("shadow_offset_y", 2)
+	subtitle.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	subtitle.add_theme_font_override("font", title_font)
 	title_group.add_child(subtitle)
 
 	title_group.modulate.a = 0.0
@@ -1191,7 +1198,7 @@ func _run_finale_ending() -> void:
 	var update_descent := func(progress: float) -> void:
 		ground_approach = smoothstep(0.0, 0.72, progress)
 		depth.edge_y = 240.0 * (1.0 - smoothstep(0.52, 1.0, progress))
-		title_group.position.y = -82.0 * ground_approach
+		title_group.position.y = roundf(-82.0 * ground_approach)
 		title_group.modulate.a = 1.0 - smoothstep(0.0, 0.45, progress)
 		queue_redraw()
 

@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="A VOICE INSIDE ME"
-config/version="0.8.1b"
+config/version="0.8.1c"
 run/main_scene="uid://gw1s7cnll45c"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="uid://c1ijbctp26umf"

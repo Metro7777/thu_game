@@ -947,20 +947,20 @@ void fragment() {
 }
 """
 
-	var material := ShaderMaterial.new()
-	material.shader = shader
+	var boarding_material := ShaderMaterial.new()
+	boarding_material.shader = shader
 
-	material.set_shader_parameter(
+	boarding_material.set_shader_parameter(
 		"cabin_color",
 		interior_color
 	)
 
-	material.set_shader_parameter(
+	boarding_material.set_shader_parameter(
 		"darkness",
 		0.0
 	)
 
-	sprite.material = material
+	sprite.material = boarding_material
 
 	ari.set(
 		"facing_direction",
@@ -975,7 +975,7 @@ void fragment() {
 
 	await _walk_boarding_to(
 		alignment_target,
-		material,
+		boarding_material,
 		entrance.y
 	)
 
@@ -987,11 +987,11 @@ void fragment() {
 
 	await _walk_boarding_to(
 		inside_target,
-		material,
+		boarding_material,
 		entrance.y
 	)
 
-	material.set_shader_parameter(
+	boarding_material.set_shader_parameter(
 		"darkness",
 		1.0
 	)
@@ -1011,7 +1011,7 @@ void fragment() {
 	
 func _walk_boarding_to(
 	target: Vector2,
-	material: ShaderMaterial,
+	boarding_material: ShaderMaterial,
 	entrance_y: float
 ) -> void:
 	var cursor := ari.global_position
@@ -1037,7 +1037,7 @@ func _walk_boarding_to(
 			1.0
 		)
 
-		material.set_shader_parameter(
+		boarding_material.set_shader_parameter(
 			"darkness",
 			darkness
 		)

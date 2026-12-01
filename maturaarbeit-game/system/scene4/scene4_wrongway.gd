@@ -782,15 +782,15 @@ void fragment() {
 }
 """
 
-	var material := ShaderMaterial.new()
-	material.shader = shader
+	var station_light_material := ShaderMaterial.new()
+	station_light_material.shader = shader
 
-	material.set_shader_parameter(
+	station_light_material.set_shader_parameter(
 		"flash_amount",
 		0.0
 	)
 
-	light.material = material
+	light.material = station_light_material
 
 	bahnhof.add_child(light)
 
@@ -857,9 +857,9 @@ func _process(_delta: float) -> void:
 		if not is_instance_valid(light):
 			return
 
-		var material := light.material as ShaderMaterial
+		var station_light_material := light.material as ShaderMaterial
 
-		if material == null:
+		if station_light_material == null:
 			return
 
 		station_loading = true
@@ -871,7 +871,7 @@ func _process(_delta: float) -> void:
 
 		main.call_deferred(
 			"enter_scene4_station",
-			material
+			station_light_material
 		)
 
 

@@ -64,24 +64,28 @@ position = Vector2(419, 160)
 [node name="default" type="Marker2D" parent="SpawnPoints" unique_id=1407609580]
 
 [node name="CameraWall" parent="." unique_id=971949931 instance=ExtResource("3_fthnw")]
+visible = false
 
 [node name="WallShape" parent="CameraWall" index="0" unique_id=624585936]
 position = Vector2(-415, -23)
 shape = SubResource("RectangleShape2D_skpjl")
 
 [node name="CameraWall2" parent="." unique_id=900103746 instance=ExtResource("3_fthnw")]
+visible = false
 
 [node name="WallShape" parent="CameraWall2" index="0" unique_id=624585936]
 position = Vector2(127, -200)
 shape = SubResource("RectangleShape2D_fthnw")
 
 [node name="CameraWall4" parent="." unique_id=593744807 instance=ExtResource("3_fthnw")]
+visible = false
 
 [node name="WallShape" parent="CameraWall4" index="0" unique_id=624585936]
 position = Vector2(560, 18)
 shape = SubResource("RectangleShape2D_3k83x")
 
 [node name="CameraWall5" parent="." unique_id=809368272 instance=ExtResource("3_fthnw")]
+visible = false
 
 [node name="WallShape" parent="CameraWall5" index="0" unique_id=624585936]
 position = Vector2(113.25, 239)

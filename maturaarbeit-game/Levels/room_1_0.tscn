@@ -424,6 +424,7 @@ script = ExtResource("15_px8up")
 script = ExtResource("16_7i8ru")
 
 [node name="NavigationRegion2D" type="NavigationRegion2D" parent="." unique_id=262902182]
+visible = false
 navigation_polygon = SubResource("NavigationPolygon_l0cr5")
 metadata/_edit_lock_ = true
 

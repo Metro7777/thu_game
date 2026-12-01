@@ -16,6 +16,7 @@
 [ext_resource type="Texture2D" uid="uid://doobqa6ypyeuc" path="res://textures/buildings/twowindowhouse.png" id="13_7fbyf"]
 [ext_resource type="Script" uid="uid://blv3km4vj4kyo" path="res://system/scene4/environment/scene4_rain.gd" id="14_yx1mg"]
 [ext_resource type="Script" uid="uid://d3fs08g5js8me" path="res://system/scene4/environment/scene4_puddle.gd" id="15_l0sc6"]
+[ext_resource type="PackedScene" uid="uid://co4yjhkfi3pbn" path="res://system/scene1/environment/PalmTree.tscn" id="17_2168p"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_swp61"]
 texture = ExtResource("1_ifihd")
@@ -288,6 +289,10 @@ texture = ExtResource("13_7fbyf")
 position = Vector2(-360, 490)
 texture = ExtResource("9_3h0gg")
 
+[node name="Randombuildingtop11" type="Sprite2D" parent="." unique_id=1272587825]
+position = Vector2(-840, -820)
+texture = ExtResource("9_3h0gg")
+
 [node name="DoorBlocker" type="StaticBody2D" parent="." unique_id=339101593]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="DoorBlocker" unique_id=13330594]
@@ -447,5 +452,9 @@ puddle_size = Vector2i(46, 22)
 position = Vector2(386.27417, -563.16077)
 script = ExtResource("15_l0sc6")
 puddle_size = Vector2i(46, 22)
+
+[node name="PalmTree" parent="." unique_id=463888515 instance=ExtResource("17_2168p")]
+texture_filter = 1
+position = Vector2(-810, -320)
 
 [editable path="CameraWalls/CameraWall"]

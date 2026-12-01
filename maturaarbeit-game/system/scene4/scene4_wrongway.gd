@@ -1,6 +1,8 @@
 
 extends Node2D
 
+const Log_scene4_wrongway = preload("res://system/game_log.gd")
+
 const LOCK := &"scene4_wrongway"
 const STATION_PATH := "res://Levels/room_4_1.tscn"
 
@@ -77,7 +79,7 @@ func _ready() -> void:
 	) as DialogueBox
 
 	if ari == null or dialogue_box == null:
-		push_error("[WRONGWAY] Ari or DialogueBox missing.")
+		Log_scene4_wrongway.error(["[WRONGWAY] Ari or DialogueBox missing."])
 		return
 
 	# Bestehende IV-Stimme.
@@ -101,7 +103,7 @@ func _ready() -> void:
 				_on_wrongway_entered.bind(area)
 			)
 
-			print("[WRONGWAY] Registered: ", area.name)
+			Log_scene4_wrongway.info(["[WRONGWAY] Registered: ", area.name])
 	_setup_scene4()
 
 
@@ -146,12 +148,12 @@ func _on_wrongway_entered(
 
 	ari.call("request_movement_lock", LOCK)
 
-	print(
+	Log_scene4_wrongway.info([
 		"[WRONGWAY] ",
 		area.name,
 		" | Attempt ",
 		count
-	)
+	])
 
 	call_deferred(
 		"_handle_wrongway",
@@ -532,7 +534,7 @@ func _setup_scene4() -> void:
 	if is_instance_valid(bahnhof):
 		_create_station_light()
 	else:
-		push_warning("[SCENE 4] Bahnhof waypoint missing.")
+		Log_scene4_wrongway.warning(["[SCENE 4] Bahnhof waypoint missing."])
 
 	if is_instance_valid(engeweg_unten):
 		engeweg_unten.body_entered.connect(
@@ -588,7 +590,7 @@ func _resolve_alley() -> void:
 
 	busy = false
 
-	print("[GASSE] Resolved. Lower trigger disabled.")
+	Log_scene4_wrongway.info(["[GASSE] Resolved. Lower trigger disabled."])
 
 
 func _on_subscene_start_requested(
@@ -685,7 +687,7 @@ func _scene4_intro() -> void:
 	busy = false
 	scene4_ready = true
 
-	print("[SCENE 4] Intro finished.")
+	Log_scene4_wrongway.info(["[SCENE 4] Intro finished."])
 
 # ==========================================
 # STATION LIGHT
@@ -792,7 +794,7 @@ void fragment() {
 
 	bahnhof.add_child(light)
 
-	print("[SCENE 4] Pixelated station light created.")
+	Log_scene4_wrongway.info(["[SCENE 4] Pixelated station light created."])
 
 
 # ==========================================
@@ -901,7 +903,7 @@ func _on_engeweg_entered(body: Node2D) -> void:
 		return
 
 	if not is_instance_valid(deckung):
-		push_warning("[SCENE 4] Deckung waypoint missing.")
+		Log_scene4_wrongway.warning(["[SCENE 4] Deckung waypoint missing."])
 		return
 
 	busy = true
@@ -915,12 +917,12 @@ func _on_engeweg_entered(body: Node2D) -> void:
 
 	ari.call("request_movement_lock", LOCK)
 
-	print(
+	Log_scene4_wrongway.info([
 		"[GASSE] Attempt ",
 		gasse_attempts,
 		" | gassemeiden = ",
 		gassemeiden
-	)
+	])
 
 	call_deferred("_handle_alley", direction)
 
@@ -955,7 +957,7 @@ func _handle_alley(direction: Vector2) -> void:
 
 		gassemeiden = 1
 
-		print("[GASSE] gassemeiden = 1")
+		Log_scene4_wrongway.info(["[GASSE] gassemeiden = 1"])
 
 	elif gasse_attempts == 2:
 
@@ -1100,9 +1102,9 @@ func _move_ari_to(
 		var collision := ari.move_and_collide(step)
 
 		if collision != null:
-			push_warning(
+			Log_scene4_wrongway.warning([
 				"[SCENE 4] Automatic movement obstructed."
-			)
+			])
 
 			# Nur beim Verstecken notfalls direkt
 			# auf den sicheren Marker versetzen.

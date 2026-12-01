@@ -1,5 +1,7 @@
 extends Area2D
 
+const GameLog = preload("res://system/game_log.gd")
+
 @export_file("*.tscn") var target_room_path: String
 @export var target_spawn: StringName = &"default"
 
@@ -11,7 +13,7 @@ func _ready() -> void:
 		queue_free()
 		return
 
-	print("[DevRoomSwitcher] Ready")
+	GameLog.info(["[DevRoomSwitcher] Ready"])
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -19,16 +21,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed("interact"):
-		print("[DevRoomSwitcher] interact erkannt")
+		GameLog.info(["[DevRoomSwitcher] interact erkannt"])
 
 		var level_loader := get_tree().get_first_node_in_group("level_loader")
 
 		if level_loader == null:
-			push_error("[DevRoomSwitcher] LevelLoader nicht gefunden")
+			GameLog.error(["[DevRoomSwitcher] LevelLoader nicht gefunden"])
 			return
 
 		if target_room_path.is_empty():
-			push_error("[DevRoomSwitcher] Kein Target Room gesetzt")
+			GameLog.error(["[DevRoomSwitcher] Kein Target Room gesetzt"])
 			return
 
 		level_loader.load_room_from_path(target_room_path, target_spawn)
@@ -36,11 +38,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	print("[DevRoomSwitcher] Body entered: ", body.name)
+	GameLog.info(["[DevRoomSwitcher] Body entered: ", body.name])
 
 	if body.is_in_group("player"):
 		player_in_range = true
-		print("[DevRoomSwitcher] Ari ist in Reichweite")
+		GameLog.info(["[DevRoomSwitcher] Ari ist in Reichweite"])
 
 
 func _on_body_exited(body: Node2D) -> void:

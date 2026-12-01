@@ -1,5 +1,7 @@
 extends TileMapLayer
 
+const Log_scene4_ground_collision = preload("res://system/game_log.gd")
+
 
 func _ready() -> void:
 	_generate_boundary_collisions()
@@ -46,8 +48,8 @@ func _generate_boundary_collisions() -> void:
 
 	add_child(body)
 
-	print(
+	Log_scene4_ground_collision.info([
 		"[SCENE 4] Generated ",
 		wall_cells.size(),
 		" boundary collisions."
-	)
+	])

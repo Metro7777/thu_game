@@ -1,5 +1,7 @@
 extends Node2D
 
+const GameLog = preload("res://system/game_log.gd")
+
 signal subscene_start_requested(subscene_id: String)
 signal subscene_terminated(subscene_id: String)
 signal scene3_requested
@@ -175,9 +177,9 @@ func _start_name_intro() -> void:
 	) as PackedScene
 
 	if kindergarten == null:
-		push_error(
+		GameLog.error([
 			"[INTRO] Kindergarten could not be loaded."
-		)
+		])
 		return
 
 	# subscene_transitioning ist weiterhin true.
@@ -245,7 +247,7 @@ func _start_dev_room_from_intro(
 	) as PackedScene
 
 	if dev_room == null:
-		push_error("[DEV] Dev Room not found.")
+		GameLog.error(["[DEV] Dev Room not found."])
 
 		intro.queue_free()
 
@@ -316,8 +318,8 @@ func finish_scene3_transition(
 
 	subscene_transitioning = false
 
-	print("[SCENE 3.5] Finished.")
-	print("[SCENE 4] Entered.")
+	GameLog.info(["[SCENE 3.5] Finished."])
+	GameLog.info(["[SCENE 4] Entered."])
 	
 	active_subscene_id = "bye_home"
 
@@ -335,7 +337,7 @@ func enter_scene4_station(
 	) as PackedScene
 
 	if station == null:
-		push_error("[SCENE 4] Station could not be loaded.")
+		GameLog.error(["[SCENE 4] Station could not be loaded."])
 
 		ari.release_movement_lock(
 			&"scene4_wrongway"
@@ -424,7 +426,7 @@ func enter_scene4_station(
 
 	subscene_start_requested.emit("station")
 
-	print("[SCENE 4] Station entered.")
+	GameLog.info(["[SCENE 4] Station entered."])
 
 
 func enter_scene4_finale(
@@ -439,10 +441,7 @@ func enter_scene4_finale(
 	) as PackedScene
 
 	if finale == null:
-		push_error(
-			"[%s] [FINALE] Room could not be loaded."
-			% Time.get_time_string_from_system()
-		)
+		GameLog.error(["[FINALE] Room could not be loaded."])
 
 		black_layer.queue_free()
 		return
@@ -522,10 +521,10 @@ func start_subscene(subscene_id: String) -> void:
 			break
 
 	if not valid:
-		push_warning(
+		GameLog.warning([
 			"[SUBSCENE] Invalid subscene: %s"
 			% subscene_id
-		)
+		])
 		return
 
 	subscene_transitioning = true
@@ -573,10 +572,10 @@ func terminate_subscene(subscene_id: String) -> void:
 		return
 
 	if active_subscene_id != subscene_id:
-		push_warning(
+		GameLog.warning([
 			"[SUBSCENE] Cannot terminate inactive subscene: %s"
 			% subscene_id
-		)
+		])
 		return
 
 	subscene_transitioning = true
@@ -612,23 +611,23 @@ func _reset_current_room() -> bool:
 	var room: Node2D = level_loader.current_room
 
 	if not is_instance_valid(room):
-		push_warning("[SUBSCENE] No room to reset.")
+		GameLog.warning(["[SUBSCENE] No room to reset."])
 		return false
 
 
 	var room_path: String = room.scene_file_path
 
 	if room_path.is_empty():
-		push_error("[SUBSCENE] Room has no scene file path.")
+		GameLog.error(["[SUBSCENE] Room has no scene file path."])
 		return false
 
 	var room_scene := load(room_path) as PackedScene
 
 	if room_scene == null:
-		push_error(
+		GameLog.error([
 			"[SUBSCENE] Cannot reload room: %s"
 			% room_path
-		)
+		])
 		return false
 
 	_log_subscene("Resetting room: %s" % room.name)
@@ -645,7 +644,7 @@ func _reset_current_room() -> bool:
 	)
 
 	if not is_instance_valid(level_loader.current_room):
-		push_error("[SUBSCENE] Room reset failed.")
+		GameLog.error(["[SUBSCENE] Room reset failed."])
 		return false
 
 	_log_subscene("Reset completed.")
@@ -742,7 +741,7 @@ func _dev_show_subscene_menu() -> void:
 		return
 
 	if subscenes.size() > 4:
-		push_error("[SUBSCENE] Maximum of 4 subscenes exceeded.")
+		GameLog.error(["[SUBSCENE] Maximum of 4 subscenes exceeded."])
 		return
 
 	var options: Array[String] = []
@@ -906,9 +905,9 @@ func _dev_select_room_variant(
 	var packets: Array[Dictionary] = []
 
 	if variants.size() > 4:
-		push_warning(
+		GameLog.warning([
 			"[DEV] More than four room variants."
-		)
+		])
 		return
 
 	for variant in variants:
@@ -938,7 +937,7 @@ func _dev_select_room_variant(
 
 
 func _show_missing_room() -> void:
-	print("[DEV] Room does not exist.")
+	GameLog.info(["[DEV] Room does not exist."])
 
 	dialogue_box.start_dialogue(
 		"dev_room_missing"
@@ -966,7 +965,7 @@ func _dev_start_finale_cover() -> void:
 	) as Script
 
 	if cover_script == null:
-		push_warning("[FINALE COVER] Script not found.")
+		GameLog.warning(["[FINALE COVER] Script not found."])
 		return
 
 	var preview := cover_script.new() as CanvasLayer
@@ -1037,10 +1036,10 @@ func receive_choice_packet(packet: Dictionary) -> void:
 			call_deferred("_dev_start_electronics")
 
 		_:
-			push_warning(
+			GameLog.warning([
 				"[DEV] Unknown action: %s"
 				% action
-			)
+			])
 
 
 
@@ -1117,7 +1116,7 @@ func _dev_start_argument_battle(
 			opening_argument_id
 		)
 
-	print("[BATTLE] Started: ", opponent_id)
+	GameLog.info(["[BATTLE] Started: ", opponent_id])
 
 
 func start_story_mother_battle(
@@ -1167,9 +1166,9 @@ func _on_argument_battle_finished(
 		else:
 			scene3_requested.emit()
 
-			push_warning(
+			GameLog.warning([
 				"[STORY] Scene 3 room not assigned yet."
-			)
+			])
 
 		# Langsames Einblenden des nächsten Rooms.
 		var tween := create_tween()
@@ -1194,7 +1193,7 @@ func _dev_end_argument_battle() -> void:
 
 	argument_battle_layer = null
 
-	print("[BATTLE] Returned to game.")
+	GameLog.info(["[BATTLE] Returned to game."])
 
 
 
@@ -1235,7 +1234,7 @@ func _open_electronics(
 	var minigame := scene.instantiate()
 
 	if not minigame.has_signal("finished"):
-		push_error("[ELEC] Minigame script missing.")
+		GameLog.error(["[ELEC] Minigame script missing."])
 		minigame.free()
 		return false
 
@@ -1258,7 +1257,7 @@ func _open_electronics(
 	)
 	electronics_layer.add_child(minigame)
 
-	print("[ELEC] Minigame started.")
+	GameLog.info(["[ELEC] Minigame started."])
 
 	return true
 
@@ -1286,7 +1285,7 @@ func _close_electronics(completed: bool) -> void:
 
 	electronics_closed.emit(completed)
 
-	print("[ELEC] Returned to game.")
+	GameLog.info(["[ELEC] Returned to game."])
 
 
 
@@ -1296,9 +1295,4 @@ func _close_electronics(completed: bool) -> void:
 # ==========================================
 
 func _log_subscene(message: String) -> void:
-	var timestamp := Time.get_time_string_from_system()
-
-	print(
-		"[%s] [SUBSCENE] %s"
-		% [timestamp, message]
-	)
+	GameLog.info(["[SUBSCENE] ", message])

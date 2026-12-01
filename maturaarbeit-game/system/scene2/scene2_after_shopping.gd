@@ -2,6 +2,8 @@
 class_name Scene2AfterShopping
 extends Node
 
+const Log_scene2_after_shopping = preload("res://system/game_log.gd")
+
 signal answer_selected(index: int)
 
 signal pre_bossfight_triggered
@@ -66,7 +68,7 @@ func setup(
 	)
 
 	if dialogue_box == null or choice_manager == null:
-		push_error("[SCENE 2] Dialogue or ChoiceManager missing.")
+		Log_scene2_after_shopping.error(["[SCENE 2] Dialogue or ChoiceManager missing."])
 		return
 
 	choice_manager.register_receiver(
@@ -140,7 +142,7 @@ func request_ice_tea_preboss() -> void:
 	arm_pre_bossfight()
 
 func _run_story() -> void:
-	print("[SCENE 2] Post-shopping story started.")
+	Log_scene2_after_shopping.info(["[SCENE 2] Post-shopping story started."])
 
 	await _say("scene2_mother_finished")
 
@@ -247,7 +249,7 @@ func _indifference_moment() -> void:
 		Stats.fatalism += 2.0
 		Stats.apathy += 2.0
 
-		print("[SCENE 2] Fatalism +2, Apathy +2.")
+		Log_scene2_after_shopping.info(["[SCENE 2] Fatalism +2, Apathy +2."])
 
 	await _say("scene2_its_fine")
 
@@ -255,7 +257,7 @@ func _indifference_moment() -> void:
 func _on_checkout_wait_reached() -> void:
 	mother_at_checkout = true
 
-	print("[SCENE 2] Mother waiting at Checkout/3.")
+	Log_scene2_after_shopping.info(["[SCENE 2] Mother waiting at Checkout/3."])
 
 	arm_pre_bossfight()
 
@@ -334,7 +336,7 @@ func _check_pre_bossfight_trigger() -> void:
 
 	pre_bossfight_started = true
 
-	print("[SCENE 2] Pre-Bossfight conditions fulfilled!")
+	Log_scene2_after_shopping.info(["[SCENE 2] Pre-Bossfight conditions fulfilled!"])
 
 	pre_bossfight_triggered.emit()
 
@@ -444,7 +446,7 @@ func begin_ice_tea_focus(
 	)
 
 	if center == null or original_camera == null:
-		push_error("[SCENE 2] Camera center or Ari camera missing.")
+		Log_scene2_after_shopping.error(["[SCENE 2] Camera center or Ari camera missing."])
 		return
 
 	focus_camera = Camera2D.new()
@@ -480,7 +482,7 @@ func begin_ice_tea_focus(
 		max_position.x <= min_position.x
 		or max_position.y <= min_position.y
 	):
-		push_error("[SCENE 2] Camera bounds too small.")
+		Log_scene2_after_shopping.error(["[SCENE 2] Camera bounds too small."])
 		end_ice_tea_focus()
 		return
 
@@ -491,7 +493,7 @@ func begin_ice_tea_focus(
 
 	ari.call("set_screen_bounds", movement_area)
 
-	print("[SCENE 2] Ice Tea camera locked.")
+	Log_scene2_after_shopping.info(["[SCENE 2] Ice Tea camera locked."])
 
 
 func end_ice_tea_focus() -> void:
@@ -506,7 +508,7 @@ func end_ice_tea_focus() -> void:
 
 	focus_camera = null
 
-	print("[SCENE 2] Ice Tea camera released.")
+	Log_scene2_after_shopping.info(["[SCENE 2] Ice Tea camera released."])
 
 
 func _exit_tree() -> void:
@@ -532,7 +534,7 @@ func _run_pre_bossfight() -> void:
 	if dialogue_box.active:
 		return
 
-	print("[SCENE 2] Pre-Bossfight dialogue started!")
+	Log_scene2_after_shopping.info(["[SCENE 2] Pre-Bossfight dialogue started!"])
 
 	ari.request_movement_lock(PRE_BOSS_LOCK)
 
@@ -586,10 +588,10 @@ func _finish_pre_bossfight(accusation: String) -> void:
 	if not is_inside_tree():
 		return
 
-	print(
+	Log_scene2_after_shopping.info([
 		"[SCENE 2] Starting mother battle: %s"
 		% accusation
-	)
+	])
 	
 	end_ice_tea_focus()
 

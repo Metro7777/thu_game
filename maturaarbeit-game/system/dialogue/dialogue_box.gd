@@ -1,6 +1,8 @@
 class_name DialogueBox
 extends CanvasLayer
 
+const Log_dialogue_box = preload("res://system/game_log.gd")
+
 signal movement_lock_requested(source: StringName)
 signal movement_lock_released(source: StringName)
 
@@ -52,9 +54,9 @@ func _register_choice_receiver() -> void:
 	)
 
 	if choice_manager == null:
-		push_warning(
+		Log_dialogue_box.warning([
 			"[DialogueBox] ChoiceManager not found."
-		)
+		])
 		return
 
 	choice_manager.register_receiver(
@@ -156,15 +158,15 @@ func start_runtime_choices(
 		return
 
 	if options.size() < 2 or options.size() > 4:
-		push_warning(
+		Log_dialogue_box.warning([
 			"[DialogueBox] Runtime choices require 2 to 4 options."
-		)
+		])
 		return
 
 	if options.size() != packets.size():
-		push_warning(
+		Log_dialogue_box.warning([
 			"[DialogueBox] Options and packets count mismatch."
-		)
+		])
 		return
 
 	runtime_choice_active = true
@@ -341,18 +343,18 @@ func receive_choice_packet(
 			)
 
 			if dialogue_id.is_empty():
-				push_warning(
+				Log_dialogue_box.warning([
 					"[DialogueBox] start_dialogue packet has no dialogue_id."
-				)
+				])
 				return
 
 			pending_dialogue_id = dialogue_id
 
 		_:
-			push_warning(
+			Log_dialogue_box.warning([
 				"[DialogueBox] Unknown choice action: %s"
 				% action
-			)
+			])
 
 
 func _on_writer_choice_selected(
@@ -362,9 +364,9 @@ func _on_writer_choice_selected(
 ) -> void:
 
 	if choice_manager == null:
-		push_warning(
+		Log_dialogue_box.warning([
 			"[DialogueBox] ChoiceManager not found."
-		)
+		])
 		return
 
 	# Dynamische Choices direkt als Pakete weiterleiten.
@@ -393,10 +395,10 @@ func _on_writer_choice_selected(
 	)
 
 	if choice_id.is_empty():
-		push_warning(
+		Log_dialogue_box.warning([
 			"[DialogueBox] Missing choice ID for dialogue '%s', set %d."
 			% [current_dialogue_id, choice_set]
-		)
+		])
 		return
 
 	choice_manager.submit_choice(

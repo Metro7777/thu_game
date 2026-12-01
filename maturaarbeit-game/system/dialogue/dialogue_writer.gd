@@ -1,6 +1,8 @@
 class_name DialogueWriter
 extends Node2D
 
+const Log_dialogue_writer = preload("res://system/game_log.gd")
+
 signal finished
 
 signal message_started(message_index: int)
@@ -310,7 +312,7 @@ func _reveal_until_halt() -> void:
 		safety += 1
 
 		if safety > 10_000:
-			push_error("[DialogueWriter] Safety limit reached while skipping.")
+			Log_dialogue_writer.error(["[DialogueWriter] Safety limit reached while skipping."])
 			break
 
 	suppress_text_sound = false
@@ -349,10 +351,10 @@ func _execute_command(
 
 			elif argument.begins_with("#"):
 				if not Color.html_is_valid(argument):
-					push_warning(
+					Log_dialogue_writer.warning([
 						"[DialogueWriter] Invalid hex color: %s"
 						% argument
-					)
+					])
 				else:
 					current_color = Color.html(argument)
 
@@ -373,10 +375,10 @@ func _execute_command(
 				sound_id < 0
 				or sound_id >= one_shot_sounds.size()
 			):
-				push_warning(
+				Log_dialogue_writer.warning([
 					"[DialogueWriter] Missing one-shot sound ID: %d"
 					% sound_id
-				)
+				])
 			else:
 				var sound := one_shot_sounds[sound_id]
 
@@ -403,9 +405,9 @@ func _execute_command(
 				)
 			):
 
-				push_warning(
+				Log_dialogue_writer.warning([
 					"[DialogueWriter] Dialogue choices support only 2 to 4 options."
-				)
+				])
 				return false
 
 			if not _start_choice(option_count):
@@ -426,9 +428,9 @@ func _apply_text_type(type_code: String) -> void:
 	)
 
 	if not bool(preset["valid"]):
-		push_warning(
+		Log_dialogue_writer.warning([
 			"[DialogueWriter] Unknown text type: %s" % type_code
-		)
+		])
 		return
 
 	current_text_type = type_code
@@ -651,16 +653,16 @@ func center_page_vertically(
 
 func _start_choice(option_count: int) -> bool:
 	if option_count >= 3 and _has_visible_text():
-		push_warning(
+		Log_dialogue_writer.warning([
 			"[DialogueWriter] \\C3 and \\C4 must use their own message."
-		)
+		])
 		return false
 
 	if choice_set_no >= choice_sets.size():
-		push_warning(
+		Log_dialogue_writer.warning([
 			"[DialogueWriter] Missing choice set for \\C%d."
 			% option_count
-		)
+		])
 		return false
 		
 	var choice_data: Dictionary = choice_sets[
@@ -677,14 +679,14 @@ func _start_choice(option_count: int) -> bool:
 		options.append(String(option))
 
 	if options.size() != option_count:
-		push_warning(
+		Log_dialogue_writer.warning([
 			"[DialogueWriter] \\C%d expected %d options, received %d."
 			% [
 				option_count,
 				option_count,
 				options.size()
 			]
-		)
+		])
 		return false
 
 	if not dialogue_choice.start(options):

@@ -1,5 +1,7 @@
 extends Node
 
+const GameLog = preload("res://system/game_log.gd")
+
 @export var room_container: Node2D
 @export var player: CharacterBody2D
 @export var starting_room: PackedScene
@@ -14,7 +16,7 @@ func _ready() -> void:
 		return
 
 	if starting_room == null:
-		push_error("[LevelLoader] No starting room assigned.")
+		GameLog.error(["[LevelLoader] No starting room assigned."])
 		return
 
 	# Erst alle übrigen Main-Nodes initialisieren.
@@ -27,7 +29,7 @@ func _ready() -> void:
 
 func load_room(room_scene: PackedScene, spawn_id: StringName = &"") -> void:
 	if room_scene == null:
-		push_error("[LevelLoader] Cannot load a null room.")
+		GameLog.error(["[LevelLoader] Cannot load a null room."])
 		return
 
 	if is_instance_valid(current_room):
@@ -37,7 +39,7 @@ func load_room(room_scene: PackedScene, spawn_id: StringName = &"") -> void:
 	var instance := room_scene.instantiate()
 
 	if not instance is Node2D:
-		push_error("[LevelLoader] Room root must inherit Node2D.")
+		GameLog.error(["[LevelLoader] Room root must inherit Node2D."])
 		instance.queue_free()
 		return
 		
@@ -63,33 +65,33 @@ func load_room(room_scene: PackedScene, spawn_id: StringName = &"") -> void:
 	if not spawn_id.is_empty():
 		move_player_to_spawn(spawn_id)
 
-	print("[LevelLoader] Loaded room: ", current_room.name)
+	GameLog.info(["[LevelLoader] Loaded room: ", current_room.name])
 
 
 func move_player_to_spawn(spawn_id: StringName) -> void:
 	if player == null:
-		push_error("[LevelLoader] Player not assigned.")
+		GameLog.error(["[LevelLoader] Player not assigned."])
 		return
 
 	var spawn_path := NodePath("SpawnPoints/" + String(spawn_id))
 	var spawn := current_room.get_node_or_null(spawn_path) as Marker2D
 
 	if spawn == null:
-		push_error(
+		GameLog.error([
 			'[LevelLoader] Spawn point "%s" not found in room "%s".'
 			% [spawn_id, current_room.name]
-		)
+		])
 		return
 
 	player.global_position = spawn.global_position
 
-	print("[LevelLoader] Player moved to spawn: ", spawn_id)
+	GameLog.info(["[LevelLoader] Player moved to spawn: ", spawn_id])
 	
 func load_room_from_path(room_path: String, spawn_id: StringName = &"") -> void:
 	var room_scene := load(room_path) as PackedScene
 
 	if room_scene == null:
-		push_error("[LevelLoader] Could not load room: " + room_path)
+		GameLog.error(["[LevelLoader] Could not load room: " + room_path])
 		return
 
 	await load_room(room_scene, spawn_id)
@@ -109,7 +111,7 @@ func transition_to_room(
 		return
 
 	if room_scene == null:
-		push_error("[LevelLoader] Transition room missing.")
+		GameLog.error(["[LevelLoader] Transition room missing."])
 		return
 
 	room_transition_running = true

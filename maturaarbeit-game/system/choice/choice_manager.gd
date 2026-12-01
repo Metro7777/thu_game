@@ -1,6 +1,8 @@
 class_name ChoiceManager
 extends Node
 
+const Log_choice_manager = preload("res://system/game_log.gd")
+
 
 signal packet_sent(packet: Dictionary)
 signal packet_delivered(packet: Dictionary)
@@ -24,22 +26,22 @@ func register_receiver(
 	receiver: Node
 ) -> void:
 	if address.is_empty():
-		push_warning(
+		Log_choice_manager.warning([
 			"[ChoiceManager] Cannot register an empty address."
-		)
+		])
 		return
 
 	if not is_instance_valid(receiver):
-		push_warning(
+		Log_choice_manager.warning([
 			"[ChoiceManager] Cannot register an invalid receiver."
-		)
+		])
 		return
 
 	if receivers.has(address):
-		push_warning(
+		Log_choice_manager.warning([
 			"[ChoiceManager] Address already registered: %s"
 			% address
-		)
+		])
 		return
 
 	receivers[address] = receiver
@@ -78,9 +80,9 @@ func send_packet(packet: Dictionary) -> bool:
 			% target_address
 		)
 
-		push_warning(
+		Log_choice_manager.warning([
 			"[ChoiceManager] %s" % reason
-		)
+		])
 
 		packet_failed.emit(
 			packet,
@@ -111,9 +113,9 @@ func send_packet(packet: Dictionary) -> bool:
 			% target_address
 		)
 
-		push_warning(
+		Log_choice_manager.warning([
 			"[ChoiceManager] %s" % reason
-		)
+		])
 
 		packet_failed.emit(
 			packet,
@@ -136,9 +138,9 @@ func send_packet(packet: Dictionary) -> bool:
 func send_packets(packets: Array) -> void:
 	for packet_variant in packets:
 		if not packet_variant is Dictionary:
-			push_warning(
+			Log_choice_manager.warning([
 				"[ChoiceManager] Ignoring non-Dictionary packet."
-			)
+			])
 			continue
 
 		var packet: Dictionary = packet_variant
@@ -150,21 +152,21 @@ func _is_valid_packet(
 	packet: Dictionary
 ) -> bool:
 	if not packet.has("from"):
-		push_warning(
+		Log_choice_manager.warning([
 			"[ChoiceManager] Packet has no 'from' address."
-		)
+		])
 		return false
 
 	if not packet.has("to"):
-		push_warning(
+		Log_choice_manager.warning([
 			"[ChoiceManager] Packet has no 'to' address."
-		)
+		])
 		return false
 
 	if not packet.has("action"):
-		push_warning(
+		Log_choice_manager.warning([
 			"[ChoiceManager] Packet has no 'action'."
-		)
+		])
 		return false
 
 	if String(packet["from"]).is_empty():

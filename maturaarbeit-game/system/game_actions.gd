@@ -1,6 +1,8 @@
 class_name GameActions
 extends Node
 
+const Log_game_actions = preload("res://system/game_log.gd")
+
 
 const ADDRESS := "game"
 
@@ -22,9 +24,9 @@ func _register_receiver() -> void:
 	)
 
 	if choice_manager == null:
-		push_warning(
+		Log_game_actions.warning([
 			"[GameActions] ChoiceManager not found."
-		)
+		])
 		return
 
 	choice_manager.register_receiver(
@@ -56,7 +58,7 @@ func receive_choice_packet(
 			get_tree().quit()
 
 		_:
-			push_warning(
+			Log_game_actions.warning([
 				"[GameActions] Unknown action: %s"
 				% action
-			)
+			])

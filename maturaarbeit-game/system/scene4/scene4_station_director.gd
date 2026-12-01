@@ -1,6 +1,8 @@
 
 extends Node2D
 
+const Log_scene4_station_director = preload("res://system/game_log.gd")
+
 const LOCK := &"station_intro"
 @onready var station_rain: Node = (
 	get_parent().get_node("Rain")
@@ -257,7 +259,7 @@ func _finish_train_arrival() -> void:
 
 	station_rain.hide()
 
-	print("[STATION] Train arrived.")
+	Log_scene4_station_director.info(["[STATION] Train arrived."])
 
 	_announce_train_boarding()
 
@@ -305,9 +307,9 @@ func _walk_upstairs() -> void:
 		var collision := ari.move_and_collide(step)
 
 		if collision != null:
-			push_warning(
+			Log_scene4_station_director.warning([
 				"[STATION] Stairs movement blocked."
-			)
+			])
 			return
 
 	ari.global_position = target
@@ -384,11 +386,11 @@ func _create_train() -> void:
 					Vector2(181, 21)
 				)
 
-	print(
+	Log_scene4_station_director.info([
 		"[STATION] Train generated: ",
 		offset,
 		" px."
-	)
+	])
 
 func _add_train_door(
 	carriage: Sprite2D,
@@ -558,7 +560,7 @@ func _open_train_doors() -> void:
 
 	doors_open = true
 
-	print("[STATION] All doors opened.")
+	Log_scene4_station_director.info(["[STATION] All doors opened."])
 	
 # ==========================================
 # TRAIN ARRIVAL
@@ -1110,7 +1112,7 @@ func _close_train_doors() -> void:
 
 	await inward.finished
 
-	print("[STATION] Doors closed.")
+	Log_scene4_station_director.info(["[STATION] Doors closed."])
 	
 func _depart_train() -> void:
 	var train_length := float(
@@ -1141,7 +1143,7 @@ func _depart_train() -> void:
 
 	train.hide()
 
-	print("[STATION] Train departed.")
+	Log_scene4_station_director.info(["[STATION] Train departed."])
 	
 func _station_ending() -> void:
 	# Leere IV-Dialogbox öffnen.
@@ -1215,10 +1217,7 @@ func _station_blackout() -> void:
 	# Schwarzblende muss Roomwechsel überleben.
 	layer.reparent(main)
 
-	print(
-		"[%s] [STATION] Departure completed."
-		% Time.get_time_string_from_system()
-	)
+	Log_scene4_station_director.info(["[STATION] Departure completed."])
 
 	main.call_deferred(
 		"enter_scene4_finale",

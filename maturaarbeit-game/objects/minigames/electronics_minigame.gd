@@ -1,6 +1,8 @@
 
 extends "res://objects/minigames/electronics_board_base.gd"
 
+const GameLog = preload("res://system/game_log.gd")
+
 
 const MODULES := "res://textures/electromodules/"
 
@@ -138,7 +140,7 @@ func _disable_minigame() -> void:
 	set_process_input(false)
 	set_physics_process(false)
 
-	push_error("[ELEC] Circuit initialization failed.")
+	GameLog.error(["[ELEC] Circuit initialization failed."])
 
 
 
@@ -162,10 +164,10 @@ func _collect_ports(parent: Node) -> void:
 				if PORT_DIRECTIONS.has(suffix):
 					ports.append(marker)
 				else:
-					push_warning(
+					GameLog.warning([
 						"[ELEC] Invalid port direction: "
 						+ marker_name
-					)
+					])
 
 		_collect_ports(child)
 
@@ -222,7 +224,7 @@ func _resolve_circuit_ports() -> bool:
 
 	for port in required:
 		if port == null:
-			push_error("[ELEC] Missing circuit port.")
+			GameLog.error(["[ELEC] Missing circuit port."])
 			return false
 
 	return true
@@ -386,15 +388,15 @@ func _create_circuit() -> bool:
 	)
 
 	if first_route.is_empty():
-		push_error("[ELEC] No route: Battery -> Switch")
+		GameLog.error(["[ELEC] No route: Battery -> Switch"])
 		return false
 
 	if second_route.is_empty():
-		push_error("[ELEC] No route: Switch -> Bulb")
+		GameLog.error(["[ELEC] No route: Switch -> Bulb"])
 		return false
 
 	if final_route.is_empty():
-		push_error("[ELEC] No route: Bulb -> Battery")
+		GameLog.error(["[ELEC] No route: Bulb -> Battery"])
 		return false
 
 	var first_wire := _create_wire()
@@ -528,7 +530,7 @@ func _connect_cable() -> void:
 	)
 
 	if route.is_empty():
-		push_warning("[ELEC] Connection not possible.")
+		GameLog.warning(["[ELEC] Connection not possible."])
 
 		cable_end = cable_home
 		_update_loose_wire()

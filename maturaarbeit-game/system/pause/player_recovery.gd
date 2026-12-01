@@ -2,6 +2,8 @@
 class_name PlayerRecovery
 extends Node
 
+const Log_player_recovery = preload("res://system/game_log.gd")
+
 
 # ==========================================
 # SIGNALS / CONFIGURATION
@@ -134,12 +136,12 @@ func _check_player() -> void:
 	ari.velocity = Vector2.ZERO
 	ari.global_position = destination.round()
 
-	print(
+	Log_player_recovery.info([
 		"[RECOVERY] Ari moved from ",
 		origin,
 		" to ",
 		ari.global_position
-	)
+	])
 
 	finished.emit(
 		"Ari wurde an eine freie Position versetzt."

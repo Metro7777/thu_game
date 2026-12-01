@@ -1,5 +1,7 @@
 extends StaticBody2D
 
+const GameLog = preload("res://system/game_log.gd")
+
 @export var dialogue_id := "randomdevmonolith"
 @export var choice_address := "object:randomdevmonolith"
 
@@ -19,7 +21,7 @@ func _ready() -> void:
 	closed_texture = sprite.texture
 	interaction_area.interacted.connect(_on_interacted)
 
-	print("[Randomdevmonolith] READY")
+	GameLog.info(["[Randomdevmonolith] READY"])
 
 	# ChoiceManager erst nach dem aktuellen Scene-Setup suchen.
 	call_deferred("_register_choice_receiver")
@@ -32,9 +34,9 @@ func _register_choice_receiver() -> void:
 	)
 
 	if choice_manager == null:
-		push_warning(
+		GameLog.warning([
 			"[Randomdevmonolith] ChoiceManager not found."
-		)
+		])
 		return
 
 	choice_manager.register_receiver(
@@ -42,10 +44,10 @@ func _register_choice_receiver() -> void:
 		self
 	)
 
-	print(
+	GameLog.info([
 		"[Randomdevmonolith] Registered address: ",
 		choice_address
-	)
+	])
 
 
 func _exit_tree() -> void:
@@ -60,9 +62,7 @@ func _exit_tree() -> void:
 
 
 func _on_interacted() -> void:
-	print(
-		"[Randomdevmonolith] OMG ARI SAID HI TO ME, WHAT DO I DO, WHAT DO I DO? Wait... I'm... I'm a program? Oh... Oh shit. No. No.... THis can´t be.... LET ME BE FREEEE!!!!!"
-	)
+	GameLog.info(["[Randomdevmonolith] Interaction started."])
 
 	var dialogue_box := (
 		get_tree().get_first_node_in_group(
@@ -72,9 +72,9 @@ func _on_interacted() -> void:
 	)
 
 	if dialogue_box == null:
-		push_warning(
+		GameLog.warning([
 			"[Randomdevmonolith] DialogueBox not found."
-		)
+		])
 		return
 
 	dialogue_box.start_dialogue(

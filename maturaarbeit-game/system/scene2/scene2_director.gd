@@ -1,6 +1,8 @@
 
 extends Node
 
+const Log_scene2_director = preload("res://system/game_log.gd")
+
 signal shopping_level_changed(level: int)
 signal level_four_finished
 
@@ -94,7 +96,7 @@ func _ready() -> void:
 	var main_scene := get_tree().current_scene
 
 	if main_scene == null:
-		push_error("[SCENE 2] Main scene not found.")
+		Log_scene2_director.error(["[SCENE 2] Main scene not found."])
 		return
 
 	main_scene.connect(
@@ -150,11 +152,11 @@ func _on_subscene_start_requested(
 
 	match subscene_id:
 		"shopping":
-			print("[SCENE 2] Shopping subscene activated!")
+			Log_scene2_director.info(["[SCENE 2] Shopping subscene activated!"])
 			_start_scene()
 
 		"post_shopping":
-			print("[SCENE 2] Post-Shopping DEV start!")
+			Log_scene2_director.info(["[SCENE 2] Post-Shopping DEV start!"])
 			_start_post_shopping()
 
 
@@ -195,7 +197,7 @@ func _build_level_graph(new_level: int) -> void:
 	)
 
 	if level_node == null:
-		push_error("[SCENE 2] Missing Level%d." % level)
+		Log_scene2_director.error(["[SCENE 2] Missing Level%d." % level])
 		return
 
 	var next_id := 1
@@ -281,10 +283,10 @@ func _build_level_graph(new_level: int) -> void:
 					nearest_id
 				)
 
-	print(
+	Log_scene2_director.info([
 		"[SCENE 2] Level %d: %d markers connected."
 		% [level, markers.size()]
-	)
+	])
 
 
 func _find_marker_id(marker_name: String) -> int:
@@ -355,7 +357,7 @@ func _movement_loop() -> void:
 
 				elapsed += get_process_delta_time()
 
-	print("[SCENE 2] Normal mother movement stopped.")
+	Log_scene2_director.info(["[SCENE 2] Normal mother movement stopped."])
 
 func _choose_next_point() -> int:
 	if current_id < 0:
@@ -521,10 +523,10 @@ func item_delivered() -> void:
 		current_id = target_waypoint_id
 		target_waypoint_id = -1
 
-	print(
+	Log_scene2_director.info([
 		"[SCENE 2] Items delivered: %d/4"
 		% completed_items
-	)
+	])
 
 	if completed_items >= 4:
 		shopping_done = true
@@ -552,7 +554,7 @@ func _advance_level() -> void:
 	) as Marker2D
 
 	if next_start == null:
-		push_error("[SCENE 2] Next level start missing.")
+		Log_scene2_director.error(["[SCENE 2] Next level start missing."])
 		return
 
 	# Mehrere _f-Marker sind alternative
@@ -604,10 +606,10 @@ func _advance_level() -> void:
 			best_path = route
 
 	if best_path.is_empty():
-		push_error(
+		Log_scene2_director.error([
 			"[SCENE 2] No reachable _f for Level%d."
 			% level
-		)
+		])
 		return
 
 	shopping_transition_active = true
@@ -667,7 +669,7 @@ func _advance_level() -> void:
 		LEVEL_TRANSITION_LOCK
 	)
 
-	print("[SCENE 2] Entered Level %d." % level)
+	Log_scene2_director.info(["[SCENE 2] Entered Level %d." % level])
 	
 
 
@@ -698,7 +700,7 @@ func _start_scene() -> void:
 		or level_start == null
 		or ari == null
 	):
-		push_error("[SCENE 2] Required markers missing.")
+		Log_scene2_director.error(["[SCENE 2] Required markers missing."])
 		started = false
 		return
 
@@ -716,7 +718,7 @@ func _start_scene() -> void:
 
 
 	if mother == null:
-		push_error("[SCENE 2] Mother scene invalid.")
+		Log_scene2_director.error(["[SCENE 2] Mother scene invalid."])
 		started = false
 		return
 
@@ -748,7 +750,7 @@ func _start_scene() -> void:
 
 	party_follow.add_follower(ari)
 
-	print("[SCENE 2] Mother leads party. Ari follows.")
+	Log_scene2_director.info(["[SCENE 2] Mother leads party. Ari follows."])
 
 	# Prelude: Mutter fuehrt Ari durch den Eingang.
 	shopping_transition_active = true
@@ -774,10 +776,10 @@ func _start_scene() -> void:
 	if ari_shape != null:
 		ari_shape.set_deferred("disabled", false)
 
-	print(
+	Log_scene2_director.info([
 		"[SCENE 2] Ari collision restored: layer=%d mask=%d"
 		% [ari.collision_layer, ari.collision_mask]
-	)
+	])
 
 
 	party_follow.queue_free()
@@ -836,8 +838,8 @@ func _start_scene() -> void:
 
 	ari.release_movement_lock(PRELUDE_LOCK)
 
-	print("[SCENE 2] Prelude complete. Shopping begins.")
-	print("[SCENE 2] Ari locks: ", ari.movement_locks)
+	Log_scene2_director.info(["[SCENE 2] Prelude complete. Shopping begins."])
+	Log_scene2_director.info(["[SCENE 2] Ari locks: ", ari.movement_locks])
 
 	_movement_loop()
 
@@ -853,7 +855,7 @@ func _run_checkout_route() -> void:
 	var checkout := room.get_node_or_null("Checkout")
 
 	if checkout == null:
-		push_error("[SCENE 2] Checkout node missing.")
+		Log_scene2_director.error(["[SCENE 2] Checkout node missing."])
 		checkout_started = false
 		return
 
@@ -874,12 +876,12 @@ func _run_checkout_route() -> void:
 		or checkout_2 == null
 		or checkout_3 == null
 	):
-		push_error("[SCENE 2] Checkout markers 1-3 missing.")
+		Log_scene2_director.error(["[SCENE 2] Checkout markers 1-3 missing."])
 		checkout_started = false
 		return
 
 	if current_id < 0:
-		push_error("[SCENE 2] Invalid current Level 4 marker.")
+		Log_scene2_director.error(["[SCENE 2] Invalid current Level 4 marker."])
 		checkout_started = false
 		return
 
@@ -946,13 +948,13 @@ func _run_checkout_route() -> void:
 			best_route = route
 
 	if best_route.is_empty():
-		push_error(
+		Log_scene2_director.error([
 			"[SCENE 2] No reachable Level 4 finish."
-		)
+		])
 		checkout_started = false
 		return
 
-	print("[SCENE 2] Mother heading to checkout.")
+	Log_scene2_director.info(["[SCENE 2] Mother heading to checkout."])
 
 	# Vom aktuellen Level zum Finishpoint.
 	for id in best_route:
@@ -980,7 +982,7 @@ func _run_checkout_route() -> void:
 		return
 
 	# Hier bleibt Mutter in der Kassenschlange stehen.
-	print("[SCENE 2] Mother waiting at Checkout/3.")
+	Log_scene2_director.info(["[SCENE 2] Mother waiting at Checkout/3."])
 
 	checkout_wait_reached.emit()
 	
@@ -1003,7 +1005,7 @@ func _say_shopping(dialogue_id: String) -> void:
 	)
 
 	if box == null:
-		push_error("[SHOPPING] DialogueBox missing.")
+		Log_scene2_director.error(["[SHOPPING] DialogueBox missing."])
 		return
 
 	while box.active:
@@ -1016,9 +1018,9 @@ func _say_shopping(dialogue_id: String) -> void:
 	box.start_dialogue(dialogue_id)
 
 	if not box.active:
-		push_error(
+		Log_scene2_director.error([
 			"[SHOPPING] Dialogue failed: " + dialogue_id
-		)
+		])
 		return
 
 	while box.active:
@@ -1027,7 +1029,7 @@ func _say_shopping(dialogue_id: String) -> void:
 		if not is_inside_tree():
 			return
 
-	print("[SHOPPING] Dialogue finished: " + dialogue_id)
+	Log_scene2_director.info(["[SHOPPING] Dialogue finished: " + dialogue_id])
 
 
 func _show_level_request(target_level: int) -> void:
@@ -1097,20 +1099,20 @@ func _start_post_shopping() -> void:
 	)
 
 	if start_marker == null or not is_instance_valid(ari):
-		push_error("[SCENE 2] Post-Shopping start missing.")
+		Log_scene2_director.error(["[SCENE 2] Post-Shopping start missing."])
 		return
 
 	_build_level_graph(4)
 	current_id = _find_marker_id("10_f")
 
 	if current_id < 0:
-		push_error("[SCENE 2] Finish marker not in graph.")
+		Log_scene2_director.error(["[SCENE 2] Finish marker not in graph."])
 		return
 
 	mother = MOTHER_SCENE.instantiate() as CharacterBody2D
 
 	if mother == null:
-		push_error("[SCENE 2] Mother scene invalid.")
+		Log_scene2_director.error(["[SCENE 2] Mother scene invalid."])
 		return
 
 	started = true
@@ -1147,7 +1149,7 @@ func _start_post_shopping() -> void:
 		self
 	)
 
-	print("[SCENE 2] Shopping skipped. Starting story.")
+	Log_scene2_director.info(["[SCENE 2] Shopping skipped. Starting story."])
 
 	
 	after_shopping.start(true)

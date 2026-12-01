@@ -1,6 +1,8 @@
 
 extends Node
 
+const Log_scene3_father_story = preload("res://system/game_log.gd")
+
 signal sequence_finished
 
 
@@ -115,9 +117,9 @@ func setup(scene_director: Node) -> void:
 		) as Marker2D
 
 		if marker == null:
-			push_error(
+			Log_scene3_father_story.error([
 				"[FATHER] Missing waypoint %d" % i
-			)
+			])
 			return
 
 		waypoints[i] = marker
@@ -1061,10 +1063,10 @@ func _start_countdown() -> void:
 
 	music.play(0.0)
 
-	print(
+	Log_scene3_father_story.info([
 		"[VACUUM II] Countdown duration: ",
 		timer_duration
-	)
+	])
 
 
 func _process(delta: float) -> void:
@@ -1339,10 +1341,10 @@ func _run_rescue(early: bool) -> void:
 				route = [2]
 
 
-		print(
+		Log_scene3_father_story.info([
 			"[VACUUM II] Ari return route: ",
 			route
-		)
+		])
 
 		for index in route:
 			await _walk(
@@ -1422,6 +1424,29 @@ func _copy_visual(source: Sprite2D) -> Sprite2D:
 	return visual
 
 
+func _push_ari_clear_of_father_path(target: Vector2) -> void:
+	var start_position := father.global_position
+	if start_position.distance_to(target) > 0.5:
+		var closest := Geometry2D.get_closest_point_to_segment(ari.global_position, start_position, target)
+		if ari.global_position.distance_to(closest) < 30.0:
+			# Prefer a free spot out of the walk corridor, using Ari's
+			# real collision shape rather than teleporting through furniture.
+			for offset in [Vector2(-45, 0), Vector2(0, 45), Vector2(0, -45), Vector2(45, 0)]:
+				var candidate := ari.global_position + Vector2(offset)
+				var path_point := Geometry2D.get_closest_point_to_segment(candidate, start_position, target)
+				if candidate.distance_to(path_point) < 30.0:
+					continue
+				if ari.test_move(ari.global_transform, Vector2(offset)):
+					continue
+				await _walk(ari, candidate, 420.0)
+				break
+
+
+func _walk_father_clear_of_ari(target: Vector2) -> void:
+	await _push_ari_clear_of_father_path(target)
+	await _walk(father, target, FATHER_RUN_SPEED)
+
+
 func _carry_to_throw_center(object: Sprite2D) -> void:
 	_set_father_arms_up(false)
 	var hand_offset := Vector2(0, -25)
@@ -1430,6 +1455,7 @@ func _carry_to_throw_center(object: Sprite2D) -> void:
 	await pickup.finished
 
 	var center := _wp(2) + Vector2(65, 0)
+	await _push_ari_clear_of_father_path(center)
 	var distance := father.global_position.distance_to(center)
 	if distance > 0.5:
 		var movement := create_tween()
@@ -1442,10 +1468,7 @@ func _carry_to_throw_center(object: Sprite2D) -> void:
 
 func _lift_object(object: Sprite2D) -> void:
 	_set_father_arms_up(true)
-	var target := (
-		father.global_position
-		+ Vector2(0, -50)
-	)
+	var target := father.global_position + Vector2(0, -50)
 
 	var tween := create_tween()
 
@@ -1457,6 +1480,7 @@ func _lift_object(object: Sprite2D) -> void:
 	)
 
 	await tween.finished
+	await PauseClock.timer(get_tree(), 0.12).timeout
 
 
 func _throw_object(
@@ -1483,7 +1507,6 @@ func _throw_object(
 	await tween.finished
 
 	object.queue_free()
-	_set_father_arms_up(false)
 
 	_explosion(target)
 
@@ -1697,6 +1720,7 @@ func _resist_father(
 
 	var elapsed := 0.0
 	var duration := 2.8
+	var original_grip := object.global_position
 
 	while elapsed < duration:
 		var progress := elapsed / duration
@@ -1721,6 +1745,8 @@ func _resist_father(
 			father.global_position
 			+ Vector2(0, -25)
 		)
+		if ari_hand.distance_to(original_grip) > 50.0:
+			ari_hand = original_grip
 
 		object.global_position = (
 			ari_hand.lerp(
@@ -1843,19 +1869,14 @@ func _run_final_confrontation() -> void:
 	# 2. CALCBOARD
 	# --------------------------------------
 
+	# The board's interaction circle lies on the left side of the desk.
+	# Approach it from that side, never through the desk's solid rectangle.
+	var calc_zone := desk.get_node("Calcboard/CollisionShape2D") as CollisionShape2D
+	var calc_approach := calc_zone.global_position + Vector2(-18, 0)
+	var calc_lane := Vector2(desk_approach.x, calc_approach.y)
+	await _walk_father_clear_of_ari(calc_lane)
+	await _walk_father_clear_of_ari(calc_approach)
 	var calc_object := _copy_visual(calc_visual)
-
-	# Ari hält sein Lebenswerk fest.
-	calc_object.global_position = (
-		ari.global_position
-		+ Vector2(10, -25)
-	)
-
-	await _walk(
-		father,
-		ari.global_position + Vector2(30, 0),
-		FATHER_RUN_SPEED
-	)
 
 	await _camera_shake(0.12, 3.0)
 
@@ -1878,16 +1899,10 @@ func _run_final_confrontation() -> void:
 		"Och Mann, Ari, wieso tust du das bloss?!"
 	])
 
-	# Ari wird zur Seite gestossen.
-	var knockback := (
-		ari.global_position + Vector2(-30, 0)
-	)
-
-	await _walk(
-		ari,
-		knockback,
-		420.0
-	)
+	# Preserve the scripted shove, but never move Ari through a collider.
+	var knockback := Vector2(-30, 0)
+	if not ari.test_move(ari.global_transform, knockback):
+		await _walk(ari, ari.global_position + knockback, 420.0)
 
 	await _throw_object(
 		calc_object,
@@ -2096,7 +2111,7 @@ func _throw_table_into_camera(
 
 	stage = Stage.DONE
 
-	print("[SCENE 3] Father sequence completed.")
+	Log_scene3_father_story.info(["[SCENE 3] Father sequence completed."])
 
 	await _run_scene3_5(crack_layer)
 
@@ -2111,7 +2126,7 @@ func _run_scene3_5(
 	music.stop()
 	director.iv_voice.stop()
 
-	print("[SCENE 3.5] Started.")
+	Log_scene3_father_story.info(["[SCENE 3.5] Started."])
 
 	# Drei Sekunden absolute Stille.
 	await PauseClock.timer(get_tree(), 3.0).timeout

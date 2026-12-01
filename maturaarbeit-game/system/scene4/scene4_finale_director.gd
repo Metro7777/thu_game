@@ -1,6 +1,8 @@
 
 extends Node2D
 
+const Log_scene4_finale_director = preload("res://system/game_log.gd")
+
 const LOCK := &"finale"
 
 const TRAIN := preload(
@@ -1248,13 +1250,7 @@ func _run_finale_ending() -> void:
 # ==========================================
 
 func _log_finale(message: String) -> void:
-	print(
-		"[%s] [FINALE] %s"
-		% [
-			Time.get_time_string_from_system(),
-			message
-		]
-	)
+	Log_scene4_finale_director.info(["[FINALE] ", message])
 
 
 func _create_title_group(parent: Node, width: float = 320.0, top: float = 20.0) -> Node2D:

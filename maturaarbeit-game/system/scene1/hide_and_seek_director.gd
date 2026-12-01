@@ -1,5 +1,7 @@
 extends Node2D
 
+const Log_hide_and_seek_director = preload("res://system/game_log.gd")
+
 const STAGE_ADDRESS := "stage:hide_and_seek"
 
 const REQUIRED_HIDERS := 3
@@ -223,9 +225,9 @@ func _ready() -> void:
 			self
 		)
 	else:
-		push_error(
+		Log_hide_and_seek_director.error([
 			"[HIDE N SEEK] ChoiceManager not found."
-		)
+		])
 
 	if main == null:
 		return
@@ -297,10 +299,10 @@ func _setup_hiders() -> void:
 		) as Marker2D
 
 		if hider == null or marker == null:
-			push_error(
+			Log_hide_and_seek_director.error([
 				"[HIDE N SEEK] Missing hider or spot: %s"
 				% hider_id
-			)
+			])
 			continue
 
 		var old_interaction := (
@@ -356,10 +358,10 @@ func _setup_hiders() -> void:
 			"Holzhutter"
 		)
 
-	print(
+	Log_hide_and_seek_director.info([
 		"[HIDE N SEEK] Registered %d hiding spots."
 		% hider_interactions.size()
-	)
+	])
 
 
 func _register_hideout(
@@ -494,7 +496,7 @@ func _on_subscene_start_requested(
 		if not GameConfig.dev_mode:
 			return
 
-		print("[STAGE 4 DEV] Starting TV Scene.")
+		Log_hide_and_seek_director.info(["[STAGE 4 DEV] Starting TV Scene."])
 
 		if not stage_3_director.snap_circle_for_dev():
 			return
@@ -505,7 +507,7 @@ func _on_subscene_start_requested(
 	if subscene_id != "hide_and_seek":
 		return
 
-	print("[HIDE N SEEK] Starting stage flow.")
+	Log_hide_and_seek_director.info(["[HIDE N SEEK] Starting stage flow."])
 
 	stage_controller.start_stage_flow()
 
@@ -519,10 +521,10 @@ func _on_stage_changed(
 	previous_stage: int,
 	new_stage: int
 ) -> void:
-	print(
+	Log_hide_and_seek_director.info([
 		"[HIDE N SEEK] Stage changed: %d -> %d"
 		% [previous_stage, new_stage]
-	)
+	])
 	
 	
 	if new_stage == 0 or new_stage >= 4:
@@ -579,15 +581,16 @@ func _on_stage_changed(
 
 			rvlin_search.start_search()
 
-			print("[HIDE N SEEK] Searching unlocked!")
-			print("[HIDE N SEEK] Progress: 0/%d" % REQUIRED_HIDERS)
+			Log_hide_and_seek_director.info(["[HIDE N SEEK] Searching unlocked!"])
+			Log_hide_and_seek_director.info(["[HIDE N SEEK] Progress: 0/%d" % REQUIRED_HIDERS])
 
 		3:
+			_arm_reunion_entrance()
 			rvlin_search.stop_search()
 
 			rvlin_interaction.set_interaction_enabled(false)
 
-			print("[HIDE N SEEK] Stage 3: Reunion!")
+			Log_hide_and_seek_director.info(["[HIDE N SEEK] Stage 3: Reunion!"])
 
 			stage_3_director.start_reunion(
 				reunion_wait_seconds
@@ -599,12 +602,12 @@ func _on_stage_changed(
 			rvlin_interaction.set_interaction_enabled(false)
 			_set_all_hider_interactions(false)
 
-			print("[HIDE N SEEK] Stage 4: TV!")
+			Log_hide_and_seek_director.info(["[HIDE N SEEK] Stage 4: TV!"])
 
 			if dialogue_box == null:
-				push_error(
+				Log_hide_and_seek_director.error([
 					"[STAGE 4] DialogueBox missing."
-				)
+				])
 				return
 
 			dialogue_box.start_dialogue(
@@ -731,8 +734,8 @@ func _on_tutorial_movement_resolved() -> void:
 
 	unlock_hider("Hut")
 
-	print("[TUTORIAL] First movement registered.")
-	print("[TUTORIAL] Hut interaction unlocked.")
+	Log_hide_and_seek_director.info(["[TUTORIAL] First movement registered."])
+	Log_hide_and_seek_director.info(["[TUTORIAL] Hut interaction unlocked."])
 
 
 func _mark_tutorial_interaction() -> void:
@@ -746,7 +749,7 @@ func _mark_tutorial_interaction() -> void:
 
 	tutorial_hint.hide_hint()
 
-	print("[TUTORIAL] First interaction registered.")
+	Log_hide_and_seek_director.info(["[TUTORIAL] First interaction registered."])
 
 
 # ==========================================
@@ -855,10 +858,10 @@ func _inspect_hideout(hideout_id: String) -> void:
 		if not has_node(
 			"Marker/%s/Reveal" % HIDING_SPOTS[hideout_id]
 		):
-			push_error(
+			Log_hide_and_seek_director.error([
 				"[HIDE N SEEK] Missing Reveal marker: %s"
 				% hideout_id
-			)
+			])
 			return
 
 	_mark_tutorial_interaction()
@@ -1069,15 +1072,15 @@ func register_hider_found(hider_id: String) -> void:
 
 	party_follow.add_follower(hider)
 
-	print(
+	Log_hide_and_seek_director.info([
 		"[HIDE N SEEK] FOUND: %s"
 		% hider_id
-	)
+	])
 
-	print(
+	Log_hide_and_seek_director.info([
 		"[HIDE N SEEK] Progress: %d/%d"
 		% [found_hiders.size(), REQUIRED_HIDERS]
-	)
+	])
 
 	var is_third := (
 		found_hiders.size() >= REQUIRED_HIDERS
@@ -1085,9 +1088,10 @@ func register_hider_found(hider_id: String) -> void:
 
 
 	if is_third:
-		print(
+		_arm_reunion_entrance()
+		Log_hide_and_seek_director.info([
 			"[HIDE N SEEK] Required hiders found!"
-		)
+		])
 
 		# Keine weiteren Pflanzenfunde.
 
@@ -1184,18 +1188,18 @@ func unlock_hider(hider_id: String) -> void:
 	)
 
 	if interaction == null:
-		push_warning(
+		Log_hide_and_seek_director.warning([
 			"[HIDE N SEEK] Cannot unlock unknown hider: %s"
 			% hider_id
-		)
+		])
 		return
 
 	interaction.set_interaction_enabled(true)
 
-	print(
+	Log_hide_and_seek_director.info([
 		"[HIDE N SEEK] Unlocked: %s"
 		% hider_id
-	)
+	])
 
 
 # ==========================================
@@ -1239,9 +1243,9 @@ func receive_choice_packet(
 			):
 				return
 
-			print(
+			Log_hide_and_seek_director.info([
 				"[HIDE N SEEK] Intro completed."
-			)
+			])
 
 			stage_controller.advance_stage(1)
 			
@@ -1289,9 +1293,9 @@ func receive_choice_packet(
 				return
 			
 			stage_4_director.finish_alarm()
-			print(
+			Log_hide_and_seek_director.info([
 				"[STAGE 4] TV alarm dialogue completed!"
-			)
+			])
 			
 		
 		"stage4_rvlin_finished":
@@ -1336,6 +1340,7 @@ func _exit_tree() -> void:
 
 	if is_instance_valid(ari):
 		ari.release_movement_lock(FAREWELL_LOCK)
+		ari.release_movement_lock(BUILDING_WARNING_LOCK)
 
 	if (
 		choice_manager != null
@@ -1368,7 +1373,7 @@ func _on_ari_reached_circle() -> void:
 	if not stage_controller.is_stage_active(3):
 		return
 
-	print("[HIDE N SEEK] Reunion completed!")
+	Log_hide_and_seek_director.info(["[HIDE N SEEK] Reunion completed!"])
 
 	if is_instance_valid(main):
 		if main.has_method("advance_subscene_to"):
@@ -1388,10 +1393,32 @@ func _set_building_blocked(enabled: bool) -> void:
 		not enabled
 	)
 
-	print(
+	Log_hide_and_seek_director.info([
 		"[BUILDING] Entrance blocked: %s"
 		% enabled
-	)
+	])
+
+
+func _arm_reunion_entrance() -> void:
+	building_warning_completed = true
+	_keep_ari_outside_reunion_entrance()
+	_set_building_blocked(true)
+
+
+func _keep_ari_outside_reunion_entrance() -> void:
+	var shape_node := building_door_collision
+	var rectangle := shape_node.shape as RectangleShape2D
+	if rectangle == null:
+		return
+	var local_point := shape_node.to_local(ari.global_position)
+	var half := rectangle.size * 0.5
+	# If Ari is already on or beyond the entrance strip, move him just
+	# outside it before the deferred collider becomes active.
+	if absf(local_point.x) <= half.x + 12.0 and local_point.y < half.y + 12.0:
+		ari.global_position = shape_node.to_global(Vector2(
+			clampf(local_point.x, -half.x, half.x),
+			half.y + 12.0
+		)).round()
 
 
 func _on_building_outside_entered(
@@ -1407,7 +1434,7 @@ func _on_building_outside_entered(
 	if stage_controller.current_stage < 1:
 		return
 
-	if stage_controller.current_stage > 3:
+	if stage_controller.current_stage >= 3:
 		return
 
 	if building_warning_running:
@@ -1440,7 +1467,7 @@ func _run_building_warning() -> void:
 	warning_tv_kid.global_position = start_position
 	warning_tv_kid.show()
 
-	print("[BUILDING] Warning NPC approaching!")
+	Log_hide_and_seek_director.info(["[BUILDING] Warning NPC approaching!"])
 
 	var approach_distance := (
 		start_position.distance_to(beside_ari)
@@ -1458,6 +1485,13 @@ func _run_building_warning() -> void:
 	await approach_tween.finished
 
 	if not is_inside_tree():
+		return
+
+	# A delayed warning must never take over the reunion dialogue.
+	if building_warning_completed or stage_controller.current_stage >= 3 or dialogue_box.active:
+		warning_tv_kid.hide()
+		ari.release_movement_lock(BUILDING_WARNING_LOCK)
+		building_warning_running = false
 		return
 
 	dialogue_box.start_dialogue(
@@ -1543,7 +1577,7 @@ func _run_building_warning() -> void:
 
 	building_warning_running = false
 
-	print("[BUILDING] Warning completed.")
+	Log_hide_and_seek_director.info(["[BUILDING] Warning completed."])
 
 
 
@@ -1574,7 +1608,7 @@ func _on_stage4_children_escaped() -> void:
 	)
 
 
-	print("[STAGE 4] Rvlin farewell unlocked.")
+	Log_hide_and_seek_director.info(["[STAGE 4] Rvlin farewell unlocked."])
 
 
 func _start_stage4_farewell() -> void:
@@ -1599,7 +1633,7 @@ func _start_stage4_farewell() -> void:
 
 
 func _run_stage4_farewell() -> void:
-	print("[STAGE 4] Rvlin approaching Ari.")
+	Log_hide_and_seek_director.info(["[STAGE 4] Rvlin approaching Ari."])
 
 	var target := (
 		ari.global_position + Vector2(-32.0, 0.0)
@@ -1623,7 +1657,7 @@ func _run_stage4_farewell() -> void:
 	if not is_inside_tree():
 		return
 
-	print("[STAGE 4] Rvlin arrived.")
+	Log_hide_and_seek_director.info(["[STAGE 4] Rvlin arrived."])
 
 	var packets: Array[Dictionary] = [
 		{
@@ -1640,7 +1674,7 @@ func _run_stage4_farewell() -> void:
 
 	dialogue_box.start_runtime_choices(
 		"",
-		["???", "What?"],
+		["???", "Hm?"],
 		packets
 	)
 
@@ -1711,7 +1745,7 @@ func _run_rvlin_departure() -> void:
 
 	rvlin_actor.hide()
 
-	print("[STAGE 4] Rvlin departed. Ari remains free.")
+	Log_hide_and_seek_director.info(["[STAGE 4] Rvlin departed. Ari remains free."])
 
 func _on_building_outside_exited(
 	body: Node2D
@@ -1746,7 +1780,7 @@ func _start_stage4_entrance() -> void:
 
 	stage4_entrance_started = true
 
-	print("[STAGE 4] Ari crossed the entrance!")
+	Log_hide_and_seek_director.info(["[STAGE 4] Ari crossed the entrance!"])
 
 	stage_4_director.run_building_transition()
 	

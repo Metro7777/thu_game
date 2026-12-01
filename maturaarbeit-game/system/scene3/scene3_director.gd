@@ -1,5 +1,7 @@
 extends Node
 
+const Log_scene3_director = preload("res://system/game_log.gd")
+
 signal first_vacuum_finished
 signal father_subscene_requested
 signal scene3_finished
@@ -239,7 +241,7 @@ func _on_subscene_start_requested(
 				true
 			)
 
-			print("[SCENE 3] Electronics story unlocked.")
+			Log_scene3_director.info(["[SCENE 3] Electronics story unlocked."])
 			
 		"vacuum_second":
 			calculator_finished = true
@@ -295,7 +297,7 @@ func _start_first_vacuum() -> void:
 	_spawn_dust()
 
 	if initial_dust_weight <= 0.0:
-		push_error("[SCENE 3] No valid dust tiles found.")
+		Log_scene3_director.error(["[SCENE 3] No valid dust tiles found."])
 		active = false
 
 		get_tree().current_scene.call(
@@ -312,9 +314,9 @@ func _start_first_vacuum() -> void:
 		false
 	)
 
-	print(
+	Log_scene3_director.info([
 		"[SCENE 3] First vacuum subscene started."
-	)
+	])
 
 
 func set_vacuum_visual(enabled: bool) -> void:
@@ -340,7 +342,7 @@ func set_vacuum_visual(enabled: bool) -> void:
 		return
 
 	if sheet.get_width() % 3 != 0 or sheet.get_height() % 4 != 0:
-		push_warning("[VACUUM] Expected a 3 x 4 spritesheet.")
+		Log_scene3_director.warning(["[VACUUM] Expected a 3 x 4 spritesheet."])
 		return
 
 	normal_ari_texture = sprite.texture
@@ -382,7 +384,7 @@ func _spawn_dust() -> void:
 			polygon.append(child.global_position)
 
 	if polygon.size() < 3:
-		push_error("[DUST] Invalid marker polygon.")
+		Log_scene3_director.error(["[DUST] Invalid marker polygon."])
 		return
 
 	for cell in tile_map.get_used_cells():
@@ -421,10 +423,10 @@ func _spawn_dust() -> void:
 	initial_dust_count = dust_tiles.size()
 	remaining_dust_weight = initial_dust_weight
 
-	print(
+	Log_scene3_director.info([
 		"[DUST] Generated tiles: ",
 		initial_dust_count
-	)
+	])
 
 
 func _create_dust_tile(
@@ -736,7 +738,7 @@ func _finish_first_vacuum() -> void:
 			"electronics_story"
 		)
 
-	print("[SCENE 3] First vacuum completed.")
+	Log_scene3_director.info(["[SCENE 3] First vacuum completed."])
 	boards_unlocked = true
 	first_vacuum_finished.emit()
 
@@ -1153,9 +1155,9 @@ func _run_repair_choices(
 
 		# Sicherheit, falls keine Choice
 		# übermittelt werden konnte.
-		push_warning(
+		Log_scene3_director.warning([
 			"[SCENE 3] Repair choice missing."
-		)
+		])
 
 		return
 
@@ -1180,10 +1182,10 @@ func _remember_hesitation() -> void:
 
 	main.set("scene3_repair_hesitated", true)
 
-	print(
+	Log_scene3_director.info([
 		"[IV] Ari hesitated. Refusals: ",
 		repair_refusal_count
-	)
+	])
 
 
 func _handle_repair_retry() -> void:
@@ -1225,7 +1227,7 @@ func _start_lamp_story() -> void:
 
 	lamp_repaired = true
 
-	print("[SCENE 3] Lamp repaired.")
+	Log_scene3_director.info(["[SCENE 3] Lamp repaired."])
 
 
 func _start_calculator_story() -> void:
@@ -1249,7 +1251,7 @@ func _start_calculator_story() -> void:
 
 	calculator_finished = true
 
-	print("[SCENE 3] Father interruption reached.")
+	Log_scene3_director.info(["[SCENE 3] Father interruption reached."])
 
 	father_subscene_requested.emit()
 	var father_controller := _get_father_story()

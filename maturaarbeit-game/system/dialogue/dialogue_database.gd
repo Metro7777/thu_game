@@ -1,6 +1,8 @@
 class_name DialogueDatabase
 extends RefCounted
 
+const Log_dialogue_database = preload("res://system/game_log.gd")
+
 
 const DIALOGUES := {
 
@@ -395,7 +397,7 @@ const DIALOGUES := {
 			"* Kind: Ich rieche immer noch nach... Mülltonne./",
 			"* Kind: Und der Himmel ist blau.^3 Aber hey, im Schuppen war es kaum besser./",
 			"* Kind: Und ich...^3 Ich bin immer noch eine Sonnenblume!!!/",
-			"* Revi: Das hat Spass gemacht! Lasst uns noch eine Runde spielen. Wer sucht dieses Mal?/%"
+			"* Revi: Das hat Spass gemacht! Noch eine Runde? Wer sucht dieses Mal?/%"
 		],
 		"speaker_nodes": [
 			"Rvlin_seeker",
@@ -529,9 +531,9 @@ const DIALOGUES := {
 
 	"scene1_tv_advert": {
 		"messages": [
-			"* TV: Die neue LIMITIERTE Edition von Dr. Prime's Ice Tea - Singularity Edition!/",
+			"* TV: Dr. Prime's Ice Tea! Die LIMITIERTE Singularity Edition!/",
 			"* Kind: Das sieht so toll aus! Wonach schmeckt es überhaupt?!/",
-			"* TV: JETZT in allen Partnerfilialen! JETZT zugreifen, solange Vorrat reicht!/%"
+			"* TV: Jetzt in allen Partnerfilialen! Zugreifen, solange Vorrat reicht!/%"
 		],
 		"speaker_nodes": [
 			"",
@@ -543,13 +545,13 @@ const DIALOGUES := {
 
 	"scene1_tv_reactions": {
 		"messages": [
-			"* Kind: DR. PRIME, NIMM ALL MEIN GELD, SOFORT!!! GIB MIR DIE FLASCHEEE!!!/",
-			"* Kind: Brubs, nehmt das ernst. Ich war in fünf verschiedenen Läden. ALLES ausverkauft./",
-			"* Kind: Bei mir auch! Die Frau an der Kasse sagte, es gäbe keine mehr./",
-			"* Kind: Das ist doch viel zu limitiert, Mann! Ich will doch auch mal eine!/",
+			"* Kind: DR. PRIME, NIMM MEIN GELD!!! GIB MIR DIE FLASCHEEE!!!/",
+			"* Kind: Brubs, nehmt das ernst! Ich war in fünf Läden. ALLES ausverkauft./",
+			"* Kind: Bei mir auch! Die Kassiererin sagte, es gäbe keine mehr./",
+			"* Kind: Viel zu limitiert, Mann! Ich will doch auch mal eine!/",
 			"* Kind: Revi! Du hast doch so ein Pack gekauft!/",
 			"* Revi: Haha, nein. Es wurde mir direkt vor der Nase weggeschnappt./",
-			"* Revi: (Aber wenn ich mal eine fände, würde ich sie mit dir teilen, Ari.)/%"
+			"* Revi: (Wenn ich mal eine fände, würde ich sie mit dir teilen, Ari.)/%"
 		],
 		"speaker_nodes": [
 			"Hider4",
@@ -1315,10 +1317,10 @@ static func uses_iv_voice(
 
 static func get_dialogue(dialogue_id: String) -> Array[String]:
 	if not DIALOGUES.has(dialogue_id):
-		push_warning(
+		Log_dialogue_database.warning([
 			"[DialogueDatabase] Unknown dialogue ID: %s"
 			% dialogue_id
-		)
+		])
 		return []
 
 	var result: Array[String] = []
@@ -1349,10 +1351,10 @@ static func get_choice_id(
 	choice_set_index: int
 ) -> String:
 	if not DIALOGUES.has(dialogue_id):
-		push_warning(
+		Log_dialogue_database.warning([
 			"[DialogueDatabase] Unknown dialogue ID: %s"
 			% dialogue_id
-		)
+		])
 		return ""
 
 	var dialogue_data: Dictionary = DIALOGUES[
@@ -1368,13 +1370,13 @@ static func get_choice_id(
 		choice_set_index < 0
 		or choice_set_index >= choices.size()
 	):
-		push_warning(
+		Log_dialogue_database.warning([
 			"[DialogueDatabase] Invalid choice set %d for dialogue '%s'."
 			% [
 				choice_set_index,
 				dialogue_id
 			]
-		)
+		])
 		return ""
 
 	var choice_data: Dictionary = choices[

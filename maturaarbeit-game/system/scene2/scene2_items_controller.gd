@@ -2,6 +2,8 @@
 class_name Scene2ItemsController
 extends Node
 
+const Log_scene2_items_controller = preload("res://system/game_log.gd")
+
 const BUBBLE_SCENE: PackedScene = preload(
 	"res://system/bubbles/Bubble.tscn"
 )
@@ -49,7 +51,7 @@ func setup(
 	var items_root := room.get_node_or_null("Items")
 
 	if items_root == null or dialogue_box == null:
-		push_error("[SHOPPING] Items or DialogueBox missing.")
+		Log_scene2_items_controller.error(["[SHOPPING] Items or DialogueBox missing."])
 		return
 
 	# Vier fest platzierte Items aus dem Editor.
@@ -59,7 +61,7 @@ func setup(
 		) as Node2D
 
 		if item == null:
-			push_error("[SHOPPING] Missing Item%d." % (index + 1))
+			Log_scene2_items_controller.error(["[SHOPPING] Missing Item%d." % (index + 1)])
 			return
 
 		var sprite := item.get_node_or_null(
@@ -75,7 +77,7 @@ func setup(
 			or sprite.texture == null
 			or interaction == null
 		):
-			push_error("[SHOPPING] Item is incomplete: " + item.name)
+			Log_scene2_items_controller.error(["[SHOPPING] Item is incomplete: " + item.name])
 			return
 
 		items.append(item)
@@ -90,7 +92,7 @@ func setup(
 	) as Interactable
 
 	if mother_interaction == null:
-		push_error("[SHOPPING] Mother interaction missing.")
+		Log_scene2_items_controller.error(["[SHOPPING] Mother interaction missing."])
 		return
 
 	mother_interaction.interacted.connect(
@@ -133,7 +135,7 @@ func setup(
 	)
 
 	if ari_bubble == null or mother_bubble == null:
-		push_error("[SHOPPING] Bubble setup failed.")
+		Log_scene2_items_controller.error(["[SHOPPING] Bubble setup failed."])
 		return
 
 	ari_bubble_icon = (
@@ -145,7 +147,7 @@ func setup(
 	)
 
 
-	print("[SHOPPING] Four item interactions ready.")
+	Log_scene2_items_controller.info(["[SHOPPING] Four item interactions ready."])
 
 
 
@@ -160,10 +162,10 @@ func _create_bubble(
 	)
 
 	if anchor == null:
-		push_error(
+		Log_scene2_items_controller.error([
 			"[BUBBLE] Missing BubbleAnchor on %s."
 			% actor.name
-		)
+		])
 		return null
 
 	var bubble := (
@@ -172,7 +174,7 @@ func _create_bubble(
 	)
 
 	if bubble == null:
-		push_error("[BUBBLE] Could not instantiate Bubble.tscn.")
+		Log_scene2_items_controller.error(["[BUBBLE] Could not instantiate Bubble.tscn."])
 		return null
 
 	bubble.name = bubble_name
@@ -193,7 +195,7 @@ func _create_bubble(
 	)
 
 	if icon == null or item_position == null:
-		push_error("[BUBBLE] ItemIcon or itempos missing.")
+		Log_scene2_items_controller.error(["[BUBBLE] ItemIcon or itempos missing."])
 		bubble.queue_free()
 		return null
 
@@ -256,10 +258,10 @@ func _pick_up_item(index: int) -> void:
 	request_sequence += 1
 	mother_bubble.hide()
 
-	print(
+	Log_scene2_items_controller.info([
 		"[SHOPPING] Ari picked up Item%d."
 		% (index + 1)
-	)
+	])
 
 
 func _show_wrong_item() -> void:
@@ -340,10 +342,10 @@ func _deliver_item() -> void:
 
 	delivery_pending = true
 
-	print(
+	Log_scene2_items_controller.info([
 		"[SHOPPING] Item delivered for Level %d."
 		% current_level
-	)
+	])
 
 	director.call("item_delivered")
 
@@ -353,10 +355,10 @@ func _on_level_changed(next_level: int) -> void:
 	current_level = next_level
 	delivery_pending = false
 
-	print(
+	Log_scene2_items_controller.info([
 		"[SHOPPING] New requested item: %d."
 		% current_level
-	)
+	])
 
 func show_story_request(item_index: int) -> void:
 	if item_index < 0 or item_index >= item_textures.size():
@@ -380,7 +382,7 @@ func _on_shopping_finished() -> void:
 	request_sequence += 1
 	mother_bubble.hide()
 
-	print("[SHOPPING] All four items delivered.")
+	Log_scene2_items_controller.info(["[SHOPPING] All four items delivered."])
 
 
 # ==========================================

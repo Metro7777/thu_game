@@ -1,6 +1,8 @@
 class_name Stage3Director
 extends Node
 
+const Log_reunion_director = preload("res://system/game_log.gd")
+
 signal reunion_dialogue_finished
 signal ari_reached_circle
 signal circle_formed
@@ -108,10 +110,10 @@ func start_reunion(wait_seconds: float = WAIT_TIME) -> void:
 	reunion_wait_seconds = wait_seconds
 	sequence_running = true
 
-	print(
+	Log_reunion_director.info([
 		"[STAGE 3] Reunion countdown: %.1f"
 		% reunion_wait_seconds
-	)
+	])
 
 	_run_reunion()
 
@@ -145,7 +147,7 @@ func _run_reunion() -> void:
 		)
 
 		if visible_now:
-			print("[STAGE 3] Ari spotted Rvlin early!")
+			Log_reunion_director.info(["[STAGE 3] Ari spotted Rvlin early!"])
 			break
 
 		elapsed += get_physics_process_delta_time()
@@ -160,7 +162,7 @@ func _run_reunion() -> void:
 	if not is_instance_valid(rvlin):
 		return
 
-	print("[STAGE 3] Rvlin preparing return.")
+	Log_reunion_director.info(["[STAGE 3] Rvlin preparing return."])
 
 	# Die zwei noch nicht gefundenen Kinder
 	# warten bereits am Treffpunkt.
@@ -172,7 +174,7 @@ func _run_reunion() -> void:
 	if not is_inside_tree():
 		return
 
-	print("[STAGE 3] Rvlin is returning!")
+	Log_reunion_director.info(["[STAGE 3] Rvlin is returning!"])
 
 	var reached: bool = await _approach_ari()
 
@@ -181,7 +183,7 @@ func _run_reunion() -> void:
 
 	if not reached:
 		# Stage 3 is mandatory. Never abandon it because an NPC path failed.
-		push_warning("[STAGE 3] Pursuit failed; recovering reunion.")
+		Log_reunion_director.warning(["[STAGE 3] Pursuit failed; recovering reunion."])
 		while dialogue_box.active or bool(room.get("inspection_running")):
 			await PauseClock.next_frame(get_tree())
 			if not is_inside_tree():
@@ -190,14 +192,14 @@ func _run_reunion() -> void:
 			return
 		_recover_reunion_position()
 
-	print("[STAGE 3] Rvlin reached Ari.")
+	Log_reunion_director.info(["[STAGE 3] Rvlin reached Ari."])
 
 	await _show_return_dialogue()
 
 	if not is_inside_tree():
 		return
 
-	print("[STAGE 3] Return dialogue completed.")
+	Log_reunion_director.info(["[STAGE 3] Return dialogue completed."])
 
 	reunion_dialogue_finished.emit()
 
@@ -206,7 +208,7 @@ func _run_reunion() -> void:
 	if not is_inside_tree():
 		return
 
-	print("[STAGE 3] Returning to finishpoint.")
+	Log_reunion_director.info(["[STAGE 3] Returning to finishpoint."])
 
 	var returned: bool = await _return_to_finishpoint()
 
@@ -216,12 +218,12 @@ func _run_reunion() -> void:
 	if not returned:
 		# Last-resort recovery for a blocked return route. The existing circle
 		# formation takes care of positioning all six NPCs afterwards.
-		push_warning("[STAGE 3] Return route failed; recovering at finishpoint.")
+		Log_reunion_director.warning(["[STAGE 3] Return route failed; recovering at finishpoint."])
 		party_follow.pause_tracking()
 		rvlin.velocity = Vector2.ZERO
 		rvlin.global_position = final_point.global_position
 
-	print("[STAGE 3] Finishpoint reached.")
+	Log_reunion_director.info(["[STAGE 3] Finishpoint reached."])
 
 	await _arrange_circle()
 
@@ -230,7 +232,7 @@ func _run_reunion() -> void:
 
 	circle_ready = true
 
-	print("[STAGE 3] Circle ready. Waiting for Ari.")
+	Log_reunion_director.info(["[STAGE 3] Circle ready. Waiting for Ari."])
 	circle_formed.emit()
 
 
@@ -256,7 +258,7 @@ func _approach_ari(still_valid: Callable = Callable()) -> bool:
 	var retries := 0
 	var best_distance := INF
 
-	print("[RVLIN] A* pursuit started.")
+	Log_reunion_director.info(["[RVLIN] A* pursuit started."])
 
 	while is_inside_tree():
 		await PauseClock.next_physics(get_tree())
@@ -273,19 +275,19 @@ func _approach_ari(still_valid: Callable = Callable()) -> bool:
 
 		if rvlin.global_position.distance_to(ari.global_position) <= APPROACH_DISTANCE:
 			rvlin.velocity = Vector2.ZERO
-			print("[RVLIN] Ari reached!")
+			Log_reunion_director.info(["[RVLIN] Ari reached!"])
 			return true
 
 		if elapsed >= APPROACH_TIMEOUT:
 			rvlin.velocity = Vector2.ZERO
-			push_warning("[RVLIN] Pursuit timed out after %.1f seconds." % elapsed)
+			Log_reunion_director.warning(["[RVLIN] Pursuit timed out after %.1f seconds." % elapsed])
 			return false
 
 		var start := _world_to_cell(rvlin.global_position)
 		var goal := _world_to_cell(ari.global_position)
 		if not path_grid.is_in_boundsv(start) or not path_grid.is_in_boundsv(goal):
 			rvlin.velocity = Vector2.ZERO
-			push_warning("[RVLIN] Pursuit endpoint outside navigation grid.")
+			Log_reunion_director.warning(["[RVLIN] Pursuit endpoint outside navigation grid."])
 			return false
 
 		repath_timer -= delta
@@ -299,7 +301,7 @@ func _approach_ari(still_valid: Callable = Callable()) -> bool:
 
 			if path.is_empty():
 				rvlin.velocity = Vector2.ZERO
-				push_warning("[RVLIN] No reachable approach cell near Ari.")
+				Log_reunion_director.warning(["[RVLIN] No reachable approach cell near Ari."])
 				return false
 
 		while path_index < path.size():
@@ -333,7 +335,7 @@ func _approach_ari(still_valid: Callable = Callable()) -> bool:
 			retries += 1
 			rvlin.velocity = Vector2.ZERO
 			var blocked_cell := path[path_index]
-			push_warning("[RVLIN] Blocked waypoint %s; replan %d/%d." % [blocked_cell, retries, APPROACH_REPATH_LIMIT])
+			Log_reunion_director.warning(["[RVLIN] Blocked waypoint %s; replan %d/%d." % [blocked_cell, retries, APPROACH_REPATH_LIMIT]])
 
 			if retries >= APPROACH_REPATH_LIMIT:
 				return false
@@ -402,12 +404,12 @@ func _recover_reunion_position() -> void:
 	rvlin.global_position = destination
 	approach_trace.clear()
 	approach_trace.append(destination)
-	print("[STAGE 3] Recovery position: ", destination)
+	Log_reunion_director.info(["[STAGE 3] Recovery position: ", destination])
 
 
 func _build_path_grid() -> bool:
 	if tiles == null or tiles.tile_set == null:
-		push_error("[RVLIN] TileMapLayer missing.")
+		Log_reunion_director.error(["[RVLIN] TileMapLayer missing."])
 		return false
 
 	var used: Rect2i = tiles.get_used_rect()
@@ -442,7 +444,7 @@ func _build_path_grid() -> bool:
 	blocked += _mark_static_obstacles(used)
 	grid_ready = true
 
-	print("[RVLIN] A* grid ready. Blocked cells: %d" % blocked)
+	Log_reunion_director.info(["[RVLIN] A* grid ready. Blocked cells: %d" % blocked])
 	return true
 
 
@@ -665,7 +667,7 @@ func _transfer_party() -> void:
 		direction_behind
 	)
 
-	print("[STAGE 3] Party transferred to Rvlin.")
+	Log_reunion_director.info(["[STAGE 3] Party transferred to Rvlin."])
 
 
 # ==========================================
@@ -713,9 +715,9 @@ func _return_to_finishpoint() -> bool:
 	)
 
 	if final_route.is_empty():
-		push_warning(
+		Log_reunion_director.warning([
 			"[STAGE 3] No A* route from wait to final."
-		)
+		])
 		return false
 
 	for i in range(1, final_route.size()):
@@ -779,10 +781,10 @@ func _place_remaining_hiders() -> void:
 
 		remaining_index += 1
 
-	print(
+	Log_reunion_director.info([
 		"[STAGE 3] %d remaining hiders at finishpoint."
 		% remaining_index
-	)
+	])
 
 
 # ==========================================
@@ -804,10 +806,10 @@ func _arrange_circle() -> void:
 			participants.append(hider)
 
 	if participants.size() != 6:
-		push_warning(
+		Log_reunion_director.warning([
 			"[STAGE 3] Expected 6 NPCs, got %d."
 			% participants.size()
-		)
+		])
 		return
 
 	var center := final_point.global_position
@@ -877,7 +879,7 @@ func _arrange_circle() -> void:
 
 	for npc in participants:
 		WalkingAnimator.face_actor(npc, center)
-	print("[STAGE 3] NPC collisions restored!")
+	Log_reunion_director.info(["[STAGE 3] NPC collisions restored!"])
 
 
 func snap_circle_for_dev() -> bool:
@@ -902,9 +904,9 @@ func snap_circle_for_dev() -> bool:
 			participants.append(hider)
 
 	if participants.size() != 6:
-		push_error(
+		Log_reunion_director.error([
 			"[STAGE 4 DEV] Expected 6 NPCs."
-		)
+		])
 		return false
 
 	party_follow.stop_tracking()
@@ -940,9 +942,9 @@ func snap_circle_for_dev() -> bool:
 		WalkingAnimator.face_actor(npc, center)
 
 	WalkingAnimator.face_actor(ari, center)
-	print(
+	Log_reunion_director.info([
 		"[STAGE 4 DEV] Circle and Ari positioned."
-	)
+	])
 
 	return true
 
@@ -991,7 +993,7 @@ func _walk_ari_into_circle() -> void:
 	circle_walk_active = false
 	WalkingAnimator.face_actor(ari, final_point.global_position)
 	ari.release_movement_lock(CIRCLE_WALK_LOCK)
-	print("[STAGE 3] Ari joined the circle!")
+	Log_reunion_director.info(["[STAGE 3] Ari joined the circle!"])
 	ari_reached_circle.emit()
 
 

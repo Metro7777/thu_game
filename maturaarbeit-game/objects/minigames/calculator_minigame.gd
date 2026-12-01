@@ -1,6 +1,8 @@
 
 extends "res://objects/minigames/electronics_board_base.gd"
 
+const GameLog = preload("res://system/game_log.gd")
+
 signal power_connected
 
 const GAME_CARD := preload(
@@ -438,15 +440,15 @@ func _add_wire(
 	) as Marker2D
 
 	if source == null or target == null:
-		push_error("[CALC] Missing port.")
+		GameLog.error(["[CALC] Missing port."])
 		return
 
 	if not _is_positive(source):
-		push_error("[CALC] Source must be positive.")
+		GameLog.error(["[CALC] Source must be positive."])
 		return
 
 	if not _is_negative(target):
-		push_error("[CALC] Target must be negative.")
+		GameLog.error(["[CALC] Target must be negative."])
 		return
 
 	var wire := {

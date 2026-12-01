@@ -1,7 +1,9 @@
 @tool
 extends Path2D
+
+const GameLog = preload("res://system/game_log.gd")
 func _enter_tree() -> void:
-	print("ROAD SCRIPT IS ALIVE")
+	GameLog.info(["ROAD SCRIPT IS ALIVE"])
 
 # ==========================================
 # ROAD CONFIGURATION
@@ -50,7 +52,7 @@ func _process(_delta: float) -> void:
 
 
 func _rebuild_road() -> void:
-	print("ROAD: Generierung gestartet")
+	GameLog.info(["ROAD: Generierung gestartet"])
 	var road_layer := get_node_or_null("RoadTiles") as TileMapLayer
 
 	if road_layer == null:
@@ -129,4 +131,4 @@ func _rebuild_road() -> void:
 		)
 
 	road_layer.update_internals()
-	print("ROAD: ", road_cells.size(), " Tiles generiert")
+	GameLog.info(["ROAD: ", road_cells.size(), " Tiles generiert"])

@@ -1,6 +1,8 @@
 class_name DialogueChoice
 extends RefCounted
 
+const Log_dialogue_choice = preload("res://system/game_log.gd")
+
 
 signal selection_changed(index: int)
 signal choice_confirmed(index: int, option: String)
@@ -28,16 +30,16 @@ func _init() -> void:
 
 func start(new_options: Array[String]) -> bool:
 	if new_options.is_empty():
-		push_warning(
+		Log_dialogue_choice.warning([
 			"[DialogueChoice] Cannot start with zero options."
-		)
+		])
 		return false
 
 	if new_options.size() > MAX_OPTIONS:
-		push_warning(
+		Log_dialogue_choice.warning([
 			"[DialogueChoice] Maximum is %d options, received %d."
 			% [MAX_OPTIONS, new_options.size()]
-		)
+		])
 		return false
 
 	options = new_options.duplicate()

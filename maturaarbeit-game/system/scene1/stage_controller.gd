@@ -1,6 +1,8 @@
 class_name StageController
 extends Node
 
+const Log_stage_controller = preload("res://system/game_log.gd")
+
 signal stage_changed(
 	previous_stage: int,
 	new_stage: int
@@ -15,9 +17,9 @@ var current_stage: int = 0
 
 func start_stage_flow() -> void:
 	if current_stage != 0:
-		push_warning(
+		Log_stage_controller.warning([
 			"[STAGE] Cannot start: already active."
-		)
+		])
 		return
 
 	_change_stage(1)
@@ -25,16 +27,16 @@ func start_stage_flow() -> void:
 
 func advance_stage(expected_stage: int) -> void:
 	if current_stage != expected_stage:
-		push_warning(
+		Log_stage_controller.warning([
 			"[STAGE] Cannot advance. Expected %d, current %d."
 			% [expected_stage, current_stage]
-		)
+		])
 		return
 
 	if current_stage >= stage_count:
-		push_warning(
+		Log_stage_controller.warning([
 			"[STAGE] Already at final stage."
-		)
+		])
 		return
 
 	_change_stage(current_stage + 1)
@@ -50,10 +52,10 @@ func is_stage_active(stage: int) -> bool:
 
 func _change_stage(new_stage: int) -> void:
 	if new_stage < 0 or new_stage > stage_count:
-		push_error(
+		Log_stage_controller.error([
 			"[STAGE] Invalid stage: %d"
 			% new_stage
-		)
+		])
 		return
 
 	if current_stage == new_stage:
@@ -63,10 +65,10 @@ func _change_stage(new_stage: int) -> void:
 
 	current_stage = new_stage
 
-	print(
+	Log_stage_controller.info([
 		"[STAGE] %s: %d -> %d"
 		% [get_parent().name, previous_stage, new_stage]
-	)
+	])
 
 	stage_changed.emit(
 		previous_stage,
@@ -79,9 +81,9 @@ func dev_jump_to_stage(target_stage: int) -> void:
 		return
 
 	if current_stage != 0:
-		push_warning(
+		Log_stage_controller.warning([
 			"[STAGE DEV] Stage flow already active."
-		)
+		])
 		return
 
 	_change_stage(target_stage)

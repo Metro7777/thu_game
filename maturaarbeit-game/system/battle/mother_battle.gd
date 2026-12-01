@@ -1,6 +1,8 @@
 
 extends "res://system/battle/argument_battle.gd"
 
+const Log_mother_battle = preload("res://system/game_log.gd")
+
 
 const ESCALATION_RED := Color("#FF3030")
 
@@ -142,9 +144,9 @@ func _start_turn(side: String) -> void:
 			opening_enemy_index = 0
 			side = "enemy"
 		else:
-			push_warning(
+			Log_mother_battle.warning([
 				"Unknown mother opening: " + initial_opening
-			)
+			])
 
 		initial_opening = ""
 
@@ -256,7 +258,7 @@ func _start_ultimatum(id: String) -> void:
 	)
 
 	if not ultimatums.has(id):
-		push_error("Unknown ultimatum: " + id)
+		Log_mother_battle.error(["Unknown ultimatum: " + id])
 		_fail("player", "ULTIMATUM!", 20.0)
 		return
 

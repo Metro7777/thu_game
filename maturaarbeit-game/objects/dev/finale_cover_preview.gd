@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const GameLog = preload("res://system/game_log.gd")
+
 const COVER_SIZE := Vector2i(280, 396)
 const FINALE_RENDERER := preload("res://system/scene4/scene4_finale_director.gd")
 
@@ -63,9 +65,9 @@ func _save_cover() -> void:
 	var path := "user://finale_cover.png"
 	var result := picture.save_png(path)
 	if result == OK:
-		print("[FINALE COVER] Saved: ", ProjectSettings.globalize_path(path))
+		GameLog.info(["[FINALE COVER] Saved: ", ProjectSettings.globalize_path(path)])
 	else:
-		push_warning("[FINALE COVER] PNG save failed: %s" % result)
+		GameLog.warning(["[FINALE COVER] PNG save failed: %s" % result])
 
 
 func _exit_tree() -> void:

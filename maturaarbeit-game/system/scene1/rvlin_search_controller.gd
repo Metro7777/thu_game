@@ -2,6 +2,8 @@
 class_name RvlinSearchController
 extends Node
 
+const Log_rvlin_search_controller = preload("res://system/game_log.gd")
+
 signal reunion_ready(third_was_seen: bool)
 
 
@@ -102,7 +104,7 @@ func start_search() -> void:
 	offscreen_elapsed = 0.0
 
 
-	print("[RVLIN SEARCH] Stage 2 started.")
+	Log_rvlin_search_controller.info(["[RVLIN SEARCH] Stage 2 started."])
 
 	_run_patrol(serial, true)
 
@@ -183,10 +185,10 @@ func _report_spot_wait(reason: String) -> void:
 
 	last_spot_wait_reason = reason
 
-	print(
+	Log_rvlin_search_controller.info([
 		"[RVLIN SEARCH] Waiting: %s"
 		% reason
-	)
+	])
 
 
 
@@ -239,14 +241,14 @@ func _change_spot() -> bool:
 	_show_rvlin()
 	interaction.set_interaction_enabled(true)
 
-	print(
+	Log_rvlin_search_controller.info([
 		"[RVLIN SEARCH] Spot: %s -> %s | Position: %s"
 		% [
 			previous_hider,
 			current_hider,
 			rvlin.global_position
 		]
-	)
+	])
 
 	return true
 
@@ -436,9 +438,9 @@ func _walk_to(
 
 			if stuck_time >= 1.0:
 				rvlin.velocity = Vector2.ZERO
-				push_warning(
+				Log_rvlin_search_controller.warning([
 					"[RVLIN SEARCH] Path blocked near %s" % target
-				)
+				])
 				return false
 
 	rvlin.velocity = Vector2.ZERO
@@ -486,9 +488,9 @@ func _leave_screen(token: int) -> bool:
 	_set_ari_collision_ignored(false)
 
 	if not escaped and _valid(token):
-		push_warning(
+		Log_rvlin_search_controller.warning([
 			"[RVLIN SEARCH] Could not leave camera view."
-		)
+		])
 
 	return escaped and _valid(token)
 
@@ -503,9 +505,9 @@ func _run_patrol(token: int, exit_first: bool) -> void:
 			return
 
 		if not escaped:
-			push_warning(
+			Log_rvlin_search_controller.warning([
 				"[RVLIN SEARCH] Cannot leave camera."
-			)
+			])
 			return
 
 		offscreen_elapsed = 0.0
@@ -723,10 +725,10 @@ func _hint_routine(
 		# Rvlin muss wieder ansprechbar sein.
 		interaction.set_interaction_enabled(true)
 
-		push_warning(
+		Log_rvlin_search_controller.warning([
 			"[RVLIN SEARCH] Goodbye exit failed. "
 			+ "Interaction restored."
-		)
+		])
 
 
 	_run_patrol(token, false)
@@ -762,7 +764,7 @@ func _found_routine(
 	is_third: bool
 ) -> void:
 	if saw_it:
-		print("[RVLIN SEARCH] Rvlin noticed the discovery!")
+		Log_rvlin_search_controller.info(["[RVLIN SEARCH] Rvlin noticed the discovery!"])
 
 		# Dieselbe bewaehrte A*-Verfolgung wie Stage 3.
 
@@ -830,10 +832,10 @@ func _prepare_reunion_wait(
 	active = false
 	serial += 1
 
-	print(
+	Log_rvlin_search_controller.info([
 		"[RVLIN SEARCH] Ready for reunion. "
 		+ "Third seen: %s" % saw_it
-	)
+	])
 
 	reunion_ready.emit(saw_it)
 

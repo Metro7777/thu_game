@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const Log_name_intro_director = preload("res://system/game_log.gd")
+
 signal completed
 
 const DepthParticlesEffect = preload(
@@ -533,10 +535,10 @@ func reveal_world() -> void:
 
 
 func _log(message: String) -> void:
-	print(
+	Log_name_intro_director.info([
 		"[%s] [NAME INTRO] %s"
 		% [
 			Time.get_time_string_from_system(),
 			message
 		]
-	)
+	])

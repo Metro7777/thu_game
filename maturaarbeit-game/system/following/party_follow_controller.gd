@@ -1,6 +1,8 @@
 class_name PartyFollowController
 extends Node
 
+const Log_party_follow_controller = preload("res://system/game_log.gd")
+
 @export_range(12.0, 64.0, 1.0) var spacing := 26.0
 @export_range(180.0, 600.0, 1.0) var catch_up_speed := 300.0
 @export_range(1, 10) var max_followers := 5
@@ -22,7 +24,7 @@ func _ready() -> void:
 	)
 
 	if player == null:
-		push_error("[PARTY] Player not found.")
+		Log_party_follow_controller.error(["[PARTY] Player not found."])
 
 	set_physics_process(false)
 
@@ -43,7 +45,7 @@ func start_tracking() -> void:
 
 	set_physics_process(true)
 
-	print("[PARTY] Tracking started.")
+	Log_party_follow_controller.info(["[PARTY] Tracking started."])
 
 
 func stop_tracking() -> void:
@@ -53,7 +55,7 @@ func stop_tracking() -> void:
 	joining.clear()
 	trail.clear()
 
-	print("[PARTY] Tracking stopped.")
+	Log_party_follow_controller.info(["[PARTY] Tracking stopped."])
 
 
 func add_follower(follower: CharacterBody2D) -> void:
@@ -67,7 +69,7 @@ func add_follower(follower: CharacterBody2D) -> void:
 		return
 
 	if followers.size() >= max_followers:
-		push_warning("[PARTY] Maximum followers reached.")
+		Log_party_follow_controller.warning(["[PARTY] Maximum followers reached."])
 		return
 
 	followers.append(follower)
@@ -85,10 +87,10 @@ func add_follower(follower: CharacterBody2D) -> void:
 	if interaction != null:
 		interaction.set_interaction_enabled(false)
 
-	print(
+	Log_party_follow_controller.info([
 		"[PARTY] %s joined! Position: %d"
 		% [follower.name, followers.size()]
-	)
+	])
 
 
 # ==========================================
@@ -223,7 +225,7 @@ func handoff_to(
 
 	set_physics_process(true)
 
-	print(
+	Log_party_follow_controller.info([
 		"[PARTY] New leader: %s"
 		% new_leader.name
-	)
+	])

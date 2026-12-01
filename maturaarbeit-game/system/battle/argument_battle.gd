@@ -1,6 +1,8 @@
 
 extends Control
 
+const Log_argument_battle = preload("res://system/game_log.gd")
+
 signal finished
 
 const BattleData = preload(
@@ -257,7 +259,7 @@ func start(
 	_reset_battle_memories()
 
 	if opponent.is_empty():
-		push_error("Unknown battle opponent: " + opponent_id)
+		Log_argument_battle.error(["Unknown battle opponent: " + opponent_id])
 		finished.emit()
 		return
 
@@ -290,9 +292,9 @@ func start(
 			break
 
 	if opening_enemy_index == -1:
-		push_error(
+		Log_argument_battle.error([
 			"Unknown opening argument: " + opening_argument_id
-		)
+		])
 		finished.emit()
 		return
 
@@ -951,10 +953,10 @@ func _fail(
 		loser_name,
 		actual_damage
 	)
-	print(
+	Log_argument_battle.info([
 		"[BATTLE] ", reason,
 		" | Damage: ", actual_damage
-	)
+	])
 
 
 func _show_round_result(
@@ -994,10 +996,10 @@ func _apply_defend_bonus() -> void:
 		
 		)
 
-		print(
+		Log_argument_battle.info([
 			"[ARGUE] Extra damage: ",
 			extra_damage
-		)
+		])
 
 	else:
 		# Ari verliert: halber Schaden.
@@ -1025,10 +1027,10 @@ func _apply_defend_bonus() -> void:
 			"&(+%d%% REGENERIERT)" % roundi(restored)
 		)
 
-		print(
+		Log_argument_battle.info([
 			"[DEFEND] WILL restored: ",
 			restored
-		)
+		])
 
 
 

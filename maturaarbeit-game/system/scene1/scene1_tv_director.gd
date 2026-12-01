@@ -1,6 +1,8 @@
 
 extends Node
 
+const Log_scene1_tv_director = preload("res://system/game_log.gd")
+
 signal answer_selected(index: int)
 
 const CHOICE_ADDRESS := "stage:scene1_tv"
@@ -116,10 +118,10 @@ func _marker(marker_name: String) -> Marker2D:
 	) as Marker2D
 
 	if marker == null:
-		push_error(
+		Log_scene1_tv_director.error([
 			"[SCENE 1] Missing TvMarkers/%s"
 			% marker_name
-		)
+		])
 
 	return marker
 
@@ -144,10 +146,10 @@ func _on_interior_entered() -> void:
 		) as Marker2D
 
 		if actor == null or marker == null:
-			push_warning(
+			Log_scene1_tv_director.warning([
 				"[SCENE 1 TV] Missing actor or marker: %s"
 				% CHILD_NAMES[i]
-			)
+			])
 			continue
 
 		actor.global_position = marker.global_position
@@ -177,7 +179,7 @@ func _on_interior_entered() -> void:
 
 	_create_tv_interaction()
 
-	print("[SCENE 1 TV] Children seated at television.")
+	Log_scene1_tv_director.info(["[SCENE 1 TV] Children seated at television."])
 	
 
 func _focus_tv_camera() -> void:
@@ -201,7 +203,7 @@ func _focus_tv_camera() -> void:
 	tv_camera.make_current()
 	player_camera.enabled = false
 
-	print("[SCENE 1] TV camera fixed.")
+	Log_scene1_tv_director.info(["[SCENE 1] TV camera fixed."])
 
 
 
@@ -404,7 +406,7 @@ func _start_mother_pickup() -> void:
 	# Der Spieler geht selbst zur Mutter.
 	ari.release_movement_lock(MOVEMENT_LOCK)
 
-	print("[SCENE 1] Mother waiting for Ari.")
+	Log_scene1_tv_director.info(["[SCENE 1] Mother waiting for Ari."])
 
 
 func _create_mother() -> void:
@@ -501,7 +503,7 @@ func _run_mother_trip() -> void:
 
 	party_follow.add_follower(ari)
 
-	print("[SCENE 1] Ari joined mother's party.")
+	Log_scene1_tv_director.info(["[SCENE 1] Ari joined mother's party."])
 
 	# --------------------------------------
 	# 1. Mutter laeuft zur Ecke
@@ -588,7 +590,7 @@ func _run_mother_trip() -> void:
 	ari.collision_layer = original_ari_collision_layer
 	ari.collision_mask = original_ari_collision_mask
 
-	print("[SCENE 1] Mother reached final marker.")
+	Log_scene1_tv_director.info(["[SCENE 1] Mother reached final marker."])
 
 	await _show_car_cutscene()
 
@@ -611,7 +613,7 @@ func _bring_teacher() -> void:
 	)
 
 	if teacher == null:
-		push_error("[SCENE 1] Teacher is not a CharacterBody2D.")
+		Log_scene1_tv_director.error(["[SCENE 1] Teacher is not a CharacterBody2D."])
 		return
 
 	room.get_node("Actors").add_child(teacher)
@@ -659,7 +661,7 @@ func _bring_teacher() -> void:
 	if not is_inside_tree():
 		return
 
-	print("[SCENE 1] Teacher arrived beside Ari.")
+	Log_scene1_tv_director.info(["[SCENE 1] Teacher arrived beside Ari."])
 
 
 

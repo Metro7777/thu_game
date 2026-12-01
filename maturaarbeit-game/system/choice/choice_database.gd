@@ -1,6 +1,8 @@
 class_name ChoiceDatabase
 extends RefCounted
 
+const Log_choice_database = preload("res://system/game_log.gd")
+
 
 const CHOICES := {
 
@@ -247,10 +249,10 @@ static func get_packets(
 	option_index: int
 ) -> Array:
 	if not CHOICES.has(choice_id):
-		push_warning(
+		Log_choice_database.warning([
 			"[ChoiceDatabase] Unknown choice ID: %s"
 			% choice_id
-		)
+		])
 		return []
 
 	var choice_data: Dictionary = CHOICES[
@@ -258,13 +260,13 @@ static func get_packets(
 	]
 
 	if not choice_data.has(option_index):
-		push_warning(
+		Log_choice_database.warning([
 			"[ChoiceDatabase] Choice '%s' has no option index %d."
 			% [
 				choice_id,
 				option_index
 			]
-		)
+		])
 		return []
 
 	return choice_data[

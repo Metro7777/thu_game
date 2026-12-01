@@ -2,6 +2,8 @@
 @tool
 extends StaticBody2D
 
+const Log_palm_tree = preload("res://system/game_log.gd")
+
 
 # ==========================================
 # CONFIGURATION
@@ -376,11 +378,11 @@ func _bake_animation(
 			frame_texture
 		)
 
-	print(
+	Log_palm_tree.info([
 		"[PALM CACHE] Generated ",
 		frame_count,
 		" shared animation frames."
-	)
+	])
 
 	return {
 		"frames": frames,

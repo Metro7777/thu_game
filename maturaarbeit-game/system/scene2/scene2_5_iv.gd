@@ -1,6 +1,8 @@
 
 extends Node2D
 
+const Log_scene2_5_iv = preload("res://system/game_log.gd")
+
 
 const FONT = DialogueWriter.DIALOGUE_FONT
 const FONT_SIZE := 16
@@ -254,10 +256,9 @@ func _create_face() -> void:
 	face.add_child(mouth)
 
 	face.hide()
-	
-	print("IV Eyes: ", EYES_IDLE.get_size())
-	print("IV Mouth: ", MOUTH_SMILE.get_size())
-	print("IV Mouth Talk: ", MOUTH_TALK.get_size())
+
+
+
 
 
 
@@ -1141,6 +1142,6 @@ func _request_battle() -> void:
 
 	_set_mouth_texture(current_mouth)
 
-	print("[IV] Tutorial battle requested.")
+	Log_scene2_5_iv.info(["[IV] Tutorial battle requested."])
 
 	battle_requested.emit()

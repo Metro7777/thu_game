@@ -2,6 +2,8 @@
 class_name Stage4Director
 extends Node
 
+const Log_tv_transition_director = preload("res://system/game_log.gd")
+
 
 
 signal children_escape_finished
@@ -122,9 +124,9 @@ func begin_alarm() -> void:
 		or dialogue_box == null
 		or not is_instance_valid(ari)
 	):
-		push_error(
+		Log_tv_transition_director.error([
 			"[STAGE 4] Missing actor, marker or dialogue."
-		)
+		])
 		return
 
 	running = true
@@ -145,12 +147,12 @@ func _start_shout_dialogue() -> void:
 		return
 
 	if dialogue_box.active:
-		push_warning(
+		Log_tv_transition_director.warning([
 			"[STAGE 4] Dialogue still active before BRUBS."
-		)
+		])
 		return
 
-	print("[STAGE 4] BRUBS!")
+	Log_tv_transition_director.info(["[STAGE 4] BRUBS!"])
 
 	dialogue_box.start_dialogue(
 		"scene1_stage4_tv_shout"
@@ -167,7 +169,7 @@ func start_entrance() -> void:
 
 func _run_entrance() -> void:
 	if not is_instance_valid(player_camera):
-		push_error("[STAGE 4] Player camera missing.")
+		Log_tv_transition_director.error(["[STAGE 4] Player camera missing."])
 		finish_alarm()
 		return
 
@@ -187,7 +189,7 @@ func _run_entrance() -> void:
 
 	focus_camera.make_current()
 
-	print("[STAGE 4] Camera moving to final.")
+	Log_tv_transition_director.info(["[STAGE 4] Camera moving to final."])
 
 	var camera_tween := create_tween()
 
@@ -212,7 +214,7 @@ func _run_entrance() -> void:
 	WalkingAnimator.face_actor(tv_kid, final_marker.global_position + Vector2(0.0, -40.0))
 	tv_kid.show()
 
-	print("[STAGE 4] TV kid entering!")
+	Log_tv_transition_director.info(["[STAGE 4] TV kid entering!"])
 
 	var travel_distance: float = (
 		tv_kid.global_position.distance_to(
@@ -243,7 +245,7 @@ func _run_entrance() -> void:
 		return
 
 	WalkingAnimator.face_actor(tv_kid, ari.global_position)
-	print("[STAGE 4] TV kid arrived!")
+	Log_tv_transition_director.info(["[STAGE 4] TV kid arrived!"])
 
 	dialogue_box.start_dialogue(
 		"scene1_stage4_tv_alarm"
@@ -262,7 +264,7 @@ func finish_alarm() -> void:
 
 func _return_camera_to_ari() -> void:
 	if is_instance_valid(focus_camera):
-		print("[STAGE 4] Camera returning to Ari.")
+		Log_tv_transition_director.info(["[STAGE 4] Camera returning to Ari."])
 
 		var camera_tween := create_tween()
 
@@ -292,7 +294,7 @@ func _return_camera_to_ari() -> void:
 			MOVEMENT_LOCK
 		)
 
-	print("[STAGE 4] TV alarm sequence completed!")
+	Log_tv_transition_director.info(["[STAGE 4] TV alarm sequence completed!"])
 	start_escape()
 
 
@@ -316,16 +318,16 @@ func start_escape() -> void:
 		) as CharacterBody2D
 
 		if hider == null:
-			push_warning(
+			Log_tv_transition_director.warning([
 				"[STAGE 4] Missing Hider%d" % i
-			)
+			])
 			continue
 
 		hiders.append(hider)
 
 	escape_remaining = hiders.size() + 1
 
-	print("[STAGE 4] Children escaping!")
+	Log_tv_transition_director.info(["[STAGE 4] Children escaping!"])
 
 	_escape_tv_kid()
 
@@ -425,7 +427,7 @@ func _mark_escape_finished() -> void:
 	if escape_remaining > 0:
 		return
 
-	print("[STAGE 4] All children escaped!")
+	Log_tv_transition_director.info(["[STAGE 4] All children escaped!"])
 
 	children_escape_finished.emit()
 
@@ -446,9 +448,9 @@ func run_building_transition() -> void:
 		or inside_spawn == null
 		or inside_finish == null
 	):
-		push_error(
+		Log_tv_transition_director.error([
 			"[STAGE 4] Building transition dependencies missing."
-		)
+		])
 		return
 
 	transition_running = true
@@ -456,7 +458,7 @@ func run_building_transition() -> void:
 	# Erst JETZT wird Ari gesperrt.
 	ari.request_movement_lock(MOVEMENT_LOCK)
 
-	print("[STAGE 4] Entrance transition started.")
+	Log_tv_transition_director.info(["[STAGE 4] Entrance transition started."])
 
 	# --------------------------------------
 	# 1. Kamera bleibt draussen stehen
@@ -516,7 +518,7 @@ func run_building_transition() -> void:
 
 	ari.velocity = Vector2.ZERO
 
-	print("[STAGE 4] Ari reached entrance marker.")
+	Log_tv_transition_director.info(["[STAGE 4] Ari reached entrance marker."])
 
 	# --------------------------------------
 	# 4. Schwarzblende
@@ -545,7 +547,7 @@ func run_building_transition() -> void:
 	if not is_inside_tree():
 		return
 
-	print("[STAGE 4] Good friend dialogue starting.")
+	Log_tv_transition_director.info(["[STAGE 4] Good friend dialogue starting."])
 
 
 	# --------------------------------------
@@ -582,7 +584,7 @@ func run_building_transition() -> void:
 	if not is_inside_tree():
 		return
 
-	print("[STAGE 4] Blackout ending.")
+	Log_tv_transition_director.info(["[STAGE 4] Blackout ending."])
 
 
 	
@@ -647,7 +649,7 @@ func run_building_transition() -> void:
 		Tween.EASE_IN_OUT
 	)
 
-	print("[STAGE 4] Ari moving during blackout fade.")
+	Log_tv_transition_director.info(["[STAGE 4] Ari moving during blackout fade."])
 
 	# Warten, bis Ari den Zielpunkt erreicht.
 	await inside_tween.finished
@@ -682,7 +684,7 @@ func run_building_transition() -> void:
 
 	transition_running = false
 
-	print("[STAGE 4] Interior transition completed!")
+	Log_tv_transition_director.info(["[STAGE 4] Interior transition completed!"])
 
 
 

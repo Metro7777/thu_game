@@ -225,10 +225,14 @@ func _get_direction_row() -> int:
 
 
 func _show_idle() -> void:
+	if hframes != 3 or vframes != 4:
+		return
 	frame = _get_direction_row() * 3 + 1
 
 
 func _show_walk() -> void:
+	if hframes != 3 or vframes != 4:
+		return
 	frame = (
 		_get_direction_row() * 3
 		+ int(WALK_CYCLE[walk_phase])

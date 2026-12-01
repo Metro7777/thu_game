@@ -288,20 +288,20 @@ static func build() -> Dictionary:
 		_argument(
 			"a01",
 			"Der Eistee ist limitiert!",
-			"Das ist nur ein Marketing Trick, Ari. Der Eistee ist NICHT limitiert.",
+			"Das ist nur ein Marketingtrick, Ari. Der Eistee ist NICHT limitiert.",
 			[
 				_c("Doch! Er ist immer ausverkauft!", 2),
-				_c("N-Nur ein Marketing Trick...?", 0, "submission"),
+				_c("N-Nur ein Marketingtrick...?", 0, "submission"),
 				_c("Alle meine Freunde wollen auch einen!"),
-				_c("Und ich will ihn trotzdem")
+				_c("Und ich will ihn trotzdem!")
 			]
 		),
 		_argument(
 			"a02",
-			"Mami, bitte! Nur ein mal!",
-			"Nein, Ari. Nicht dieses mal. Der Eistee ist ohnehin ungesund",
+			"Mami, bitte! Nur einmal!",
+			"Nein, Ari. Nicht dieses Mal. Der Eistee ist ohnehin ungesund.",
 			[
-				_c("Das ist der gesündeste Eistee im Laden", 2),
+				_c("Das ist der gesündeste Eistee im Laden.", 2),
 				_c("Was ist an ihm denn so ungesund?", 5),
 				_c("Das stimmt nicht! Eistee ist gesund!", 2, "", true),
 				_c("Eistee ist ungesund???", 0, "submission")
@@ -443,7 +443,7 @@ static func build() -> Dictionary:
 	var openings := {
 		"stress": _argument(
 			"stress",
-			"Immer musst du mir diesen Stress vor der Kasse anstellen! Du weißt doch, wie ich das HASSE!",
+			"Immer musst du mir diesen Stress vor der Kasse machen! Du weisst doch, wie ich das HASSE!",
 			"",
 			[
 				_c("Ich wollte dich doch nur fragen!", 2),
@@ -454,7 +454,7 @@ static func build() -> Dictionary:
 		),
 		"suppression": _argument(
 			"suppression",
-			"Immer musst du mir diesen Stress vor der Kasse anstellen! Nein! Es reicht mir!!!",
+			"Immer musst du mir diesen Stress vor der Kasse machen! Nein! Es reicht mir!!!",
 			"",
 			[
 				_c("Ich habe doch gar nichts gesagt!", 5),

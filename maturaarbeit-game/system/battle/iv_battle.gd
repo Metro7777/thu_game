@@ -556,7 +556,7 @@ func _show_observation_detail(index: int) -> void:
 	writer.position = Vector2(29, 165)
 	writer.charline = 34
 	writer.single_choice_bottom_right = false
-	var message := "\\c#484390PRÄTERITUM\\c0&Die Stimme spricht im Präteritum.&Nutz das \\c#01FE02ULTIMATUM\\c0 um&EXTRA-Damage auszurichten!/%"
+	var message := "\\c#484390PRÄTERITUM\\c0&Die Stimme spricht im Präteritum.&Nutz das \\c#01FE02ULTIMATUM\\c0, um&EXTRA-Damage auszurichten!/%"
 	writer.start([message])
 	writer.vspace = 15.0
 	prateritum_reviewed = true
@@ -691,7 +691,7 @@ func _advance_iv_dialogue() -> void:
 		"truth":
 			_begin_truth()
 		"origin_choice":
-			_story_menu(["Aber woher weißt du das alles?"], "origin")
+			_story_menu(["Aber woher weisst du das alles?"], "origin")
 		"whiteout":
 			_white_out()
 		"load_scene3":

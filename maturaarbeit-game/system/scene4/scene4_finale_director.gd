@@ -1048,7 +1048,7 @@ func _run_final_dialogue() -> void:
 		"\\ac\\T2Ich werde immer für dich da sein./",
 		"\\ac\\T2Du kannst auf mich zählen.../",
 		"\\ac\\T2Denn letzten Endes.../",
-		"\\ac\\T2Bin ich du./%"
+		"\\ac\\T2bin ich du./%"
 	]
 
 	final_dialogue_running = true

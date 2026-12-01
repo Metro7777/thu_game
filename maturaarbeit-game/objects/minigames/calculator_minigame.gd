@@ -1,7 +1,6 @@
 
 extends "res://objects/minigames/electronics_board_base.gd"
 
-signal card_insertion_interrupted
 signal power_connected
 
 const GAME_CARD := preload(

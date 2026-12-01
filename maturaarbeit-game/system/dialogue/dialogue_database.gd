@@ -16,7 +16,7 @@ const DIALOGUES := {
 			{
 				"id": "name_confirmation",
 				"options": [
-					"Ja, los gehts!",
+					"Ja, los geht's!",
 					"Lieber ändern"
 				]
 			}
@@ -27,7 +27,7 @@ const DIALOGUES := {
 		"messages": [
 			"\\acAlles klar, ich-/",
 			"\\ac.../",
-			"\\acWeißt du was, \\T1A R I ?\\T0/",
+			"\\acWeisst du was, \\T1A R I ?\\T0/",
 			"\\acNein. Was machst du, wenn ich \\T5nein\\T0 sage, hm?/%"
 		],
 		"choices": []
@@ -46,7 +46,7 @@ const DIALOGUES := {
 			"\\acOkay./",
 			"\\ac.../",
 			"\\acAri./",
-			"\\acAch vergiss es/%"
+			"\\acAch, vergiss es./%"
 		],
 		"choices": []
 	},
@@ -71,7 +71,7 @@ const DIALOGUES := {
 	"schuhschrank_open": {
 		"messages": [
 			"* Das ist ein offener Schuhschrank./",
-			"* Schuhschrank schließen?/",
+			"* Schuhschrank schliessen?/",
 			"\\C4"
 		],
 		"choices": [
@@ -90,7 +90,7 @@ const DIALOGUES := {
 	"schuhschrank_maybe": {
 		"messages": [
 			"* Der Schuhschrank.../",
-			"\\T3* DER SCHUHSCHRANK...-!./",
+			"\\T3* DER SCHUHSCHRANK...!/",
 			"* Der Schuhschrank hat^5 DICH^2 geschlossen./%"
 		],
 		"choices": [],
@@ -121,7 +121,7 @@ const DIALOGUES := {
 	"randomdevmonolith_interact": {
 		"messages": [
 			"* Das ist kein offener Schuhschrank./",
-			"* Aber auch kein geschlossener Schuhschrank/",
+			"* Aber auch kein geschlossener Schuhschrank./",
 			"* Was machen wir jetzt damit?/",
 			"\\C4"
 		],
@@ -223,7 +223,7 @@ const DIALOGUES := {
 			"* Revi: Du bist übrigens der erste, den ich gefunden habe./",
 			"* Revi: Jetzt sind nur noch 5 Verstecker übrig!/",
 			"* .../",
-			"* Revi: Jetzt wo du auch gefunden bist, bist du auch Sucher!/",
+			"* Revi: Jetzt, wo du auch gefunden bist, bist du auch Sucher!/",
 			"* Revi: Teilen wir uns auf! Ich geh schon mal vor!/%"
 		],
 		"choices": [],
@@ -333,9 +333,9 @@ const DIALOGUES := {
 
 	"scene1_rvlin_garten_second": {
 		"messages": [
-			"* Revi: Die eine Sonnenblume da vorne ist die Größte von allen, wie ein Beschützer./",
+			"* Revi: Die eine Sonnenblume da vorne ist die Grösste von allen, wie ein Beschützer./",
 			"* Revi: Irgendwann will ich auch so etwas sein./",
-			"* Revi: Also nicht der Größte, aber wenigstens ein Beschützer, haha./%"
+			"* Revi: Also nicht der Grösste, aber wenigstens ein Beschützer, haha./%"
 		],
 		"choices": []
 	},
@@ -366,14 +366,14 @@ const DIALOGUES := {
 
 	"scene1_rvlin_baum_nein": {
 		"messages": [
-			"* Revi: Interessant... Noch nie hat ein Baum so viel und doch so bisschen gestunken.../%"
+			"* Revi: Interessant... Noch nie hat ein Baum so viel und doch so wenig gestunken.../%"
 		],
 		"choices": []
 	},
 
 	"scene1_rvlin_baum_second": {
 		"messages": [
-			"* Revi: Hm, verdächtig groß ist er auch... Vielleicht ist da ja jemand./%"
+			"* Revi: Hm, verdächtig gross ist er auch... Vielleicht ist da ja jemand./%"
 		],
 		"choices": []
 	},
@@ -393,9 +393,9 @@ const DIALOGUES := {
 		"messages": [
 			"* Revi: Das war eine tolle Runde! Danke für deine Hilfe, Ari!/",
 			"* Kind: Ich rieche immer noch nach... Mülltonne./",
-			"* Kind: Und der Himmel ist blau.^3Aber hey, im Schuppen war es kaum besser./",
-			"* Kind: Und ich...^3 Ich bin immer noch eine Sonnenblume!!!./",
-			"* Revi: Das war so peak, lasst noch eine Runde spielen. Wer sucht dieses Mal?/%"
+			"* Kind: Und der Himmel ist blau.^3 Aber hey, im Schuppen war es kaum besser./",
+			"* Kind: Und ich...^3 Ich bin immer noch eine Sonnenblume!!!/",
+			"* Revi: Das hat Spass gemacht! Lasst uns noch eine Runde spielen. Wer sucht dieses Mal?/%"
 		],
 		"speaker_nodes": [
 			"Rvlin_seeker",
@@ -496,9 +496,9 @@ const DIALOGUES := {
 		"messages": [
 			"* Revi: Oh!/",
 			"* Revi: Ich wusste es doch!/",
-			"* Revi: Haha, naja, dein Sieg./",
-			"* Revi: Probieren über Studieren, wie man es eben so schön sagt!/",
-			"* Revi: Aber keine Sorge! I-Ich hol dich noch auf!/%"
+			"* Revi: Haha, na ja, dein Sieg./",
+			"* Revi: Probieren geht über Studieren, wie man es eben so schön sagt!/",
+			"* Revi: Aber keine Sorge! I-Ich hol dich noch ein!/%"
 		],
 		"choices": []
 	},
@@ -506,7 +506,7 @@ const DIALOGUES := {
 	
 	"scene1_tv_opening": {
 		"messages": [
-			"* Kind: D-Da! Da kommts! Oh mein- Es ist echt!/%"
+			"* Kind: D-Da! Da kommt's! Oh mein- Es ist echt!/%"
 		],
 		"speaker_nodes": ["Hider1"],
 		"choices": []
@@ -531,7 +531,7 @@ const DIALOGUES := {
 		"messages": [
 			"* TV: Die neue LIMITIERTE Edition von Dr. Prime's Ice Tea - Singularity Edition!/",
 			"* Kind: Das sieht so toll aus! Wonach schmeckt es überhaupt?!/",
-			"* TV: JETZT in allen Partnerfilialen! JETZT zugreifen solange Vorrat reicht!/%"
+			"* TV: JETZT in allen Partnerfilialen! JETZT zugreifen, solange Vorrat reicht!/%"
 		],
 		"speaker_nodes": [
 			"",
@@ -549,7 +549,7 @@ const DIALOGUES := {
 			"* Kind: Das ist doch viel zu limitiert, Mann! Ich will doch auch mal eine!/",
 			"* Kind: Revi! Du hast doch so ein Pack gekauft!/",
 			"* Revi: Haha, nein. Es wurde mir direkt vor der Nase weggeschnappt./",
-			"* Revi: (Aber wenn ich mal eine fände, würde ich sie mit dir teilen, Ari)/%"
+			"* Revi: (Aber wenn ich mal eine fände, würde ich sie mit dir teilen, Ari.)/%"
 		],
 		"speaker_nodes": [
 			"Hider4",
@@ -648,7 +648,7 @@ const DIALOGUES := {
 			"* Ari: Da ist der Eistee! Ich brauche ihn, ich brauche ihn!/",
 			"* Mama: Ari, wir haben genug Eistee zuhause.../",
 			"* Ari: M- Aber- Er ist limitiert! Singularity Edition!/",
-			"* Mama: Brauchst du es \\T1\\c#FF5050WIRKLICH?\\c0/%"
+			"* Mama: Brauchst du ihn \\T1\\c#FF5050WIRKLICH?\\c0/%"
 		],
 		"choices": []
 	},
@@ -656,21 +656,21 @@ const DIALOGUES := {
 	"scene2_preboss_confident": {
 		"messages": [
 			"* Mama: *Sigh*/",
-			"\\T1* Mama: I M M E R  das selbe mit dir!!!/%"
+			"\\T1* Mama: I M M E R  dasselbe mit dir!!!/%"
 		],
 		"choices": []
 	},
 
 	"scene2_preboss_hesitation": {
 		"messages": [
-			"* Ari: I-Ich brauche es doch...!/%"
+			"* Ari: I-Ich brauche ihn doch...!/%"
 		],
 		"choices": []
 	},
 
 	"scene2_preboss_rejected": {
 		"messages": [
-			"* Mama: Nein Ari. Du brauchst es \\T1\\c#FF5050NICHT.\\c0/%"
+			"* Mama: Nein, Ari. Du brauchst ihn \\T1\\c#FF5050NICHT.\\c0/%"
 		],
 		"choices": []
 	},
@@ -693,14 +693,14 @@ const DIALOGUES := {
 
 	"scene2_west_warning": {
 		"messages": [
-			"* Kein Grund, den Laden zu verlassen/%"
+			"* Kein Grund, den Laden zu verlassen./%"
 		],
 		"choices": []
 	},
 
 	"scene2_checkout_warning": {
 		"messages": [
-			"* Ich sollte lieber zur Kasse gehen/%"
+			"* Ich sollte lieber zur Kasse gehen./%"
 		],
 		"choices": []
 	},
@@ -740,7 +740,7 @@ const DIALOGUES := {
 		"messages": [
 			"* Mutter: Mal schauen... Zuerst brauche ich DAS hier./",
 			"* Mutter: Schau bei den Regalen mit den blauen und violetten Produkten./",
-			"* Mutter: Ich bleibe solange hier im linken Bereich beim Eingang./%"
+			"* Mutter: Ich bleibe so lange hier im linken Bereich beim Eingang./%"
 		],
 		"choices": []
 	},
@@ -763,7 +763,7 @@ const DIALOGUES := {
 
 	"scene2_level3_intro": {
 		"messages": [
-			"* Mutter: Hat ein bisschen lange gedauert, aber was solls. Gehen wir weiter./%"
+			"* Mutter: Hat ein bisschen lange gedauert, aber was soll's. Gehen wir weiter./%"
 		],
 		"choices": []
 	},
@@ -774,14 +774,14 @@ const DIALOGUES := {
 			"* Mutter: Geh weiter nach rechts und schau bei den grünen Produkten./",
 			"* Mutter: Du findest mich dann hier am Hauptgang./",
 			"* Mutter: ..../",
-			"* Mutter: Und schau, dass du dieses mal schneller machst./%"
+			"* Mutter: Und schau, dass du dieses Mal schneller machst./%"
 		],
 		"choices": []
 	},
 
 	"scene2_level4_intro": {
 		"messages": [
-			"* Mutter: Ich hatte dir zwar gesagt, du sollst schneller machen, aber was solls./%",
+			"* Mutter: Ich hatte dir zwar gesagt, du sollst schneller machen, aber was soll's./%",
 			"* Mutter: Was erwarte ich auch von dir.../%"
 		],
 		"choices": []
@@ -791,7 +791,7 @@ const DIALOGUES := {
 		"messages": [
 			"* Mutter: Wir sind fast fertig. Ich brauche nur noch DEN hier./",
 			"* Mutter: Schau bei den gelben Produkten./",
-			"* Mutter: Ich bin solange hier oben rechts in Richtung Kasse./%"
+			"* Mutter: Ich bin so lange hier oben rechts in Richtung Kasse./%"
 		],
 		"choices": []
 	},
@@ -811,7 +811,7 @@ const DIALOGUES := {
 			"Der übrige Staub ist von&blossem Auge nicht einmal&sichtbar./",
 			"Du hast gute Arbeit geleistet./",
 			"Revi würde dir das bestimmt auch sagen./",
-			"Es ist schon viele Jahre her, seit er in die Großstadt Tigergard gezogen ist.../",
+			"Es ist schon viele Jahre her, seit er in die Grossstadt Tigergard gezogen ist.../",
 			"Wie es ihm wohl mittlerweile geht?/",
 			".../",
 			"Gut, dann lass mal zurück auf&dein Zimmer und die&\\T3\\c#00FFFFExperimente\\c0\\T0 fortsetzen./%"
@@ -824,7 +824,7 @@ const DIALOGUES := {
 			"Der übrige Staub ist von&blossem Auge nicht einmal&sichtbar./",
 			"Du hast gute Arbeit geleistet./",
 			"Revi würde dir das bestimmt auch sagen./",
-			"Es ist schon viele Jahre her, seit er in die Großstadt Tigergard gezogen ist.../",
+			"Es ist schon viele Jahre her, seit er in die Grossstadt Tigergard gezogen ist.../",
 			"Wie es ihm wohl mittlerweile geht?/",
 			".../",
 			"So, JETZT können wir endlich&zurück auf dein Zimmer und die&\\T3\\c#00FFFFExperimente\\c0\\T0 fortsetzen./%"
@@ -834,8 +834,8 @@ const DIALOGUES := {
 
 	"scene3_calc_first": {
 		"messages": [
-			"Ah da ist es, unser&\\T5Lebenswerk.\\T0/",
-			"Blick es genauer an, und du&merkst.../",
+			"Ah, da ist es, unser&\\T5Lebenswerk.\\T0/",
+			"Sieh es dir genauer an, und du&merkst.../",
 			"Dass dein Vater mal wieder&ohne dich im Zimmer gewesen&ist./",
 			"/",
 			"Schau mal beim oberen Brett&nach, ob dein Vater dort auch&was verändert hat./%"
@@ -844,7 +844,7 @@ const DIALOGUES := {
 
 	"scene3_repair_direct": {
 		"messages": [
-			"Oh Tigerswillen.../",
+			"Um Tigers willen.../",
 			"Dein Vater ist mal wieder in&deinem Zimmer gewesen, als du&in der Schule warst./",
 			"E-Er hat deinen ganzen&\\T3\\c#00FFFFSCHALTKREIS\\c0\\T0 beschädigt.../",
 			"Lass uns das sofort wieder in&Ordnung bringen!/",
@@ -863,7 +863,7 @@ const DIALOGUES := {
 
 	"scene3_repair_after_calc": {
 		"messages": [
-			"Oh Tigerswillen.../",
+			"Um Tigers willen.../",
 			"Er kann es einfach nicht&lassen./",
 			"Wir müssen das unverzüglich&wieder reparieren./",
 			"\\C2"
@@ -929,15 +929,15 @@ const DIALOGUES := {
 
 	"scene3_repair_dismissed": {
 		"messages": [
-			"Oke, weißt du was?/",
+			"Oke, weisst du was?/",
 			"Dein Körper, dein Wille,&dein Alles. Mach was du willst,&hmpf./%"
 		]
 	},
 
 	"scene3_repair_retry_fast": {
 		"messages": [
-			"\\s0Okay jetzt hör gut zu du&kleines Stück Schei-/",
-			"\\s1I-Ich meine okay. Schauen wir&uns den \\T3\\c#00FFFFSCHALTKREIS\\c0\\T0 mal an.../%"
+			"\\s0Okay, jetzt hör gut zu, du&kleines Stück Schei-/",
+			"\\s1I-Ich meine, okay. Schauen wir&uns den \\T3\\c#00FFFFSCHALTKREIS\\c0\\T0 mal an.../%"
 		]
 	},
 
@@ -945,7 +945,7 @@ const DIALOGUES := {
 		"messages": [
 			"Okay, reparieren wir es jetzt&oder nicht?/",
 			"Ach, wen frag ich überhaupt.../",
-			"Komm, Schauen wir uns den&\\T3\\c#00FFFFSCHALTKREIS\\c0\\T0 mal an.../%"
+			"Komm, schauen wir uns den&\\T3\\c#00FFFFSCHALTKREIS\\c0\\T0 mal an.../%"
 		]
 	},
 
@@ -1057,8 +1057,8 @@ const DIALOGUES := {
 
 	"scene1_hideout_tree": {
 		"messages": [
-			"* Ein verdächtig großer Baum./",
-			"* Er war schon immer hier, aber er ist verdächtig groß./",
+			"* Ein verdächtig grosser Baum./",
+			"* Er war schon immer hier, aber er ist verdächtig gross./",
 			"\\C2"
 		],
 		"choices": [
@@ -1161,7 +1161,7 @@ const DIALOGUES := {
 		"messages": [
 			"* Du hast die Hütte überprüft.../",
 			"* Und nichts gefunden!/",
-			"* {found}\\L/5 Suchern gefunden/%"
+			"* {found}\\L/5 Verstecker gefunden/%"
 		]
 	},
 
@@ -1203,7 +1203,7 @@ const DIALOGUES := {
 
 	"scene1_hideout_progress": {
 		"messages": [
-			"* {found}\\L/5 Suchern gefunden/%"
+			"* {found}\\L/5 Verstecker gefunden/%"
 		]
 	},
 
@@ -1250,7 +1250,7 @@ const DIALOGUES := {
 
 	"scene3_door_outside": {
 		"messages": [
-			"* Türe nach draußen./%"
+			"* Türe nach draussen./%"
 		]
 	},
 
@@ -1263,7 +1263,7 @@ const DIALOGUES := {
 	"scene3_vacuum_second_refuse": {
 		"messages": [
 			"WAS MACHST DU?!/",
-			"STAUB DEN SAUG WEG BEVOR DEIN VATER NOCH MEHR AUSRASTET!/",
+			"STAUB DEN SAUG WEG, BEVOR DEIN VATER NOCH MEHR AUSRASTET!/",
 			"SCHNELL!/%"
 		]
 	},
@@ -1291,7 +1291,7 @@ const PAUSE_QUIT_WARNING := (
 const PAUSE_QUIT_WHY: Array[String] = [
 	"Der Effekt der Demo kann nicht vervollständigt werden, wenn sie nicht in einem Zug gespielt wird.",
 	"Zug im Sinne von ununterbrochen durchspielen.",
-	"Wenn diese Demo in einem FAHRENDEM Zug gespielt wird, dann...",
+	"Wenn diese Demo in einem FAHRENDEN Zug gespielt wird, dann...",
 	"Dann...",
 	"...",
 	"Ähm..."

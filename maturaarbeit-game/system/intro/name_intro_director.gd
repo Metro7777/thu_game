@@ -236,7 +236,7 @@ func _ask_confirmation() -> void:
 		"id": "name_confirmation",
 		"options": [
 			"Das habe ich nicht eingegeben.",
-			"Ja, toller Name, los gehts!"
+			"Ja, toller Name, los geht's!"
 		]
 	}]
 
@@ -289,7 +289,7 @@ func _ask_ari_confirmation() -> void:
 		% (selected_choice + 1)
 	)
 
-	# Ja, los gehts!
+	# Ja, los geht's!
 
 	if selected_choice != 1:
 		return

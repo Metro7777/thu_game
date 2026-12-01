@@ -123,20 +123,20 @@ static func route_three() -> Array[Dictionary]:
 		),
 
 		_p(
-			"Es tut mir Leid wegen dem\n" +
+			"Es tut mir leid wegen dem\n" +
 			"Fall mit deiner Mutter",
 			"sad", "sad"
 		),
 
 		_p(
-			"Ganz ohne gar nichts, wurdest\n" +
+			"Ganz ohne gar nichts wurdest\n" +
 			"du in ein Kampfsystem geworfen,\n" +
 			"von welchem du nichts verstehst.",
 			"idle", "sad"
 		),
 
 		_p(
-			"Wie wärs, wenn ich's dir\n" +
+			"Wie wär's, wenn ich's dir\n" +
 			"richtig beibringe?",
 			"glad"
 		)
@@ -211,19 +211,19 @@ static func route_five() -> Array[Dictionary]:
 		),
 
 		_p(
-			"Naja, so halb versichere ich\n" +
+			"Na ja, so halb versichere ich\n" +
 			"dir das. Es ist kompliziert.",
 			"crossed"
 		),
 
 		_p(
-			"Wie wärs, wenn wir das\n" +
+			"Wie wär's, wenn wir das\n" +
 			"ordentlich klären?\n" +
 			"In einem Argument-Kampf."
 		),
 
 		_p(
-			"Aber dieses mal gewinnst\n" +
+			"Aber dieses Mal gewinnst\n" +
 			"DU, Ari. Versprochen.",
 			"glad"
 		),
@@ -231,7 +231,7 @@ static func route_five() -> Array[Dictionary]:
 		_p("Denn ich bin eine innere Stimme..."),
 
 		_p(
-			"Und ich habe schließlich\n" +
+			"Und ich habe schliesslich\n" +
 			"nur EINE Aufgabe",
 			"pupilstare"
 		),
@@ -253,7 +253,7 @@ static func route_five() -> Array[Dictionary]:
 static func route_eight() -> Array[Dictionary]:
 	return [
 		_p(
-			"Du denkst du hast eine Wahl?",
+			"Du denkst, du hast eine Wahl?",
 			"deadpan"
 		)
 	]

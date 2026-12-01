@@ -125,7 +125,7 @@ static func lessons() -> Array[Dictionary]:
 			[
 				"Damals spornte die Erinnerung&an den limitierten Eistee&deinen WILL erneut an.",
 				"Die Motivation, dein Ziel zu&erreichen, regenerierte WILL.",
-				"Erinnerungen heilen WILL oder&geben dir neue Startargumente.&Pro Kampf nur 1 Mal nutzbar."
+				"Erinnerungen heilen WILL oder&geben dir neue Startargumente.&Pro Kampf nur einmal nutzbar."
 			],
 			"Wie können Erinnerungen dir helfen?",
 			[
@@ -188,7 +188,7 @@ static func truth() -> Array[Dictionary]:
 		),
 
 		p(
-			"Auch wenn du nicht weißt wie.",
+			"Auch wenn du nicht weisst, wie.",
 			"closeddown", "sad"
 		),
 
@@ -213,7 +213,7 @@ static func origin() -> Array[Dictionary]:
 		),
 
 		p(
-			"Die Wunden deiner Psyche ließen eine kleine Stimme keimen, Ari.",
+			"Die Wunden deiner Psyche liessen eine kleine Stimme keimen, Ari.",
 			"closeddown", "sad"
 		),
 

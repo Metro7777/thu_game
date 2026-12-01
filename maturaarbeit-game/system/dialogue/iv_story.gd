@@ -133,7 +133,7 @@ func _set_portrait_expression(page: String) -> void:
 
 	elif (
 		"stromversorgung" in line
-		or "ich habs" in line
+		or ("ich habs" in line or "ich hab's" in line)
 		or "aber pass auf" in line
 	):
 		expression_eyes = EYES_RAISEBROW

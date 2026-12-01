@@ -216,10 +216,10 @@ func _revi_encouragement() -> void:
 	ari.call("request_movement_lock", LOCK)
 
 	await iv.talk([
-		"Ari, weißt du, was mir gerade einfällt?",
+		"Ari, weisst du, was mir gerade einfällt?",
 		"Revi lebt doch in Tigergard!",
 		"Du könntest ihn endlich wieder besuchen!",
-		"Ihr seid schließlich für immer beste Freunde, nicht wahr?",
+		"Ihr seid schliesslich für immer beste Freunde, nicht wahr?",
 		"Ein Wiedersehen nach all den Jahren wäre doch ganz nett, findest du nicht?",
 		"Siehst du, Ari?",
 		"Vielleicht ist es gar nicht so schlimm, von zuhause wegzugehen.",
@@ -278,7 +278,7 @@ func _announce_train_boarding() -> void:
 		await PauseClock.next_frame(get_tree())
 
 	await iv.talk([
-		"Ari, steig in den Zug ein"
+		"Ari, steig in den Zug ein."
 	])
 
 	ari.call(
@@ -715,7 +715,7 @@ func _handle_boundary(
 	match side:
 		"left":
 			await iv.talk([
-				"Wir brauchen nicht weiter als das zu laufen, der Zug wird gleich hier halten."
+				"Wir brauchen nicht weiterzulaufen. Der Zug wird gleich hier halten."
 			])
 
 		"bottom":
@@ -761,7 +761,7 @@ func _boundary_knockback(direction: Vector2) -> void:
 func _return_to_stairs() -> void:
 	if train_arrived:
 		await iv.talk([
-			"Ari, steig in den Zug ein"
+			"Ari, steig in den Zug ein."
 		])
 		return
 
@@ -809,10 +809,10 @@ func _return_to_stairs() -> void:
 			"Du willst \\T5ernsthaft\\T0 zurück?",
 			"Ari, du willst zurück zu deiner Mutter...",
 			"Welche dich wie eine willenlose Marionette behandelt?",
-			"Welche all dein Wille und Wünsche egal sind?",
+			"Der dein Wille und deine Wünsche egal sind?",
 			"Willst du wirklich zurück zu einem Vater...",
-			"Welcher in deiner Abwesenheiten deine Werke zerstört?",
-			"Welcher bereit ist, ALLES zu opfern, nur um dich gesperrt zu halten?",
+			"Welcher in deiner Abwesenheit deine Werke zerstört?",
+			"Welcher bereit ist, ALLES zu opfern, nur um dich eingesperrt zu halten?",
 			"Ist es wirklich das, was du willst, Ari?",
 			"Die Rückkehr in ein Haus mit Käfigstangen?"
 		],
@@ -856,13 +856,13 @@ func _bird_story() -> void:
 		"A R I . . .",
 		"...",
 		"Das erinnert mich an eine Geschichte.",
-		"Es war ein mal ein kleiner Vogel, der in seinem Käfig aufwuchs.",
-		"Je größer er wurde, desto mehr schränkte ihn sein eigener Käfig ein.",
+		"Es war einmal ein kleiner Vogel, der in seinem Käfig aufwuchs.",
+		"Je grösser er wurde, desto mehr schränkte ihn sein eigener Käfig ein.",
 		"Doch er konnte nichts dagegen tun. So lange nicht.",
 		"Nicht bis irgendwann jemand erschien, um ihm zu helfen.",
 		"Der Jemand befreite den Vogel aus dem Käfig...",
 		"Doch das erste Gefühl der Freiheit schüchterte den Vogel ein!",
-		"Er kehrte zurück in sein Nest... In sein Käfig."
+		"Er kehrte zurück in sein Nest... In seinen Käfig."
 	])
 
 	if not arrival_started:

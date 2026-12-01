@@ -197,11 +197,18 @@ func _set_father_arms_up(enabled: bool) -> void:
 	var visual := father.get_node_or_null("Sprite2D") as WalkingAnimator
 	if visual == null:
 		return
-	visual.texture = FATHER_ARMS_UP_TEXTURE if enabled else FATHER_TEXTURE
+	visual.set_physics_process(false)
+	visual.frame = 0
 	visual.hframes = 1 if enabled else 3
 	visual.vframes = 1 if enabled else 4
-	visual.frame = 0 if enabled else 1
+	visual.texture = FATHER_ARMS_UP_TEXTURE if enabled else FATHER_TEXTURE
 	visual.position.y = -float(visual.texture.get_height()) / (2.0 if enabled else 8.0)
+	if not enabled:
+		visual.last_position = father.global_position
+		visual.visual_direction = Vector2i.DOWN
+		visual._reset_walk()
+		visual.frame = 1
+		visual.set_physics_process(true)
 
 
 func _walk(
@@ -396,14 +403,14 @@ func start() -> void:
 	)
 
 	await _dad(
-		["Sag mal spinnst du?!"],
+		["Sag mal, spinnst du?!"],
 		["Warum?", "Zuhören"]
 	)
 
 	var answer := await _dad(
 		[
 			"NENNST DU DAS \"FERTIG\"?!",
-			"ICH HAB DIR GESAGT DU SOLLST STAUBSAUGEN!",
+			"ICH HAB DIR GESAGT, DU SOLLST STAUBSAUGEN!",
 			"UND WAS SEHE ICH!",
 			"DAS KLEINE MISTSTÜCK BESCHÄFTIGT SICH WIEDER MIT MÜLL UND MIST, HARDVERDAMMT!"
 		],
@@ -434,7 +441,7 @@ func start() -> void:
 			"MEINE SCHALTKREISE!",
 			"MEIN ALLES!",
 			"SELBST DEIN LEBEN GEHÖRT MIR!",
-			"ICH HAB DICH GROßGEZOGEN!"
+			"ICH HAB DICH GROSSGEZOGEN!"
 		]:
 			await _dad_shout(line)
 
@@ -445,7 +452,7 @@ func start() -> void:
 		)
 
 		await _dad([
-			"Das Geringste was du tun kannst, ist es, gefälligst ordentlich zu staubsaugen.",
+			"Das Geringste, was du tun kannst, ist es, gefälligst ordentlich zu staubsaugen.",
 			"Du kommst jetzt sofort mit und machst es richtig!"
 		])
 
@@ -642,7 +649,7 @@ func _vacuum_second_intro() -> void:
 
 	await _dad([
 		"UNTERBRICH MICH GEFÄLLIGST NICHT!!!",
-		"ICH WOLLTE FRAGEN OB DU BLIND BIST, ABER WEN FRAG ICH ÜBERHAUPT?!"
+		"ICH WOLLTE FRAGEN, OB DU BLIND BIST, ABER WEN FRAG ICH ÜBERHAUPT?!"
 	])
 
 	var examples := fine_dust.duplicate()
@@ -695,8 +702,8 @@ func _vacuum_second_intro() -> void:
 
 			2:
 				await _dad([
-					"DA! SIEHST DU ES ARI?!",
-					"IST DAS STAUB? SCHON ODER?!",
+					"DA! SIEHST DU ES, ARI?!",
+					"IST DAS STAUB? SCHON, ODER?!",
 					"MACH ES JETZT GEFÄLLIGST RICHTIG, HARDVERDAMMT!"
 				])
 
@@ -1415,7 +1422,26 @@ func _copy_visual(source: Sprite2D) -> Sprite2D:
 	return visual
 
 
+func _carry_to_throw_center(object: Sprite2D) -> void:
+	_set_father_arms_up(false)
+	var hand_offset := Vector2(0, -25)
+	var pickup := create_tween()
+	pickup.tween_property(object, "global_position", father.global_position + hand_offset, 0.18)
+	await pickup.finished
+
+	var center := _wp(2) + Vector2(65, 0)
+	var distance := father.global_position.distance_to(center)
+	if distance > 0.5:
+		var movement := create_tween()
+		movement.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+		var duration := distance / FATHER_SPEED
+		movement.tween_property(father, "global_position", center, duration)
+		movement.parallel().tween_property(object, "global_position", center + hand_offset, duration)
+		await movement.finished
+
+
 func _lift_object(object: Sprite2D) -> void:
+	_set_father_arms_up(true)
 	var target := (
 		father.global_position
 		+ Vector2(0, -50)
@@ -1431,21 +1457,13 @@ func _lift_object(object: Sprite2D) -> void:
 	)
 
 	await tween.finished
-	_set_father_arms_up(true)
 
 
 func _throw_object(
 	object: Sprite2D,
 	target: Vector2
 ) -> void:
-	if is_instance_valid(father):
-		var center := _wp(2) + Vector2(65, 0)
-		var offset := object.global_position - father.global_position
-		if father.global_position.distance_to(center) > 0.5:
-			var reposition := create_tween()
-			reposition.tween_property(father, "global_position", center, 0.35)
-			reposition.parallel().tween_property(object, "global_position", center + offset, 0.35)
-			await reposition.finished
+	_set_father_arms_up(false)
 	var tween := create_tween()
 
 	tween.tween_property(
@@ -1797,6 +1815,7 @@ func _run_final_confrontation() -> void:
 
 	var elec_object := _copy_visual(elec_visual)
 
+	await _carry_to_throw_center(elec_object)
 	await _lift_object(elec_object)
 
 	await _dad_shout("ES REICHT!")
@@ -1808,9 +1827,7 @@ func _run_final_confrontation() -> void:
 
 	await _glitch()
 
-	father.global_position = (
-		desk_approach + Vector2(0, 30)
-	)
+	await _walk(father, desk_approach + Vector2(0, 30), FATHER_SPEED)
 
 	await _dad([
 		"IMMER BIST DU ABGELENKT!"
@@ -1843,11 +1860,12 @@ func _run_final_confrontation() -> void:
 	await _camera_shake(0.12, 3.0)
 
 	await _resist_father(calc_object)
-	_set_father_arms_up(true)
 
 	# Vater entreisst Ari das Board.
 	await _flash(Color.WHITE, 0.045)
 	await _camera_shake(0.18, 5.0)
+	await _carry_to_throw_center(calc_object)
+	await _lift_object(calc_object)
 
 	await _dad([
 		"DU STELLST DICH GEGEN DEINE ELTERN?!",
@@ -1857,7 +1875,7 @@ func _run_final_confrontation() -> void:
 	await _glitch()
 
 	await _iv([
-		"Och Mann Ari, wieso tust du das bloß?!"
+		"Och Mann, Ari, wieso tust du das bloss?!"
 	])
 
 	# Ari wird zur Seite gestossen.
@@ -1899,35 +1917,8 @@ func _run_final_confrontation() -> void:
 			)
 
 	table_object.rotation_degrees += 90.0
+	await _carry_to_throw_center(table_object)
 	await _lift_object(table_object)
-
-	# Vater geht in die Mitte der Szene.
-	var center := (
-		_wp(2) + Vector2(65, 0)
-	)
-
-	var table_offset := (
-		table_object.global_position
-		- father.global_position
-	)
-
-	var movement := create_tween()
-
-	movement.tween_property(
-		father,
-		"global_position",
-		center,
-		0.45
-	)
-
-	movement.parallel().tween_property(
-		table_object,
-		"global_position",
-		center + table_offset,
-		0.45
-	)
-
-	await movement.finished
 
 	# Zeitbegrenzter Versuch, Vater aufzuhalten.
 	await story.talk(
@@ -1969,7 +1960,7 @@ func _run_final_confrontation() -> void:
 	])
 
 	await _dad(
-		["Nächstes mal..."],
+		["Nächstes Mal..."],
 		[],
 		true
 	)
@@ -1990,6 +1981,7 @@ func _throw_table_into_camera(
 
 	var target := camera.get_screen_center_position()
 
+	_set_father_arms_up(false)
 	table_object.z_index = 30
 
 	var tween := create_tween()
@@ -2147,7 +2139,7 @@ func _run_scene3_5(
 		"...",
 		"Ich habe es nicht zugelassen.",
 		"Wenn es nicht ich gewesen wäre, Ari...",
-		"...ich weiß nicht, ob du es durchgehalten hättest.",
+		"...ich weiss nicht, ob du es durchgehalten hättest.",
 		"Aber ich habe dich geführt."
 	])
 
@@ -2185,9 +2177,9 @@ func _run_scene3_5(
 	crack_layer.queue_free()
 
 	var decision: Array[String] = [
-		"\\acIrgendwann war es genug Ari./",
+		"\\acIrgendwann war es genug, Ari./",
 
-		"\\acIrgendwann...&Gab es keine andere Möglichkeit/",
+		"\\acIrgendwann...&gab es keine andere Möglichkeit./",
 
 		"\\acDu hast die \\T3\\c#FF3030ENTSCHEIDUNG\\c0\\T0 gefällt./%"
 	]

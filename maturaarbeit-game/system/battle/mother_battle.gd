@@ -1114,7 +1114,7 @@ func _on_iv_scene_finished() -> void:
 
 	finished.emit()
 
-func _show_iv_greeting(value: String = "Hallo Ari.") -> void:
+func _show_iv_greeting(value: String = "Hallo, Ari.") -> void:
 	iv_greeting = DialogueWriter.make_label(value, Vector2.ZERO, Vector2(320, 240))
 	iv_greeting.name = "IVGreeting"
 	iv_greeting.visible_characters = 0

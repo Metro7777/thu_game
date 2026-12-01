@@ -44,8 +44,8 @@ const FIRST_WARNINGS: Array[String] = [
 	"Falsche Richtung!",
 	"Stopp! Andere Richtung!",
 	"Nicht da lang, Ari...",
-	"Da gehts nicht zum Bahnhof, Ari!",
-	"Halt! Das ist die falsche Straße!"
+	"Da geht's nicht zum Bahnhof, Ari!",
+	"Halt! Das ist die falsche Strasse!"
 ]
 
 @export var knockback_distance := 48.0
@@ -665,10 +665,10 @@ func _scene4_intro() -> void:
 		"Wir werden uns so nicht mehr behandeln lassen, Ari.",
 		"Es ist Zeit, dich von deinem Zuhause für eine Weile zu verabschieden.",
 		"...",
-		"Ich weiß, es muss sich schwer anfühlen.",
+		"Ich weiss, es muss sich schwer anfühlen.",
 		"Aber du machst das Richtige.",
 		"Für dich. Für mi-",
-		"I-Ich meine okay, laufen wir mal los.",
+		"I-Ich meine, okay, laufen wir mal los.",
 		"Bald geht die Sonne auf, wir müssen den ersten Zug erwischen.",
 		"...",
 		"Auf zum Bahnhof, Ari!"
@@ -876,7 +876,7 @@ func _process(_delta: float) -> void:
 func _announce_station() -> void:
 	await iv.talk([
 		"Ah! Da ist auch schon der Bahnhof!",
-		"Los Ari, nichts wie rein mit uns da!"
+		"Los, Ari, nichts wie rein mit uns da!"
 	])
 
 	ari.call("release_movement_lock", LOCK)
@@ -939,7 +939,7 @@ func _handle_alley(direction: Vector2) -> void:
 		await iv.talk(
 			[
 				"...",
-				"Du hörst jemandes Klapperstiefel in der Gasse"
+				"Du hörst jemandes Klapperstiefel in der Gasse."
 			],
 			[],
 			false,

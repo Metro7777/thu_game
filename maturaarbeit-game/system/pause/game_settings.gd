@@ -276,7 +276,7 @@ func _apply_binding(action: String) -> void:
 			continue
 
 		var event := InputEventKey.new()
-		event.physical_keycode = int(code)
+		event.physical_keycode = int(code) as Key
 
 		InputMap.action_add_event(action, event)
 

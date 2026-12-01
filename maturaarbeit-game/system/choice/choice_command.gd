@@ -35,7 +35,7 @@ func move_left() -> void:
 		return
 
 	@warning_ignore("integer_division")
-	var row: int = selected_index / columns
+	var row: int = floori(float(selected_index) / float(columns))
 	var row_start: int = row * columns
 	var target: int = selected_index - 1
 
@@ -50,7 +50,7 @@ func move_right() -> void:
 		return
 
 	@warning_ignore("integer_division")
-	var row: int = selected_index / columns
+	var row: int = floori(float(selected_index) / float(columns))
 
 	var row_end: int = mini(
 		((row + 1) * columns) - 1,

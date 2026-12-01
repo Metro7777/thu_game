@@ -194,7 +194,7 @@ func start() -> void:
 	state = "greeting"
 	greeting_visible = true
 
-	_begin_typing("Hallo Ari.")
+	_begin_typing("Hallo, Ari.")
 
 
 func _load_expression_textures() -> void:
@@ -809,12 +809,12 @@ func _begin_hesitation_dialogue() -> void:
 			{
 				"text":
 					"Du wolltest eine andere\n" +
-					"Entscheidung treffen"
+					"Entscheidung treffen."
 			},
 			{
 				"text":
 					"Aber es gab keine andere\n" +
-					"Entscheidung"
+					"Entscheidung."
 			},
 			{
 				"text":
@@ -932,7 +932,7 @@ func _draw_ink() -> void:
 	if greeting_visible:
 		DialogueEffects.draw_centered_line(
 			ink, FONT, FONT_SIZE, CHAR_WIDTH,
-			"Hallo Ari.",
+			"Hallo, Ari.",
 			greeting_y,
 			visible_count,
 			Color.WHITE

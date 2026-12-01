@@ -70,7 +70,7 @@ func _lamp_intro(game) -> void:
 
 	if answer == 1:
 		await talk([
-			"Na die direkt unter dem Tisch, Ari."
+			"Na, die direkt unter dem Tisch, Ari."
 		])
 
 	await talk([
@@ -170,7 +170,7 @@ func _calc_wire_1(game) -> void:
 	game.inventory.hide()
 
 	await talk([
-		"Deine Eltern haben offenbar große Freude daran, dir Verbote auszustellen."
+		"Deine Eltern haben offenbar grosse Freude daran, dir Verbote auszustellen."
 	])
 
 	game._set_story_footer("...")
@@ -207,10 +207,10 @@ func _calc_switch(game) -> void:
 		"Hmm.",
 		"Vielleicht...",
 		"Ä-Ähm...",
-		"Vielleicht ist der Schaden doch größer, als ich vermutete, hahaha...",
+		"Vielleicht ist der Schaden doch grösser, als ich vermutete, hahaha...",
 		"...",
-		"A-Ah! Ich habs! Pack mal eine der Videospielchips rein!",
-		"D-Dann funktionierts, bestimmt!"
+		"A-Ah! Ich hab's! Pack mal einen der Videospielchips rein!",
+		"D-Dann funktioniert's, bestimmt!"
 	])
 
 	game._set_story_footer("")
@@ -261,7 +261,7 @@ func _socket_intro(game) -> void:
 	await talk([
 		"Das ist es doch tatsächlich!",
 		"Aber pass auf...",
-		"Der ist nicht zur Dauerversorgung, der ist nur zum schnell die Batterie laden.",
+		"Der ist nicht zur Dauerversorgung, der ist nur dazu da, die Batterie schnell zu laden.",
 		"Wenn du ihn jetzt einsteckst, musst du ihn so nach etwa 30 Sekunden wieder rausziehen.",
 		"Sonst...",
 		"Ja, sonst ist es halt vorbei damit, Ari.",

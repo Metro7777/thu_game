@@ -1,5 +1,6 @@
 extends Control
 
+@warning_ignore("unused_signal")
 signal finished
 
 const CABLE_BORDER := Color("#922b2b")

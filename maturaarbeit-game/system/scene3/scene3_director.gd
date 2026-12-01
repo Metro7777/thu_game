@@ -1089,7 +1089,7 @@ func _interact_elecboard() -> void:
 
 		await story.talk(
 			[
-				"Das blaue Licht der Lampe ist immer noch visuell hinreißend."
+				"Das blaue Licht der Lampe ist immer noch visuell hinreissend."
 			],
 			[],
 			false,

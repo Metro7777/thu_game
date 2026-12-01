@@ -148,7 +148,7 @@ func _run_story() -> void:
 		return
 
 	var answer: int = await _ask(
-		"* Ari: Fragen ob ich noch etwas kaufen möchte?",
+		"* Ari: Fragen, ob ich noch etwas kaufen möchte?",
 		["Ja, unbedingt", "Ne, ist egal"]
 	)
 
@@ -562,7 +562,7 @@ func _run_pre_bossfight() -> void:
 	var second_answer: int = await _ask(
 		"* Ari:",
 		[
-			"J-Ja! Ich brauche es!",
+			"J-Ja! Ich brauche ihn!",
 			"Nein. Ich höre auf meine Mutter."
 		]
 	)

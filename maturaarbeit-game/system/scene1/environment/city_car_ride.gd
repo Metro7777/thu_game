@@ -1048,7 +1048,7 @@ func _draw_wheel(
 	z: float
 ) -> void:
 
-	var position := _project(x, 0.30, z)
+	var wheel_position := _project(x, 0.30, z)
 
 	var radius := maxf(
 		1.0,
@@ -1056,14 +1056,14 @@ func _draw_wheel(
 	)
 
 	draw_circle(
-		position,
+		wheel_position,
 		radius,
 		Color("#20232B")
 	)
 
 	if radius >= 3.0:
 		draw_circle(
-			position,
+			wheel_position,
 			radius * 0.42,
 			Color("#737A86")
 		)

@@ -8,6 +8,8 @@ const FATHER_TEXTURE := preload(
 	"res://textures/sprites/father_spritesheet.png"
 )
 
+const FATHER_ARMS_UP_TEXTURE := preload("res://textures/sprites/father_armsup.png")
+
 const COUNTDOWN_MUSIC := preload(
 	"res://audio/music/one_minute_left.mp3"
 )
@@ -187,6 +189,19 @@ func _spawn_father(index: int) -> void:
 	room.add_child(father)
 
 	father.global_position = _wp(index)
+
+
+func _set_father_arms_up(enabled: bool) -> void:
+	if not is_instance_valid(father):
+		return
+	var visual := father.get_node_or_null("Sprite2D") as WalkingAnimator
+	if visual == null:
+		return
+	visual.texture = FATHER_ARMS_UP_TEXTURE if enabled else FATHER_TEXTURE
+	visual.hframes = 1 if enabled else 3
+	visual.vframes = 1 if enabled else 4
+	visual.frame = 0 if enabled else 1
+	visual.position.y = -float(visual.texture.get_height()) / (2.0 if enabled else 8.0)
 
 
 func _walk(
@@ -1416,12 +1431,21 @@ func _lift_object(object: Sprite2D) -> void:
 	)
 
 	await tween.finished
+	_set_father_arms_up(true)
 
 
 func _throw_object(
 	object: Sprite2D,
 	target: Vector2
 ) -> void:
+	if is_instance_valid(father):
+		var center := _wp(2) + Vector2(65, 0)
+		var offset := object.global_position - father.global_position
+		if father.global_position.distance_to(center) > 0.5:
+			var reposition := create_tween()
+			reposition.tween_property(father, "global_position", center, 0.35)
+			reposition.parallel().tween_property(object, "global_position", center + offset, 0.35)
+			await reposition.finished
 	var tween := create_tween()
 
 	tween.tween_property(
@@ -1441,6 +1465,7 @@ func _throw_object(
 	await tween.finished
 
 	object.queue_free()
+	_set_father_arms_up(false)
 
 	_explosion(target)
 
@@ -1818,6 +1843,7 @@ func _run_final_confrontation() -> void:
 	await _camera_shake(0.12, 3.0)
 
 	await _resist_father(calc_object)
+	_set_father_arms_up(true)
 
 	# Vater entreisst Ari das Board.
 	await _flash(Color.WHITE, 0.045)

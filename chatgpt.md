@@ -2,6 +2,26 @@
 
 > **Zweck:** Dauerhafte, kurze Projektregeln und Prioritäten für spätere ChatGPT-Sitzungen. Diese Datei ist eine Arbeitsnotiz, kein Ersatz für die GDD oder den tatsächlich aktuellen Code. Vor Entwicklungsarbeiten immer neueste Dateien im Repository prüfen.
 
+## FINALER ÜBERGABESTAND – 0.8.1c (01.12.2026)
+
+**A VOICE INSIDE ME – Demo ist nach Einschätzung des Autors fertig.** Dieser Abschnitt hat Vorrang vor allen älteren Entwicklungsständen, Fristen, offenen Aufgaben und historischen Architekturpfaden in dieser Datei. Nicht automatisch weiterentwickeln. Nur auf ausdrückliche Anweisung neue Änderungen vornehmen.
+
+- Repository `Metro7777/thu_game`, master; letztes verifiziertes **Gameplay-Release** `0.8.1c`, `9691741264b905248c2f8c641c964720f65b344c`. Ein späterer reiner Dokumentationscommit ändert die Spielversion nicht. Vor zukünftiger Arbeit aktuellen Head prüfen.
+- Abgabefrist laut Autor: **01.12.2026, 23:59 Uhr MEZ**. Nicht behaupten, dass die Einreichung des Endprodukts bereits bestätigt ist. Autor betrachtet die Entwicklung als im Wesentlichen beendet.
+- **Abgabe-Konfiguration:** `maturaarbeit-game/project.godot`: Name A VOICE INSIDE ME, Version 0.8.1c. `system/GameConfig.gd`: `dev_mode = false`, `start_with_intro = true`. Dev Mode nicht ohne ausdrücklichen Auftrag reaktivieren.
+- **Vollständiger regulärer Test des Autors:** 01.12., 20:30:44–20:44:30 MEZ, 13:46, Godot 4.7.2.stable.steam, Apple M1, Metal 4.0 Forward Mobile. Namensintro bis zum natürlichen Spielende, alle Hauptabschnitte und 4/4 Einkaufsitems, Mutter-Battle none, IV-Tutorial, Elektronik/Vater, Bahnhof und Finale. Keine roten Errors oder Dev-Eingriffe im vorgelegten Log/Debugger. Vier gelbe Material-Shadowing-Warnungen. Teststand 0.8.1b; **0.8.1c ist nur statisch geprüft**, kein erneuter vollständiger Test bestätigt. Nicht alle alternativen Choices oder Exportplattformen abgenommen.
+- **Aktuelle Architektur:** Directors und zugehörige Systeme liegen tatsächlich in `system/scene1` bis `system/scene4`, nicht mehr in `system/subscenes/sceneN`. Ordner wurden am 30.11. zusammengeführt. Gemeinsame Dialog-, Voice-, Choice-, Animations- und PauseClock-Systeme weiterverwenden. Prozedurale Palmen nutzen geteilte Animationsframes.
+- **0.8.0:** Dialogkorrekturen, Schweizer ss-Orthografie in bearbeiteten Strings, „geil“/„peak“ ersetzt, die ausdrücklich ausgenommenen damaligen Dialogzeilen 933 und 1129 unangetastet. Vater-Pose `father_armsup.png` (1×1) pausiert WalkingAnimator; normale 3×4-Textur und Frames sicher wiederherstellen. Wurfmittelpunkt `_wp(2) + Vector2(65, 0)`; Tisch +90°. Die frühere Frame-7-Spamursache ist im Code behoben.
+- **0.8.1:** Eingang Kindergarten ab drittem Fund blockiert, verspätete TVKid-Warnung darf Reunion nicht unterbrechen; öffnet wieder in Stage 4. Calcboard-Anlauf auf linker Tischseite zur Interaction-Zone, kollisionsgeprüftes Zur-Seite-Stossen von Ari, Gegenstände in der Mitte heben/werfen. Türtritt Sonderfall. `What?` → `Hm?`, kürzere TV-Dialoge. Andere englische Dialoge nur gemeldet, nicht übersetzen ohne Freigabe. `system/game_log.gd` zentralisiert Zeitstempel und Schweregrade für Logs. Test bestätigt Hauptpfad.
+- **0.8.1b/c:** Integer-Division im Battle-Blinkcode korrigiert; vier Shadowing-Warnungen beim Bahnhoflicht und Boarding-Material durch Umbenennung lokaler Variablen/Parameter beseitigt. Keine Gameplay-Änderungen im Hotfix c.
+- **Cover:** Dev-Preview statt Zoomtest, Shift+2, S speichert PNG 2240×3168, ESC beendet. Intern 280×396 Portrait. Original-Finale-Renderer, Rücklichttextur `train_above_behind.png` nativ 1:1. Titel A VOICE INSIDE ME / Demo, #FFF7E5. Nur im Dev Mode; normales Finale 320×240, keine Bildgeneration. Die Versionen 0.7.5–d sind historisch dokumentiert.
+- **Scope:** Ursprüngliche GDD-Ideen, nicht vollständig ausgearbeitete Stats-Folgen, zusätzliche NPCs/Minispiele, fehlende Tracks oder weitere Deko sind keine aktuellen Arbeitsaufträge. GDD ist historische Planung, Code und Autorenbestätigung bestimmen tatsächlichen Stand. Keine vollständige Möblierung oder Abgabe aller Komponenten behaupten. Revi/Rvlin-Wegzug nach Tigergard wurde bereits in 0.7.0 in die Dialoge nach dem ersten Staubsaugen aufgenommen. Ältere Notizen, in denen dies noch offen ist, sind überholt.
+- **Zusammenarbeit:** Nur ausdrücklich freigegebene Änderungen pushen, niemals eigenmächtig Versionen erhöhen; bei Hotfixes exakt den verlangten Commit-Namen verwenden. Historische Dokumentation erhalten. Spielcode nicht im Zuge eines reinen Journal-/chatgpt.md-Updates verändern.
+
+Aktuelle Tagesjournale: [30.11.2026](Journal/2026.11.30.md), [01.12.2026](Journal/2026.12.01.md). Die bisherigen Teiljournale und historischen Entwicklungsstände bleiben als Archiv erhalten.
+
+---
+
 ## VERBINDLICHE SCOPE-REGEL (vom Autor am 19.11.2026 ausdrücklich festgelegt)
 
 **Szene 2: Die frei herumlaufenden / umherwandernden NPCs NICHT während des Grundaufbaus implementieren.**
